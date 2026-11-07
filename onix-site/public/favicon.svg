@@ -1,36 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <defs>
-    <radialGradient id="bgA" cx="18%" cy="12%" r="75%"><stop offset="0" stop-color="#7B5CFF" stop-opacity=".85"/><stop offset="1" stop-color="#7B5CFF" stop-opacity="0"/></radialGradient>
-    <radialGradient id="bgB" cx="92%" cy="88%" r="70%"><stop offset="0" stop-color="#1FB6E0" stop-opacity=".7"/><stop offset="1" stop-color="#1FB6E0" stop-opacity="0"/></radialGradient>
-    <radialGradient id="bgC" cx="10%" cy="95%" r="55%"><stop offset="0" stop-color="#E0469B" stop-opacity=".35"/><stop offset="1" stop-color="#E0469B" stop-opacity="0"/></radialGradient>
-  </defs>
-  <rect width="1024" height="1024" fill="#07060D"/>
-  <rect width="1024" height="1024" fill="url(#bgA)"/>
-  <rect width="1024" height="1024" fill="url(#bgB)"/>
-  <rect width="1024" height="1024" fill="url(#bgC)"/>
-  <defs>
-    <linearGradient id="ringG" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#C9B8FF"/>
-      <stop offset=".35" stop-color="#8F74FF"/>
-      <stop offset=".7" stop-color="#5B8CFF"/>
-      <stop offset="1" stop-color="#4FE3F5"/>
-    </linearGradient>
-    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#fff" stop-opacity=".75"/>
-      <stop offset=".45" stop-color="#fff" stop-opacity=".08"/>
-      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
-    </linearGradient>
-    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="53.1"/></filter>
-    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter>
-  </defs>
-  <circle cx="512" cy="512" r="250" fill="none" stroke="url(#ringG)" stroke-width="118" opacity=".75" filter="url(#glow)"/>
-  <circle cx="512" cy="512" r="250" fill="none" stroke="url(#ringG)" stroke-width="118"/>
-  <!-- inner/outer rims like the edge of glass -->
-  <circle cx="512" cy="512" r="306" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="4"/>
-  <circle cx="512" cy="512" r="194" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="3"/>
-  <!-- specular highlight on the upper-left of the ring -->
-  <path d="M 282 417 A 250 250 0 0 1 562 267"
-        fill="none" stroke="url(#sheen)" stroke-width="49.559999999999995" stroke-linecap="round" filter="url(#soft)" opacity=".9"/>
-  <!-- small bright spark: a live connection -->
-  <circle cx="692" cy="332" r="23.6" fill="#fff" opacity=".95"/>
-  <circle cx="692" cy="332" r="49.559999999999995" fill="#4FE3F5" opacity=".35" filter="url(#glow)"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <rect width="32" height="32" rx="9" fill="#C4623E"/>
+  <path d="M9.5 18.2c.4-4.2 3-7.4 6.5-7.4s6.1 3.2 6.5 7.4" fill="none" stroke="#FFF8F3" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="16" cy="21.2" r="1.7" fill="#FFF8F3"/>
+</svg>
