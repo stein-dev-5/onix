@@ -33,7 +33,7 @@ export function CatalogPhone() {
   return (
     <Phone caption="Каталог — кто свободен и сколько стоит минута">
       <div className="appbar">
-        <b>ONIX</b>
+        <b>Феникс</b>
         <span className="pill-money">1 450 ₽</span>
       </div>
       <div className="urgent">

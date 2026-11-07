@@ -292,7 +292,40 @@ h1 {
 .cats h2 { font-size: 18px; letter-spacing: -0.03em; }
 .cats p { margin-top: 6px; color: var(--muted); font-size: 14px; }
 
-.how, .split, .cabinet, .people { padding: 72px 7vw 10px; }
+.how, .split, .cabinet, .people, .stores, .faq { padding: 72px 7vw 10px; }
+.facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; padding: 28px 7vw 10px; }
+.facts article, .store-grid article {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 18px;
+}
+.facts h2, .store-grid h3 { font-size: 18px; letter-spacing: -0.03em; }
+.facts p, .store-grid p { margin-top: 8px; color: var(--muted); font-size: 15px; }
+.store-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.store-grid article { min-height: 240px; }
+.store-grid article:nth-child(1) { background: var(--sage); }
+.store-grid article:nth-child(2) { background: var(--peach); }
+.store-grid article:nth-child(3) { background: var(--lilac); }
+.store-grid span { display: block; font-size: 13px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--terra-deep); }
+.store-grid b { display: block; margin: 8px 0 12px; font-size: 28px; letter-spacing: -0.04em; }
+.faq details {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 16px 18px;
+  margin-bottom: 10px;
+}
+.faq summary { cursor: pointer; font-weight: 800; letter-spacing: -0.02em; }
+.faq details p { margin-top: 10px; color: var(--muted); max-width: 70ch; }
+.cats { display: block; padding-top: 56px; }
+.cats .section-head { margin-bottom: 18px; }
+.cats article { display: block; margin-bottom: 14px; }
+@media (min-width: 981px) {
+  .cats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .cats .section-head { grid-column: 1 / -1; }
+  .cats article { margin: 0; }
+}
 .section-head { max-width: 640px; margin-bottom: 28px; }
 .section-head h2, .split h2, .download h2 {
   font-size: clamp(32px, 4vw, 48px);
@@ -300,7 +333,7 @@ h1 {
   letter-spacing: -0.04em;
   font-weight: 800;
 }
-.how ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.how ol { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
 .how li {
   background: #fff;
   border-radius: 28px;
@@ -310,6 +343,7 @@ h1 {
 }
 .how li:nth-child(2) { background: var(--peach); }
 .how li:nth-child(3) { background: var(--sage); }
+.how li:nth-child(4) { background: var(--sand); }
 .how li span { font-weight: 800; color: var(--terra-deep); letter-spacing: 0.08em; }
 .how h3 { margin: 28px 0 8px; font-size: 22px; letter-spacing: -0.03em; }
 .how p, .bento p, .grid p { color: var(--muted); }
@@ -324,7 +358,7 @@ h1 {
 .ticks li { padding-left: 18px; position: relative; font-weight: 650; }
 .ticks li::before { content: ''; position: absolute; left: 0; top: 0.55em; width: 8px; height: 8px; border-radius: 50%; background: var(--terra); }
 
-.bento { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 14px; }
+.bento { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .bento article {
   background: #fff;
   border-radius: 28px;
@@ -334,14 +368,9 @@ h1 {
 .bento article:first-child {
   background: var(--walnut);
   color: #fff8f3;
-  grid-row: span 2;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  min-height: 280px;
 }
 .bento article:first-child p { color: rgba(255, 248, 243, 0.72); }
-.bento b { display: block; font-size: 40px; letter-spacing: -0.04em; line-height: 1; }
+.bento b { display: block; font-size: 28px; letter-spacing: -0.04em; line-height: 1.1; }
 .bento h3 { margin: 10px 0 6px; font-size: 18px; }
 .cabinet .btn { margin-top: 22px; }
 
@@ -363,19 +392,6 @@ h1 {
 .grid b small { display: block; font-weight: 600; color: var(--muted); font-size: 12px; }
 .empty { color: var(--muted); }
 
-.download {
-  margin: 72px 7vw 24px;
-  padding: 36px;
-  border-radius: 32px;
-  background: var(--walnut);
-  color: #fff8f3;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-}
-.download p { margin-top: 10px; color: rgba(255, 248, 243, 0.72); max-width: 46ch; }
-
 footer {
   display: flex;
   justify-content: space-between;
@@ -386,9 +402,9 @@ footer {
 }
 
 @media (max-width: 980px) {
-  .hero, .split, .cats, .how ol, .bento, .grid, .download, footer { grid-template-columns: 1fr; display: grid; }
-  .download, footer { display: flex; flex-direction: column; align-items: flex-start; }
-  .bento article:first-child { grid-row: auto; min-height: 0; }
+  .hero, .split, .how ol, .bento, .grid, .facts, .store-grid, footer { grid-template-columns: 1fr; display: grid; }
+  .cats { display: grid; grid-template-columns: 1fr; }
+  footer { display: flex; flex-direction: column; align-items: flex-start; }
   .top nav {
     display: none;
     position: absolute;
