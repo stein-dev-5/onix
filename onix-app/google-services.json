@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "240875475866",
+    "project_id": "onix-f49f9",
+    "storage_bucket": "onix-f49f9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:240875475866:android:962e4f7832747151cae023",
+        "android_client_info": {
+          "package_name": "onix.ru"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBZOCbyY6aePd4X6wTFzcMmWjIuzRnvfbY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

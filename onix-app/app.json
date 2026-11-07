@@ -1,0 +1,85 @@
+{
+  "expo": {
+    "name": "ONIX",
+    "slug": "onix",
+    "scheme": "onix",
+    "version": "1.0.2",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#06060A",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "ru.onix.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Камера нужна для видеозвонков со специалистом",
+        "NSMicrophoneUsageDescription": "Микрофон нужен для звонков со специалистом"
+      }
+    },
+    "android": {
+      "package": "onix.ru",
+      "adaptiveIcon": {
+        "backgroundColor": "#06060A",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.BLUETOOTH_CONNECT",
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.INTERNET",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.VIBRATE"
+      ],
+      "predictiveBackGestureEnabled": false,
+      "googleServicesFile": "./google-services.json",
+      "versionCode": 3
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-video",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Доступ к фото нужен, чтобы выбрать аватар"
+        }
+      ],
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "color": "#8B7CFF"
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true,
+            "buildArchs": [
+              "arm64-v8a",
+              "armeabi-v7a"
+            ]
+          }
+        }
+      ],
+      "./plugins/withReleaseSigning",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#06060A",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 170,
+          "resizeMode": "contain"
+        }
+      ]
+    ]
+  }
+}

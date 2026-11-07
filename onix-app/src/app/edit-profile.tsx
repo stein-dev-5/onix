@@ -1,0 +1,181 @@
+import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { Avatar } from '../components/Avatar';
+import { ChipRow, Segmented } from '../components/Controls';
+import { GlassButton } from '../components/GlassButton';
+import { GlassCard } from '../components/GlassCard';
+import { GlassInput } from '../components/GlassInput';
+import { Screen, SectionTitle } from '../components/Screen';
+import * as api from '../services/api';
+import { CATEGORIES } from '../services/categories';
+import { useAuth } from '../store/auth';
+import { colors, type } from '../theme';
+import type { CategoryId, Gender } from '../types';
+
+export default function EditProfile() {
+  const { user, setUser } = useAuth();
+  const isOp = user?.role === 'operator';
+
+  const [name, setName] = useState(user?.name ?? '');
+  const [avatarUri, setAvatarUri] = useState(user?.avatarUri);
+  // Set when a new photo was picked and still has to be uploaded.
+  const [pickedMime, setPickedMime] = useState<string | null>(null);
+  const [age, setAge] = useState(user?.age ? String(user.age) : '');
+  const [gender, setGender] = useState<Gender | undefined>(user?.gender);
+  const [about, setAbout] = useState(user?.about ?? '');
+  const [category, setCategory] = useState<CategoryId>(isOp ? user.category : 'psychology');
+  const [education, setEducation] = useState(isOp ? (user.education ?? '') : '');
+  const [experience, setExperience] = useState(isOp && user.experienceYears ? String(user.experienceYears) : '');
+  const [saving, setSaving] = useState(false);
+
+  if (!user) return null;
+
+  const pickAvatar = async () => {
+    const res = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.8,
+    });
+    if (!res.canceled) {
+      setAvatarUri(res.assets[0].uri);
+      setPickedMime(res.assets[0].mimeType ?? 'image/jpeg');
+    }
+  };
+
+  const save = async () => {
+    const ageNum = age ? Number(age) : undefined;
+    if (ageNum !== undefined && (!Number.isInteger(ageNum) || ageNum < 16 || ageNum > 110)) {
+      return Alert.alert('Проверьте возраст', 'Укажите возраст от 16 до 110 лет');
+    }
+    const expNum = experience ? Number(experience) : undefined;
+    if (expNum !== undefined && (!Number.isInteger(expNum) || expNum < 0 || expNum > 80)) {
+      return Alert.alert('Проверьте стаж');
+    }
+    if (name.trim().length < 2) return Alert.alert('Укажите имя');
+
+    setSaving(true);
+    try {
+      let next = await api.updateProfile({
+        name: name.trim(),
+        age: ageNum ?? 0,
+        gender: gender ?? '',
+        about: about.trim(),
+        ...(isOp ? { category, education: education.trim(), ...(expNum !== undefined ? { experienceYears: expNum } : {}) } : {}),
+      });
+      if (pickedMime && avatarUri) next = await api.uploadAvatar(avatarUri, pickedMime);
+      setUser(next);
+      if (router.canGoBack()) router.back();
+      else router.replace('/');
+    } catch (e) {
+      Alert.alert('Ошибка', (e as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Screen back title="Профиль" subtitle={isOp ? 'Эту анкету увидят клиенты' : 'Видно только специалисту во время звонка'}>
+      <View style={{ alignItems: 'center' }}>
+        <Pressable onPress={pickAvatar}>
+          <Avatar name={name || user.name} uri={avatarUri} size={112} />
+          <View style={styles.camera}>
+            <Ionicons name="camera" size={18} color="#111" />
+          </View>
+        </Pressable>
+        <Text style={[type.caption, { marginTop: 10 }]}>Нажмите, чтобы сменить фото</Text>
+      </View>
+
+      <GlassCard padding={18}>
+        <View style={{ gap: 14 }}>
+          <GlassInput label="Имя" value={name} onChangeText={setName} placeholder="Имя и фамилия" />
+          <GlassInput
+            label="Возраст"
+            value={age}
+            onChangeText={(t) => setAge(t.replace(/\D/g, '').slice(0, 3))}
+            keyboardType="number-pad"
+            placeholder="Например, 28"
+          />
+          <View style={{ gap: 6 }}>
+            <Text style={styles.label}>Пол</Text>
+            <Segmented<Gender>
+              value={gender ?? ('' as Gender)}
+              onChange={setGender}
+              items={[
+                { id: 'female', label: 'Женский' },
+                { id: 'male', label: 'Мужской' },
+                { id: 'other', label: 'Другой' },
+              ]}
+            />
+          </View>
+        </View>
+      </GlassCard>
+
+      {isOp ? (
+        <>
+          <SectionTitle>Специализация</SectionTitle>
+          <ChipRow<CategoryId>
+            value={category}
+            onChange={setCategory}
+            items={CATEGORIES.map((c) => ({ id: c.id, label: c.title, icon: c.icon as keyof typeof Ionicons.glyphMap }))}
+          />
+          <GlassCard padding={18}>
+            <View style={{ gap: 14 }}>
+              <GlassInput
+                label="Образование (необязательно)"
+                value={education}
+                onChangeText={setEducation}
+                placeholder="ВУЗ, курсы, сертификаты"
+              />
+              <GlassInput
+                label="Опыт, лет"
+                value={experience}
+                onChangeText={(t) => setExperience(t.replace(/\D/g, '').slice(0, 2))}
+                keyboardType="number-pad"
+                placeholder="Например, 5"
+              />
+            </View>
+          </GlassCard>
+        </>
+      ) : null}
+
+      <GlassCard padding={18}>
+        <GlassInput
+          label="О себе"
+          value={about}
+          onChangeText={(t) => setAbout(t.slice(0, 600))}
+          multiline
+          placeholder={
+            isOp
+              ? 'С какими запросами работаете, ваш подход, чем можете помочь'
+              : 'Что вас беспокоит или что важно знать специалисту'
+          }
+        />
+        <Text style={[type.caption, { textAlign: 'right', marginTop: 6 }]}>{about.length}/600</Text>
+      </GlassCard>
+
+      <GlassButton title="Сохранить" loading={saving} onPress={save} />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  label: { color: colors.textSecondary, fontSize: 13, fontWeight: '500', marginLeft: 4 },
+  camera: {
+    position: 'absolute',
+    right: 2,
+    bottom: 2,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#fff',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 3,
+    borderColor: colors.bg,
+  },
+});

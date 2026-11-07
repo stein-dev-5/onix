@@ -1,0 +1,6 @@
+.env
+*.local
+/uploads/
+/bin/
+firebase-*.json
+*-service-account*.json

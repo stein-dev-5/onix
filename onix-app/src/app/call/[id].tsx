@@ -1,0 +1,344 @@
+import { Ionicons } from '@expo/vector-icons';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Avatar } from '../../components/Avatar';
+import { GlassBackground } from '../../components/GlassBackground';
+import { GlassButton, GlassIconButton } from '../../components/GlassButton';
+import { GlassCard } from '../../components/GlassCard';
+import { LiveMeter } from '../../components/LiveMeter';
+import { RateCall } from '../../components/RateCall';
+import * as api from '../../services/api';
+import { takeJoin } from '../../services/callJoin';
+import { useRealtime } from '../../services/realtime';
+import { useAgoraCall } from '../../services/useAgoraCall';
+import { useCallDiagnostics } from '../../services/useCallDiagnostics';
+import { useAuth } from '../../store/auth';
+import { colors, type } from '../../theme';
+import type { CallKind, CallSession, Join } from '../../types';
+import { affordableSeconds, costFor, operatorShare } from '../../utils/billing';
+import { formatDuration, formatPerSecond, formatRub } from '../../utils/format';
+
+/** Last server-confirmed billing state; the UI extrapolates from it every second. */
+interface Anchor {
+  seconds: number;
+  at: number;
+  total: number;
+  balance: number;
+  fee: number;
+}
+
+const FINAL = new Set(['ended', 'declined', 'missed', 'canceled']);
+
+const FINAL_TEXT: Record<string, string> = {
+  declined: 'Специалист отклонил звонок',
+  missed: 'Специалист не ответил',
+  canceled: 'Звонок отменён',
+  insufficient_funds: 'На балансе закончились средства',
+  hangup_operator: 'Специалист завершил звонок',
+  hangup_client: 'Звонок завершён',
+  server_restart: 'Звонок прервался',
+  admin: 'Звонок завершён службой поддержки',
+};
+
+export default function CallScreen() {
+  const insets = useSafeAreaInsets();
+  const params = useLocalSearchParams<{ id: string; kind: CallKind; peer: string }>();
+  const { user } = useAuth();
+  const isVideo = params.kind === 'video';
+  const isClient = user?.role === 'client';
+
+  const [join, setJoin] = useState<Join | null>(() => takeJoin(params.id));
+  const [call, setCall] = useState<CallSession | null>(null);
+  const startBalance = user?.role === 'client' ? user.balance : 0;
+  const [anchor, setAnchor] = useState<Anchor | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+
+  const media = useAgoraCall(join, isVideo);
+  const status = call?.status ?? 'ringing';
+  const isFinal = FINAL.has(status);
+  useCallDiagnostics(params.id, media, !isFinal);
+
+  // Initial state (and a token if we were opened without one).
+  useEffect(() => {
+    api
+      .getCall(params.id)
+      .then((c) => {
+        setCall(c);
+        if (c.status === 'active') {
+          setAnchor({ seconds: c.billedSeconds, at: Date.now(), total: c.total, balance: startBalance, fee: 0 });
+        }
+      })
+      .catch(() => {});
+    if (!join) api.joinCall(params.id).then(setJoin).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.id]);
+
+  const onCallEvent = (c: CallSession) => {
+    if (c.id === params.id) setCall(c);
+  };
+  useRealtime('call.accepted', (c: CallSession) => {
+    if (c.id !== params.id) return;
+    setCall(c);
+    setAnchor({ seconds: 0, at: Date.now(), total: 0, balance: startBalance, fee: 0 });
+  });
+  useRealtime('call.declined', onCallEvent);
+  useRealtime('call.canceled', onCallEvent);
+  useRealtime('call.missed', onCallEvent);
+  useRealtime('call.ended', onCallEvent);
+  useRealtime('call.billed', (d: { call: CallSession; balance?: number; feePercent?: number }) => {
+    if (d.call.id !== params.id) return;
+    setCall(d.call);
+    setAnchor((a) => ({
+      seconds: d.call.billedSeconds,
+      at: Date.now(),
+      total: d.call.total,
+      balance: d.balance ?? a?.balance ?? startBalance,
+      fee: d.feePercent ?? a?.fee ?? 0,
+    }));
+  });
+
+  // Clock for the live meter; 4 Hz so second boundaries show up promptly.
+  useEffect(() => {
+    if (status !== 'active') return;
+    const t = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(t);
+  }, [status]);
+
+  // Leave the media channel as soon as the call is over.
+  const { leave } = media;
+  useEffect(() => {
+    if (isFinal) leave();
+  }, [isFinal, leave]);
+
+  const hangup = useCallback(async () => {
+    try {
+      setCall(await api.endCall(params.id));
+    } catch (e) {
+      Alert.alert('Ошибка', (e as Error).message);
+    }
+  }, [params.id]);
+
+  const confirmHangup = useCallback(() => {
+    if (status === 'ringing') return void hangup();
+    Alert.alert('Завершить звонок?', undefined, [
+      { text: 'Нет', style: 'cancel' },
+      { text: 'Завершить', style: 'destructive', onPress: hangup },
+    ]);
+  }, [status, hangup]);
+
+  // Android back ends the call instead of leaving it running in the background.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (isFinal) router.back();
+      else confirmHangup();
+      return true;
+    });
+    return () => sub.remove();
+  }, [isFinal, confirmHangup]);
+
+  // Live billing, extrapolated from the last server update with the server's formula.
+  const price = call?.pricePerMinute ?? 0;
+  const liveSeconds = anchor ? anchor.seconds + Math.max(0, Math.floor((now - anchor.at) / 1000)) : 0;
+  const liveTotal = anchor ? Math.max(anchor.total, costFor(price, liveSeconds)) : 0;
+  const liveBalance = anchor ? Math.max(0, anchor.balance - (liveTotal - anchor.total)) : startBalance;
+  const secondsLeft = affordableSeconds(price, liveSeconds, liveBalance) - liveSeconds;
+  const seconds = isFinal && call ? call.billedSeconds : liveSeconds;
+
+  if (call && isFinal) {
+    const reason = FINAL_TEXT[call.endReason ?? call.status] ?? 'Звонок завершён';
+    const wasTalk = call.billedSeconds > 0;
+    return (
+      <View style={styles.summaryRoot}>
+        <GlassBackground variant="call" />
+        {/* Scrolls when the rating form (and keyboard) makes the content taller than the screen;
+            otherwise the spacer keeps "Готово" pinned to the bottom. */}
+        <KeyboardAwareScrollView
+          bottomOffset={24}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[styles.summaryContent, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 24 }]}
+        >
+        <View style={{ alignItems: 'center', gap: 12 }}>
+          <View style={[styles.doneIcon, !wasTalk && styles.doneIconMuted]}>
+            <Ionicons name={wasTalk ? 'checkmark' : 'call-outline'} size={40} color="#fff" />
+          </View>
+          <Text style={[type.title, { textAlign: 'center' }]}>{reason}</Text>
+          <Text style={type.callout}>{params.peer}</Text>
+        </View>
+        {wasTalk ? (
+          <GlassCard strong radius={28} padding={20} style={{ marginTop: 32 }}>
+            <SummaryRow label="Длительность" value={formatDuration(seconds)} />
+            <SummaryRow label="Тариф" value={`${formatRub(call.pricePerMinute)}/мин · ${formatPerSecond(call.pricePerMinute)}`} />
+            <View style={styles.summaryTotal}>
+              <Text style={type.headline}>{isClient ? 'Итого' : 'Ваш доход'}</Text>
+              <Text style={[type.title, { fontSize: 24 }]}>{formatRub(isClient ? call.total : call.operatorShare)}</Text>
+            </View>
+          </GlassCard>
+        ) : null}
+        {wasTalk && isClient && !call.reviewed ? (
+          <View style={{ marginTop: 16 }}>
+            <RateCall callId={call.id} peer={params.peer ?? ''} />
+          </View>
+        ) : null}
+        <View style={{ flex: 1 }} />
+        {call.status === 'ended' ? (
+          <Pressable
+            style={styles.reportLink}
+            onPress={() => router.push({ pathname: '/report/[id]', params: { id: call.id, peer: params.peer } })}
+          >
+            <Ionicons name="flag-outline" size={15} color={colors.textSecondary} />
+            <Text style={type.callout}>Сообщить о проблеме</Text>
+          </Pressable>
+        ) : null}
+        <GlassButton title="Готово" onPress={() => router.back()} />
+        </KeyboardAwareScrollView>
+      </View>
+    );
+  }
+
+  const { SurfaceView } = media;
+  const showRemoteVideo = isVideo && status === 'active' && SurfaceView && media.remoteUid != null;
+  const statusText = status === 'ringing' ? (isClient ? 'Вызов…' : 'Подключение…') : formatDuration(seconds);
+
+  return (
+    <View style={styles.root}>
+      <GlassBackground variant="call" />
+
+      {showRemoteVideo ? <SurfaceView canvas={{ uid: media.remoteUid! }} style={StyleSheet.absoluteFill} /> : null}
+
+      <View style={[styles.overlay, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 28 }]}>
+        <View style={{ alignItems: 'center', gap: 6 }}>
+          {!showRemoteVideo ? <Avatar name={params.peer ?? ''} size={120} /> : null}
+          <Text style={[type.title, { marginTop: 10 }]}>{params.peer}</Text>
+          <Text style={styles.status}>{statusText}</Text>
+          {!media.available ? (
+            <View style={styles.badge}>
+              <Text style={type.caption}>Без звука и видео: нужна dev-сборка с Agora</Text>
+            </View>
+          ) : media.error ? (
+            <View style={styles.badge}>
+              <Text style={[type.caption, { color: colors.warning }]}>{media.error}</Text>
+            </View>
+          ) : null}
+        </View>
+
+        {isVideo && SurfaceView && !media.cameraOff ? (
+          <View style={[styles.preview, { top: insets.top + 16 }]}>
+            <SurfaceView canvas={{ uid: 0 }} style={{ flex: 1 }} zOrderMediaOverlay />
+          </View>
+        ) : null}
+
+        <View style={{ flex: 1 }} />
+
+        {call && status === 'active' ? (
+          <View style={{ marginBottom: 14 }}>
+            {isClient ? (
+              <LiveMeter
+                role="client"
+                pricePerMinute={price}
+                spent={liveTotal}
+                balance={liveBalance}
+                secondsLeft={secondsLeft}
+              />
+            ) : (
+              <LiveMeter
+                role="operator"
+                pricePerMinute={price}
+                earned={operatorShare(liveTotal, anchor?.fee ?? 0)}
+                feePercent={anchor?.fee ?? 0}
+              />
+            )}
+          </View>
+        ) : null}
+
+        <GlassCard strong radius={40} padding={14}>
+          <View style={styles.controls}>
+            <GlassIconButton icon={media.muted ? 'mic-off' : 'mic'} active={media.muted} size={56} onPress={media.toggleMute} />
+            {isVideo ? (
+              <>
+                <GlassIconButton
+                  icon={media.cameraOff ? 'videocam-off' : 'videocam'}
+                  active={media.cameraOff}
+                  size={56}
+                  onPress={media.toggleCamera}
+                />
+                <GlassIconButton icon="camera-reverse" size={56} onPress={media.switchCamera} />
+              </>
+            ) : (
+              <GlassIconButton
+                icon={media.speakerOn ? 'volume-high' : 'volume-medium'}
+                active={media.speakerOn}
+                size={56}
+                onPress={media.toggleSpeaker}
+              />
+            )}
+            <GlassIconButton icon="call" tone="danger" size={64} onPress={confirmHangup} style={styles.hangup} />
+          </View>
+        </GlassCard>
+      </View>
+    </View>
+  );
+}
+
+function SummaryRow({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.summaryRow}>
+      <Text style={type.callout}>{label}</Text>
+      <Text style={type.body}>{value}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 20 },
+  summaryRoot: { flex: 1, backgroundColor: colors.bg },
+  summaryContent: { flexGrow: 1, paddingHorizontal: 20 },
+  overlay: { flex: 1 },
+  status: { color: colors.textSecondary, fontSize: 17, fontVariant: ['tabular-nums'] },
+  badge: {
+    marginTop: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+  },
+  preview: {
+    position: 'absolute',
+    right: 0,
+    width: 110,
+    height: 160,
+    borderRadius: 20,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.3)',
+    backgroundColor: '#000',
+  },
+  controls: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center' },
+  hangup: { transform: [{ rotate: '135deg' }] },
+  doneIcon: {
+    width: 84,
+    height: 84,
+    borderRadius: 42,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(52,211,153,0.3)',
+    borderWidth: 1,
+    borderColor: 'rgba(52,211,153,0.6)',
+  },
+  doneIconMuted: { backgroundColor: 'rgba(255,255,255,0.1)', borderColor: 'rgba(255,255,255,0.25)' },
+  reportLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12 },
+  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8 },
+  summaryTotal: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 8,
+    paddingTop: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: 'rgba(255,255,255,0.2)',
+  },
+});

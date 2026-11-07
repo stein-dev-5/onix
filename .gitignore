@@ -1,0 +1,31 @@
+# Secrets and local config. Examples (*.env.example) stay in the repo.
+.env
+.env.*
+!.env.example
+*.local
+*.jks
+*.p12
+*.p8
+*.pem
+*.key
+*service-account*.json
+firebase-adminsdk*.json
+
+# Dependencies and build output
+node_modules/
+dist/
+.expo/
+web-build/
+
+# Release binaries are too large for GitHub and are rebuilt from source.
+*.apk
+*.aab
+
+# Local data
+uploads/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.claude/

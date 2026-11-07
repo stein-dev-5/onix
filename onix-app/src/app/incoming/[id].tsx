@@ -1,0 +1,113 @@
+import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Alert, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Avatar } from '../../components/Avatar';
+import { GlassBackground } from '../../components/GlassBackground';
+import { GlassIconButton } from '../../components/GlassButton';
+import { GlassCard } from '../../components/GlassCard';
+import * as api from '../../services/api';
+import { stashJoin } from '../../services/callJoin';
+import { useRealtime } from '../../services/realtime';
+import { type } from '../../theme';
+import type { CallSession } from '../../types';
+import { formatRub } from '../../utils/format';
+
+/** Operator's full-screen incoming call. */
+export default function Incoming() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const insets = useSafeAreaInsets();
+  const [call, setCall] = useState<CallSession | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    api
+      .getCall(id)
+      .then((c) => (c.status === 'ringing' ? setCall(c) : router.back()))
+      .catch(() => router.back());
+  }, [id]);
+
+  // Buzz while ringing.
+  useEffect(() => {
+    const t = setInterval(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {}), 1500);
+    return () => clearInterval(t);
+  }, []);
+
+  const gone = (c: CallSession) => {
+    if (c.id === id) router.back();
+  };
+  useRealtime('call.canceled', gone);
+  useRealtime('call.missed', gone);
+
+  const accept = async () => {
+    if (!call) return;
+    setBusy(true);
+    try {
+      const { join } = await api.acceptCall(call.id);
+      stashJoin(call.id, join);
+      router.replace({
+        pathname: '/call/[id]',
+        params: { id: call.id, kind: call.kind, peer: call.clientName },
+      });
+    } catch (e) {
+      Alert.alert('Не удалось принять', (e as Error).message);
+      router.back();
+    }
+  };
+
+  const decline = async () => {
+    if (!call) return;
+    setBusy(true);
+    await api.declineCall(call.id).catch(() => {});
+    router.back();
+  };
+
+  return (
+    <View style={[styles.root, { paddingTop: insets.top + 60, paddingBottom: insets.bottom + 48 }]}>
+      <GlassBackground variant="call" />
+      <View style={{ alignItems: 'center', gap: 10 }}>
+        <Text style={type.callout}>{call?.kind === 'video' ? 'Входящий видеозвонок' : 'Входящий звонок'}</Text>
+        <Avatar name={call?.clientName ?? ''} uri={call?.clientAvatarUri} size={130} />
+        <Text style={[type.largeTitle, { textAlign: 'center' }]}>{call?.clientName ?? ' '}</Text>
+        {call ? (
+          <GlassCard padding={10} radius={20}>
+            <Text style={type.callout}>Ваш тариф {formatRub(call.pricePerMinute)}/мин</Text>
+          </GlassCard>
+        ) : null}
+      </View>
+
+      <View style={{ flex: 1 }} />
+
+      <View style={styles.actions}>
+        <View style={styles.action}>
+          <GlassIconButton icon="close" tone="danger" size={76} onPress={busy ? undefined : decline} />
+          <Text style={type.callout}>Отклонить</Text>
+        </View>
+        <View style={styles.action}>
+          <GlassIconButton
+            icon={call?.kind === 'video' ? 'videocam' : 'call'}
+            size={76}
+            onPress={busy ? undefined : accept}
+            style={styles.accept}
+          />
+          <Text style={type.callout}>Принять</Text>
+        </View>
+      </View>
+      <View style={styles.hint}>
+        <Ionicons name="shield-checkmark-outline" size={14} color="rgba(255,255,255,0.5)" />
+        <Text style={type.caption}>Оплата поминутная, списывается автоматически</Text>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, paddingHorizontal: 24 },
+  actions: { flexDirection: 'row', justifyContent: 'space-around' },
+  action: { alignItems: 'center', gap: 10 },
+  accept: { backgroundColor: '#22C55E', borderColor: 'rgba(255,255,255,0.35)' },
+  hint: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 28 },
+});
