@@ -30,22 +30,86 @@ const stores = [
   {
     where: 'Android',
     store: 'RuStore',
+    art: 'android',
     title: 'Приложение из RuStore',
     text: 'На телефон с Android Феникс ставится из RuStore. В магазине ищите «Феникс» и устанавливаете, как любое другое приложение. Отдельный файл с сайта качать не нужно.',
   },
   {
     where: 'iPhone',
     store: 'App Store',
+    art: 'iphone',
     title: 'Приложение из App Store',
     text: 'На iPhone Феникс ставится из App Store. Если ставить приложение не хотите, ничего загружать не надо: тот же сервис открывается в браузере.',
   },
   {
     where: 'Браузер',
     store: 'Веб',
+    art: 'web',
     title: 'Без установки',
     text: 'С компьютера, айфона или андроида Феникс открывается в браузере. Регистрация, каталог и звонок те же. Удобно, если магазин приложений под рукой нет.',
   },
-]
+] as const
+
+function StoreArt({ kind }: { kind: (typeof stores)[number]['art'] }) {
+  if (kind === 'android') {
+    return (
+      <svg className="store-art" viewBox="0 0 360 168" aria-hidden>
+        <rect width="360" height="168" fill="#d7ead4" />
+        <rect x="118" y="18" width="78" height="132" rx="16" fill="#3a2a24" />
+        <rect x="124" y="28" width="66" height="112" rx="10" fill="#fbf7f1" />
+        <circle cx="157" cy="58" r="16" fill="#c4623e" />
+        <path d="M149 58h16M157 50v16" stroke="#fff8f3" strokeWidth="2.4" strokeLinecap="round" />
+        <rect x="134" y="84" width="46" height="8" rx="4" fill="#e3efe2" />
+        <rect x="134" y="98" width="32" height="8" rx="4" fill="#f6ddcf" />
+        <rect x="214" y="46" width="86" height="72" rx="16" fill="#fff" />
+        <rect x="226" y="60" width="28" height="28" rx="8" fill="#c4623e" />
+        <path d="M234 74h12M240 68v12" stroke="#fff8f3" strokeWidth="2" strokeLinecap="round" />
+        <rect x="262" y="64" width="26" height="6" rx="3" fill="#3a2a24" />
+        <rect x="262" y="76" width="18" height="5" rx="2.5" fill="#8a7166" />
+        <rect x="226" y="96" width="62" height="10" rx="5" fill="#3a2a24" />
+      </svg>
+    )
+  }
+  if (kind === 'iphone') {
+    return (
+      <svg className="store-art" viewBox="0 0 360 168" aria-hidden>
+        <rect width="360" height="168" fill="#f3d4c4" />
+        <rect x="132" y="16" width="96" height="136" rx="22" fill="#3a2a24" />
+        <rect x="138" y="24" width="84" height="120" rx="16" fill="#fbf7f1" />
+        <rect x="164" y="30" width="32" height="8" rx="4" fill="#3a2a24" />
+        <rect x="152" y="50" width="22" height="22" rx="6" fill="#f6ddcf" />
+        <rect x="180" y="50" width="22" height="22" rx="6" fill="#e3efe2" />
+        <rect x="152" y="78" width="22" height="22" rx="6" fill="#e7e1f4" />
+        <rect x="180" y="78" width="22" height="22" rx="6" fill="#c4623e" />
+        <path d="M186 89h10M191 84v10" stroke="#fff8f3" strokeWidth="1.8" strokeLinecap="round" />
+        <rect x="158" y="112" width="44" height="16" rx="8" fill="#3a2a24" />
+      </svg>
+    )
+  }
+  return (
+    <svg className="store-art" viewBox="0 0 360 168" aria-hidden>
+      <rect width="360" height="168" fill="#ddd6f0" />
+      <rect x="42" y="28" width="276" height="116" rx="16" fill="#fff" />
+      <rect x="42" y="28" width="276" height="28" rx="16" fill="#3a2a24" />
+      <rect x="42" y="44" width="276" height="12" fill="#3a2a24" />
+      <circle cx="60" cy="42" r="4" fill="#e38a62" />
+      <circle cx="74" cy="42" r="4" fill="#f3e6c8" />
+      <circle cx="88" cy="42" r="4" fill="#c9d7c4" />
+      <rect x="108" y="34" width="120" height="16" rx="8" fill="#5a463d" />
+      <rect x="58" y="70" width="92" height="58" rx="10" fill="#f6ddcf" />
+      <rect x="70" y="84" width="48" height="8" rx="4" fill="#3a2a24" />
+      <rect x="70" y="98" width="68" height="6" rx="3" fill="#8a7166" />
+      <rect x="162" y="70" width="140" height="22" rx="8" fill="#fbf7f1" />
+      <circle cx="176" cy="81" r="6" fill="#c4623e" />
+      <rect x="188" y="76" width="46" height="5" rx="2.5" fill="#3a2a24" />
+      <rect x="188" y="84" width="28" height="4" rx="2" fill="#8a7166" />
+      <rect x="162" y="98" width="140" height="22" rx="8" fill="#e3efe2" />
+      <circle cx="176" cy="109" r="6" fill="#6a8f72" />
+      <rect x="188" y="104" width="40" height="5" rx="2.5" fill="#3a2a24" />
+      <rect x="188" y="112" width="24" height="4" rx="2" fill="#8a7166" />
+    </svg>
+  )
+}
 
 const facts = [
   { t: 'Это человек, не бот', d: 'На линии психолог, коуч, юрист или мастер. Ответ даёт он, а не сценарий.' },
@@ -214,6 +278,7 @@ export default function App() {
           <div className="store-grid">
             {stores.map((s) => (
               <article key={s.store}>
+                <StoreArt kind={s.art} />
                 <span>{s.where}</span>
                 <b>{s.store}</b>
                 <h3>{s.title}</h3>
