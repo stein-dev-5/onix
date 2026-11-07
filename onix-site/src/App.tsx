@@ -51,7 +51,6 @@ const facts = [
   { t: 'Это человек, не бот', d: 'На линии психолог, коуч, юрист или мастер. Ответ даёт он, а не сценарий.' },
   { t: 'Без абонентской платы', d: 'Нет тарифа «на месяц». Деньги списываются только пока идёт разговор.' },
   { t: 'Цена известна заранее', d: 'Ставка за минуту написана в карточке. Пока вы не нажали вызов, с баланса ничего не уходит.' },
-  { t: 'Две роли в одном приложении', d: 'Клиент звонит. Специалист принимает вызовы, ставит свою цену и видит, сколько уже заработано.' },
 ]
 
 const faq = [
@@ -86,6 +85,7 @@ export default function App() {
   const [online, setOnline] = useState<number | null>(null)
   const [ops, setOps] = useState<Operator[] | null>(null)
   const [cat, setCat] = useState('all')
+  const [view, setView] = useState<'home' | 'pro'>(() => (location.hash === '#specialists' ? 'pro' : 'home'))
 
   useEffect(() => {
     getJSON<Stats>('/v1/public/stats')
@@ -95,6 +95,25 @@ export default function App() {
       .then(setOps)
       .catch(() => setOps([]))
   }, [])
+
+  useEffect(() => {
+    const sync = () => setView(location.hash === '#specialists' ? 'pro' : 'home')
+    window.addEventListener('hashchange', sync)
+    return () => window.removeEventListener('hashchange', sync)
+  }, [])
+
+  useEffect(() => {
+    if (view === 'pro') {
+      window.scrollTo(0, 0)
+      return
+    }
+    const id = location.hash
+    if (!id || id === '#top') {
+      window.scrollTo(0, 0)
+      return
+    }
+    requestAnimationFrame(() => document.querySelector(id)?.scrollIntoView())
+  }, [view])
 
   const shown = (ops ?? []).filter((o) => cat === 'all' || o.category === cat)
   const close = () => setMenu(false)
@@ -110,7 +129,7 @@ export default function App() {
           <a href="#open" onClick={close}>Где открыть</a>
           <a href="#how" onClick={close}>Как устроено</a>
           <a href="#price" onClick={close}>Оплата</a>
-          <a href="#cabinet" onClick={close}>Специалистам</a>
+          <a href="#specialists" className={view === 'pro' ? 'on' : ''} onClick={close}>Специалистам</a>
           <a href="#faq" onClick={close}>Вопросы</a>
         </nav>
         <a className="btn solid sm" href="#open">Где открыть</a>
@@ -126,6 +145,42 @@ export default function App() {
       </header>
 
       <main id="top">
+        {view === 'pro' ? (
+          <section className="cabinet" id="specialists">
+            <div className="section-head">
+              <p className="kicker">Для специалистов</p>
+              <h2>Кабинет, в котором виден каждый рубль</h2>
+              <p className="lead">
+                Роль выбирается при регистрации. Дальше вы сами решаете, когда быть на линии и сколько стоит ваша минута.
+                Клиент эту цену видит до вызова.
+              </p>
+            </div>
+            <div className="bento">
+              <article>
+                <b>Своя ставка</b>
+                <h3>Цена минуты</h3>
+                <p>Ставите сами. Пока вы не на линии, новые звонки не приходят. Пропущенные подряд снимают с линии, чтобы клиент не звонил в пустоту.</p>
+              </article>
+              <article>
+                <b>0:18</b>
+                <h3>Голосовая визитка</h3>
+                <p>Короткое представление голосом. Человек слышит вас до того, как начнётся оплачиваемый разговор.</p>
+              </article>
+              <article>
+                <b>Доля</b>
+                <h3>Начисление сразу</h3>
+                <p>С каждой оплаченной секунды ваша доля прибавляется в кабинете. Сумму к выводу видно отдельно от оборота.</p>
+              </article>
+              <article>
+                <b>Отзыв</b>
+                <h3>После оплаченного звонка</h3>
+                <p>Оценку оставляют на разговор, за который заплатили. Рейтинг в карточке пересчитывается по этим отзывам.</p>
+              </article>
+            </div>
+            <a className="btn solid" href="#open">Открыть Феникс и выбрать роль специалиста</a>
+          </section>
+        ) : (
+        <>
         <section className="hero">
           <div className="hero-copy">
             <p className="kicker">
@@ -155,10 +210,6 @@ export default function App() {
           <div className="section-head">
             <p className="kicker">Где открыть</p>
             <h2>Три входа, один и тот же Феникс</h2>
-            <p className="lead">
-              Приложение одинаковое по смыслу на Android, iPhone и в браузере.
-              Отличается только то, откуда вы его открываете.
-            </p>
           </div>
           <div className="store-grid">
             {stores.map((s) => (
@@ -218,10 +269,6 @@ export default function App() {
           <div>
             <p className="kicker">Деньги</p>
             <h2>Минута стоит ровно столько, сколько написано в карточке</h2>
-            <p className="lead">
-              Пример: ставка 60 ₽ в минуту. Сорок секунд разговора — 40 ₽, полторы минуты — 90 ₽.
-              Сервер считает каждую секунду и округляет итог вверх до копейки. Отдельной платы за «соединение» нет.
-            </p>
             <ul className="ticks">
               <li>На экране звонка видно, сколько секунд ещё оплачено</li>
               <li>Кончился баланс — разговор заканчивается, в долг не уходит</li>
@@ -230,40 +277,6 @@ export default function App() {
             </ul>
           </div>
           <ProfilePhone />
-        </section>
-
-        <section className="cabinet" id="cabinet">
-          <div className="section-head">
-            <p className="kicker">Для специалистов</p>
-            <h2>Кабинет, в котором виден каждый рубль</h2>
-            <p className="lead">
-              Роль выбирается при регистрации. Дальше вы сами решаете, когда быть на линии и сколько стоит ваша минута.
-              Клиент эту цену видит до вызова.
-            </p>
-          </div>
-          <div className="bento">
-            <article>
-              <b>Своя ставка</b>
-              <h3>Цена минуты</h3>
-              <p>Ставите сами. Пока вы не на линии, новые звонки не приходят. Пропущенные подряд снимают с линии, чтобы клиент не звонил в пустоту.</p>
-            </article>
-            <article>
-              <b>0:18</b>
-              <h3>Голосовая визитка</h3>
-              <p>Короткое представление голосом. Человек слышит вас до того, как начнётся оплачиваемый разговор.</p>
-            </article>
-            <article>
-              <b>Доля</b>
-              <h3>Начисление сразу</h3>
-              <p>С каждой оплаченной секунды ваша доля прибавляется в кабинете. Сумму к выводу видно отдельно от оборота.</p>
-            </article>
-            <article>
-              <b>Отзыв</b>
-              <h3>После оплаченного звонка</h3>
-              <p>Оценку оставляют на разговор, за который заплатили. Рейтинг в карточке пересчитывается по этим отзывам.</p>
-            </article>
-          </div>
-          <a className="btn solid" href="#open">Открыть Феникс и выбрать роль специалиста</a>
         </section>
 
         {ops && ops.length > 0 && (
@@ -316,6 +329,8 @@ export default function App() {
             </details>
           ))}
         </section>
+        </>
+        )}
       </main>
 
       <footer>
