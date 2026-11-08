@@ -17,7 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassBackground } from '../../components/GlassBackground';
 import { GlassButton } from '../../components/GlassButton';
 import { GlassCard } from '../../components/GlassCard';
-import { type } from '../../theme';
+import { colors, type } from '../../theme';
 
 const FEATURES: { icon: keyof typeof Ionicons.glyphMap; title: string; text: string }[] = [
   { icon: 'heart-half-outline', title: 'Психологическая помощь', text: 'Поговорите со специалистом прямо сейчас' },
@@ -46,7 +46,7 @@ export default function Welcome() {
           </Animated.View>
         </Animated.View>
         <Animated.Text entering={FadeInDown.delay(60).duration(260)} style={styles.name}>
-          ONIX
+          Феникс
         </Animated.Text>
         <Animated.Text
           entering={FadeInDown.delay(100).duration(260)}
@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, paddingHorizontal: 20, justifyContent: 'space-between' },
   brand: { alignItems: 'center', gap: 12 },
   logo: { width: 96, height: 96, borderRadius: 28, borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
-  name: { color: '#fff', fontSize: 40, fontWeight: '800', letterSpacing: 8 },
+  name: { color: colors.text, fontSize: 40, fontWeight: '800', letterSpacing: 2 },
   feature: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   featureIcon: {
     width: 42,

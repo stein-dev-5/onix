@@ -1,6 +1,6 @@
 import type { Join } from '../types';
 
-// Agora join info is handed from the screen that started/accepted the call to the
+// WebRTC join info is handed from the screen that started/accepted the call to the
 // call screen in memory — never via route params, which end up in URLs and logs.
 const joins = new Map<string, Join>();
 

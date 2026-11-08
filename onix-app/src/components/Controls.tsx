@@ -58,14 +58,14 @@ export function Chip({
     >
       {active ? (
         <LinearGradient
-          colors={['rgba(154,123,255,0.55)', 'rgba(79,216,245,0.35)']}
+          colors={[colors.accent, '#a34e30']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={StyleSheet.absoluteFill}
         />
       ) : null}
-      {icon ? <Ionicons name={icon} size={15} color={active ? '#fff' : colors.textSecondary} /> : null}
-      <Text style={[styles.chipText, active && { color: '#fff' }]}>{label}</Text>
+      {icon ? <Ionicons name={icon} size={15} color={active ? '#fffaf6' : colors.textSecondary} /> : null}
+      <Text style={[styles.chipText, active && { color: '#fffaf6' }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -115,7 +115,7 @@ export function Segmented<T extends string>({
             }}
             style={[styles.segmentItem, active && styles.segmentActive]}
           >
-            <Text style={[styles.segmentText, active && { color: '#fff' }]}>{it.label}</Text>
+            <Text style={[styles.segmentText, active && { color: '#fffaf6' }]}>{it.label}</Text>
           </Pressable>
         );
       })}
@@ -160,22 +160,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: radius.pill,
     overflow: 'hidden',
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    backgroundColor: colors.bgElevated,
     borderWidth: StyleSheet.hairlineWidth * 2,
     borderColor: colors.glassBorder,
   },
-  chipActive: { borderColor: 'rgba(255,255,255,0.35)' },
+  chipActive: { borderColor: colors.accent },
   chipText: { color: colors.textSecondary, fontSize: 14, fontWeight: '600' },
   segment: {
     flexDirection: 'row',
     padding: 4,
     borderRadius: radius.pill,
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    backgroundColor: colors.bgElevated,
     borderWidth: StyleSheet.hairlineWidth * 2,
     borderColor: colors.glassBorder,
   },
   segmentItem: { flex: 1, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
-  segmentActive: { backgroundColor: 'rgba(255,255,255,0.16)' },
+  segmentActive: { backgroundColor: colors.accent },
   segmentText: { color: colors.textSecondary, fontWeight: '600', fontSize: 14 },
   empty: { alignItems: 'center', gap: 8, paddingVertical: 32, paddingHorizontal: 24 },
   emptyIcon: {

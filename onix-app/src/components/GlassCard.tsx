@@ -35,7 +35,7 @@ export function GlassCard({
   return (
     <View style={[styles.base, { borderRadius: radius }, style]}>
       {Platform.OS === 'ios' ? (
-        <BlurView intensity={strong ? 60 : 40} tint="systemUltraThinMaterialDark" style={StyleSheet.absoluteFill} />
+        <BlurView intensity={strong ? 40 : 24} tint="systemChromeMaterialLight" style={StyleSheet.absoluteFill} />
       ) : null}
       <View
         style={[
@@ -45,7 +45,7 @@ export function GlassCard({
       />
       {tinted ? (
         <LinearGradient
-          colors={['rgba(139,124,255,0.28)', 'rgba(79,216,245,0.10)']}
+          colors={['rgba(246,221,207,0.72)', 'rgba(227,239,226,0.35)']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={StyleSheet.absoluteFill}
@@ -70,6 +70,6 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth * 2,
     borderColor: colors.glassBorder,
     borderTopColor: colors.glassHighlight,
-    backgroundColor: Platform.OS === 'android' ? 'rgba(20,20,32,0.35)' : 'transparent',
+    backgroundColor: Platform.OS === 'android' ? colors.bgElevated : 'transparent',
   },
 });

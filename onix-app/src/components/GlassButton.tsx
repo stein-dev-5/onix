@@ -30,7 +30,7 @@ interface Props {
 
 const FILL: Record<Variant, readonly [string, string, ...string[]]> = {
   primary: colors.accentGradient,
-  glass: ['rgba(255,255,255,0.16)', 'rgba(255,255,255,0.06)'],
+  glass: ['#fffaf6', '#f3eee6'],
   danger: ['#FF6B7D', '#E0364F'],
   success: ['#4BE3A8', '#1FB57F'],
 };
@@ -72,11 +72,15 @@ export function GlassButton({
           style={[StyleSheet.absoluteFill, { opacity: variant === 'glass' ? 0.5 : 0.6 }]}
         />
         {loading ? (
-          <ActivityIndicator color="#fff" />
+          <ActivityIndicator color={variant === 'glass' ? colors.text : '#fff'} />
         ) : (
           <View style={styles.row}>
-            {icon ? <Ionicons name={icon} size={size === 'lg' ? 20 : 18} color="#fff" /> : null}
-            {title ? <Text style={[styles.title, size === 'md' && { fontSize: 15 }]}>{title}</Text> : null}
+            {icon ? (
+              <Ionicons name={icon} size={size === 'lg' ? 20 : 18} color={variant === 'glass' ? colors.text : '#fff'} />
+            ) : null}
+            {title ? (
+              <Text style={[styles.title, variant === 'glass' && { color: colors.text }, size === 'md' && { fontSize: 15 }]}>{title}</Text>
+            ) : null}
           </View>
         )}
       </Pressable>
@@ -100,9 +104,8 @@ export function GlassIconButton({
   tone?: 'glass' | 'danger' | 'light';
   style?: StyleProp<ViewStyle>;
 }) {
-  const bg =
-    tone === 'danger' ? colors.danger : tone === 'light' || active ? 'rgba(255,255,255,0.92)' : 'rgba(255,255,255,0.12)';
-  const fg = tone === 'light' || active ? '#111' : '#fff';
+  const bg = tone === 'danger' ? colors.danger : tone === 'light' || active ? colors.accent : colors.bgElevated;
+  const fg = tone === 'danger' || tone === 'light' || active ? '#fffaf6' : colors.text;
   return (
     <Pressable
       onPress={() => {
@@ -127,7 +130,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 24,
     borderWidth: StyleSheet.hairlineWidth * 2,
-    borderColor: 'rgba(255,255,255,0.22)',
+    borderColor: colors.glassBorder,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { color: '#fff', fontSize: 17, fontWeight: '600', letterSpacing: -0.2 },
@@ -135,6 +138,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: StyleSheet.hairlineWidth * 2,
-    borderColor: 'rgba(255,255,255,0.2)',
+    borderColor: colors.glassBorder,
   },
 });

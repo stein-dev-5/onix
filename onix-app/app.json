@@ -1,13 +1,13 @@
 {
   "expo": {
-    "name": "ONIX",
+    "name": "Феникс",
     "slug": "onix",
     "scheme": "onix",
-    "version": "1.0.2",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "dark",
-    "backgroundColor": "#06060A",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#f3eee6",
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "ru.onix.app",
@@ -19,7 +19,7 @@
     "android": {
       "package": "onix.ru",
       "adaptiveIcon": {
-        "backgroundColor": "#06060A",
+        "backgroundColor": "#f3eee6",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -36,7 +36,7 @@
       ],
       "predictiveBackGestureEnabled": false,
       "googleServicesFile": "./google-services.json",
-      "versionCode": 3
+      "versionCode": 4
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -55,7 +55,7 @@
       [
         "expo-notifications",
         {
-          "color": "#8B7CFF"
+          "color": "#c4623e"
         }
       ],
       [
@@ -74,7 +74,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#06060A",
+          "backgroundColor": "#f3eee6",
           "image": "./assets/splash-icon.png",
           "imageWidth": 170,
           "resizeMode": "contain"

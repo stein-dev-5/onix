@@ -70,7 +70,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={styles.root}>
       <KeyboardProvider statusBarTranslucent navigationBarTranslucent>
         <AuthProvider>
-          <StatusBar style="light" />
+          <StatusBar style="dark" />
           <IncomingCalls />
           <Stack
             screenOptions={{

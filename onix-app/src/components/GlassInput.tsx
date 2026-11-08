@@ -54,11 +54,11 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingHorizontal: 16,
     borderRadius: radius.md,
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    backgroundColor: colors.bgElevated,
     borderWidth: StyleSheet.hairlineWidth * 2,
     borderColor: colors.glassBorder,
   },
-  focused: { borderColor: 'rgba(139,124,255,0.8)', backgroundColor: 'rgba(139,124,255,0.10)' },
+  focused: { borderColor: colors.accent, backgroundColor: '#fffaf6' },
   input: { flex: 1, color: colors.text, fontSize: 16, paddingVertical: 0 },
   suffix: { color: colors.textSecondary, fontSize: 15, fontWeight: '500' },
 });

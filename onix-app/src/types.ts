@@ -103,13 +103,16 @@ export interface CallSession {
   endedAt?: number;
 }
 
-/** Everything needed to enter the Agora channel; issued by the server per call. */
+/** ICE servers for a WebRTC call. Offer, answer and candidates travel over the socket. */
+export interface ICEServer {
+  urls: string;
+  username?: string;
+  credential?: string;
+}
+
 export interface Join {
-  appId: string;
-  channel: string;
-  uid: number;
-  token: string;
-  expiresAt: number;
+  callId: string;
+  iceServers: ICEServer[];
 }
 
 export interface Lesson {

@@ -2,14 +2,14 @@ import { useEffect, useRef } from 'react';
 import { AppState, Platform } from 'react-native';
 
 import { logCallEvent } from './api';
-import type { AgoraCall } from './useAgoraCall';
+import type { CallMedia } from './useWebRTCCall';
 
 /**
  * Writes what this device saw during a call into the server-side support log:
  * screen open/close, media join/errors, the other side joining/leaving, app
  * going to background. Support reads it next to the server's own events.
  */
-export function useCallDiagnostics(callId: string, media: AgoraCall, active: boolean) {
+export function useCallDiagnostics(callId: string, media: CallMedia, active: boolean) {
   useEffect(() => {
     logCallEvent(callId, 'screen_opened', { platform: Platform.OS, media: media.available });
     return () => logCallEvent(callId, 'screen_closed');

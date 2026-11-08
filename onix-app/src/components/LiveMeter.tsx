@@ -64,10 +64,10 @@ export function LiveMeter(props: Props) {
 const styles = StyleSheet.create({
   rateRow: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'center', marginBottom: 10 },
   rateDot: { width: 8, height: 8, borderRadius: 4 },
-  rate: { color: '#fff', fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  rate: { color: colors.text, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
   cols: { flexDirection: 'row', gap: 12 },
-  big: { color: '#fff', fontSize: 22, fontWeight: '800', marginTop: 2, fontVariant: ['tabular-nums'] },
-  divider: { width: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255,255,255,0.2)' },
+  big: { color: colors.text, fontSize: 22, fontWeight: '800', marginTop: 2, fontVariant: ['tabular-nums'] },
+  divider: { width: StyleSheet.hairlineWidth, backgroundColor: colors.glassBorder },
   footer: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 },
   lowBorder: { borderColor: 'rgba(255,200,87,0.7)' },
 });

@@ -1,29 +1,29 @@
-// Onix design tokens: dark "onyx" base with liquid-glass surfaces.
+// Феникс: warm paper, terracotta, sage and lilac — the same palette as the site.
 
 export const colors = {
-  bg: '#06060A',
-  bgElevated: '#0E0E16',
+  bg: '#f3eee6',
+  bgElevated: '#fbf7f1',
 
-  text: '#FFFFFF',
-  textSecondary: 'rgba(255,255,255,0.64)',
-  textTertiary: 'rgba(255,255,255,0.40)',
+  text: '#3a2b24',
+  textSecondary: '#8a7166',
+  textTertiary: 'rgba(138,113,102,0.72)',
 
-  glassFill: 'rgba(255,255,255,0.07)',
-  glassFillStrong: 'rgba(255,255,255,0.12)',
-  glassBorder: 'rgba(255,255,255,0.14)',
-  glassHighlight: 'rgba(255,255,255,0.22)',
+  glassFill: 'rgba(251,247,241,0.82)',
+  glassFillStrong: 'rgba(255,252,248,0.94)',
+  glassBorder: 'rgba(58,43,36,0.12)',
+  glassHighlight: 'rgba(255,255,255,0.85)',
 
-  accent: '#8B7CFF',
-  accent2: '#4FD8F5',
-  accentGradient: ['#9A7BFF', '#5B8CFF', '#4FD8F5'] as const,
+  accent: '#c4623e',
+  accent2: '#6f8f72',
+  accentGradient: ['#e38a62', '#c4623e', '#a34e30'] as const,
 
-  success: '#34D399',
-  danger: '#FF5A6E',
-  warning: '#FFC857',
+  success: '#3d8f62',
+  danger: '#c44848',
+  warning: '#b8860b',
 
-  orbViolet: '#6D4BFF',
-  orbCyan: '#1FB6E0',
-  orbPink: '#E0469B',
+  orbViolet: '#e7e1f4',
+  orbCyan: '#e3efe2',
+  orbPink: '#f6ddcf',
 };
 
 export const radius = {

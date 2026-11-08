@@ -12,7 +12,8 @@ export type RealtimeType =
   | 'call.ended'
   | 'call.billed'
   | 'balance.updated'
-  | 'operator.auto_offline';
+  | 'operator.auto_offline'
+  | 'signal';
 
 type Handler = (data: any) => void;
 
@@ -60,6 +61,11 @@ function open() {
     const delay = Math.min(30_000, 1000 * 2 ** retry++);
     retryTimer = setTimeout(open, delay);
   };
+}
+
+/** Sends one WebRTC signal to the other participant. Dropped if the socket is down. */
+export function sendSignal(payload: object) {
+  if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(payload));
 }
 
 export function subscribe(type: RealtimeType, handler: Handler): () => void {

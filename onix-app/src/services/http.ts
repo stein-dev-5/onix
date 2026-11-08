@@ -5,10 +5,7 @@ import { Platform } from 'react-native';
  * Base URL of the Onix Go server. Override with EXPO_PUBLIC_API_URL
  * (a real phone needs the computer's LAN IP, e.g. http://192.168.1.10:8080).
  */
-export const API_URL = (
-  process.env.EXPO_PUBLIC_API_URL ||
-  (Platform.OS === 'android' ? 'http://10.0.2.2:8080' : 'http://localhost:8080')
-).replace(/\/$/, '');
+export const API_URL = (process.env.EXPO_PUBLIC_API_URL || 'http://45.67.193.199').replace(/\/$/, '');
 
 const TOKEN_KEY = 'onix.token';
 let token: string | null = null;

@@ -1,6 +1,6 @@
 # ONIX — мобильное приложение
 
-Сервис помощи: психологи, коучи, мастера по дому. Звонки и видео через Agora.
+Сервис помощи «Феникс»: психологи, коучи, мастера по дому. Звонки и видео через WebRTC.
 React Native + Expo SDK 57 (TypeScript), один код для Android и iOS. Сервер — `../onix-server` (Go).
 
 ## Запуск
@@ -9,7 +9,7 @@ React Native + Expo SDK 57 (TypeScript), один код для Android и iOS. 
 npm install
 cp .env.example .env        # EXPO_PUBLIC_API_URL — адрес Go-сервера
 npx expo start              # интерфейс в Expo Go (без звука/видео и push)
-npx expo run:android        # dev-сборка: звонки Agora + push (нужен Android SDK)
+npx expo run:android        # dev-сборка: звонки WebRTC + push (нужен Android SDK)
 # или без Android Studio:
 npx eas-cli@latest build --profile development --platform android
 ```
@@ -42,14 +42,14 @@ src/
     operator/          вкладки оператора: главная (в сети / цена), сессии, профиль
     specialist/[id]    карточка специалиста + кнопки звонка
     incoming/[id]      входящий звонок у оператора
-    call/[id]          экран звонка (Agora), статус и списания — с сервера
+    call/[id]          экран звонка (WebRTC), статус и списания — с сервера
     topup, edit-profile, lesson/[id]
   components/          стеклянная дизайн-система (GlassCard, GlassButton, GlassTabBar…)
   services/http.ts     fetch + JWT в SecureStore
   services/api.ts      все запросы к серверу
   services/realtime.ts WebSocket событий с автопереподключением
   services/push.ts     FCM-токен и нажатия на уведомления
-  services/useAgoraCall.ts   обёртка над react-native-agora
+  services/useWebRTCCall.ts  звонок через RTCPeerConnection
   store/auth.tsx       сессия пользователя, баланс в реальном времени
   theme.ts             цвета, радиусы, типографика
 ```

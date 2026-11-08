@@ -36,7 +36,7 @@ export default function Index() {
         <GlassBackground />
         <Ionicons name="shield-checkmark-outline" size={44} color={colors.textSecondary} />
         <Text style={[type.title, { textAlign: 'center' }]}>Это аккаунт администратора</Text>
-        <Text style={[type.callout, { textAlign: 'center' }]}>Управление сервисом — в веб-админке ONIX.</Text>
+        <Text style={[type.callout, { textAlign: 'center' }]}>Управление сервисом — в веб-админке Феникса.</Text>
         <GlassButton title="Выйти" variant="glass" style={{ alignSelf: 'stretch', marginTop: 12 }} onPress={signOut} />
       </View>
     );

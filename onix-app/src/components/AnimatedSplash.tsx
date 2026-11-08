@@ -85,10 +85,9 @@ export function AnimatedSplash({ ready }: { ready: boolean }) {
         <Svg width={SIZE} height={SIZE} viewBox="0 0 150 150">
           <Defs>
             <LinearGradient id="splashRing" x1="0" y1="0" x2="1" y2="1">
-              <Stop offset="0" stopColor="#C9B8FF" />
-              <Stop offset="0.35" stopColor="#8F74FF" />
-              <Stop offset="0.7" stopColor="#5B8CFF" />
-              <Stop offset="1" stopColor="#4FE3F5" />
+              <Stop offset="0" stopColor="#f6ddcf" />
+              <Stop offset="0.4" stopColor="#e38a62" />
+              <Stop offset="1" stopColor="#c4623e" />
             </LinearGradient>
           </Defs>
           {/* soft glow behind the ring */}
@@ -110,7 +109,7 @@ export function AnimatedSplash({ ready }: { ready: boolean }) {
         </Svg>
       </Animated.View>
       <Animated.View style={[styles.wordWrap, wordStyle]}>
-        <Text style={styles.word}>ONIX</Text>
+        <Text style={styles.word}>Феникс</Text>
         <Text style={styles.tagline}>помощь рядом</Text>
       </Animated.View>
     </Animated.View>
@@ -120,6 +119,6 @@ export function AnimatedSplash({ ready }: { ready: boolean }) {
 const styles = StyleSheet.create({
   root: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg, zIndex: 100 },
   wordWrap: { alignItems: 'center', marginTop: 18 },
-  word: { color: '#fff', fontSize: 30, fontWeight: '800', letterSpacing: 10, marginLeft: 10 },
+  word: { color: colors.text, fontSize: 30, fontWeight: '800', letterSpacing: 6 },
   tagline: { color: colors.textSecondary, fontSize: 13, letterSpacing: 2, marginTop: 4 },
 });

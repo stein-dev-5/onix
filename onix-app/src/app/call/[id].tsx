@@ -14,7 +14,7 @@ import { RateCall } from '../../components/RateCall';
 import * as api from '../../services/api';
 import { takeJoin } from '../../services/callJoin';
 import { useRealtime } from '../../services/realtime';
-import { useAgoraCall } from '../../services/useAgoraCall';
+import { useWebRTCCall } from '../../services/useWebRTCCall';
 import { useCallDiagnostics } from '../../services/useCallDiagnostics';
 import { useAuth } from '../../store/auth';
 import { colors, type } from '../../theme';
@@ -57,8 +57,8 @@ export default function CallScreen() {
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
-  const media = useAgoraCall(join, isVideo);
   const status = call?.status ?? 'ringing';
+  const media = useWebRTCCall(join, isVideo, !!isClient, status === 'active');
   const isFinal = FINAL.has(status);
   useCallDiagnostics(params.id, media, !isFinal);
 
@@ -200,15 +200,16 @@ export default function CallScreen() {
     );
   }
 
-  const { SurfaceView } = media;
-  const showRemoteVideo = isVideo && status === 'active' && SurfaceView && media.remoteUid != null;
+  const RemoteView = media.RemoteView;
+  const LocalView = media.LocalView;
+  const showRemoteVideo = isVideo && status === 'active' && RemoteView != null;
   const statusText = status === 'ringing' ? (isClient ? 'Вызов…' : 'Подключение…') : formatDuration(seconds);
 
   return (
     <View style={styles.root}>
       <GlassBackground variant="call" />
 
-      {showRemoteVideo ? <SurfaceView canvas={{ uid: media.remoteUid! }} style={StyleSheet.absoluteFill} /> : null}
+      {showRemoteVideo && RemoteView ? <RemoteView style={StyleSheet.absoluteFill} /> : null}
 
       <View style={[styles.overlay, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 28 }]}>
         <View style={{ alignItems: 'center', gap: 6 }}>
@@ -217,7 +218,7 @@ export default function CallScreen() {
           <Text style={styles.status}>{statusText}</Text>
           {!media.available ? (
             <View style={styles.badge}>
-              <Text style={type.caption}>Без звука и видео: нужна dev-сборка с Agora</Text>
+              <Text style={type.caption}>Без звука и видео: соберите приложение с WebRTC</Text>
             </View>
           ) : media.error ? (
             <View style={styles.badge}>
@@ -226,9 +227,9 @@ export default function CallScreen() {
           ) : null}
         </View>
 
-        {isVideo && SurfaceView && !media.cameraOff ? (
+        {isVideo && LocalView && !media.cameraOff ? (
           <View style={[styles.preview, { top: insets.top + 16 }]}>
-            <SurfaceView canvas={{ uid: 0 }} style={{ flex: 1 }} zOrderMediaOverlay />
+            <LocalView style={{ flex: 1 }} />
           </View>
         ) : null}
 

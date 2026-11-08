@@ -47,7 +47,7 @@ export default function TopUp() {
             const active = value === p;
             return (
               <Pressable key={p} onPress={() => setAmount(String(p))} style={[styles.preset, active && styles.presetActive]}>
-                <Text style={[styles.presetText, active && { color: '#111' }]}>{p.toLocaleString('ru-RU')} ₽</Text>
+                <Text style={[styles.presetText, active && { color: '#fffaf6' }]}>{p.toLocaleString('ru-RU')} ₽</Text>
               </Pressable>
             );
           })}
@@ -71,17 +71,17 @@ export default function TopUp() {
 }
 
 const styles = StyleSheet.create({
-  big: { color: '#fff', fontSize: 48, fontWeight: '800', letterSpacing: -1.2, marginVertical: 6 },
+  big: { color: colors.text, fontSize: 48, fontWeight: '800', letterSpacing: -1.2, marginVertical: 6 },
   presets: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
   preset: {
     paddingHorizontal: 14,
     height: 38,
     borderRadius: 19,
     justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.10)',
+    backgroundColor: colors.bgElevated,
     borderWidth: StyleSheet.hairlineWidth * 2,
     borderColor: colors.glassBorder,
   },
-  presetActive: { backgroundColor: 'rgba(255,255,255,0.92)' },
-  presetText: { color: '#fff', fontWeight: '600' },
+  presetActive: { backgroundColor: colors.accent },
+  presetText: { color: colors.text, fontWeight: '600' },
 });
