@@ -24,7 +24,7 @@ function describe(e: CallEvent): string {
   if (typeof d.amount === 'number') parts.push(money(d.amount));
   if (typeof d.error === 'string' && d.error) parts.push(d.error);
   if (typeof d.platform === 'string') parts.push(d.platform);
-  if (d.media === false) parts.push('без Agora (Expo Go / веб)');
+  if (d.media === false) parts.push('без звука (сборка без WebRTC)');
   if (typeof d.note === 'string' && d.note) parts.push(d.note);
   if (typeof d.comment === 'string' && d.comment) parts.push(d.comment);
   return parts.join(' · ');
@@ -105,7 +105,7 @@ export function CallDetail() {
           <div>{dateTime(c.startedAt)}</div>
           <div>Окончание</div>
           <div>{dateTime(c.endedAt)}</div>
-          <div>Канал Agora</div>
+          <div>Комната</div>
           <div className="mono">{c.channel}</div>
         </div>
       </section>
