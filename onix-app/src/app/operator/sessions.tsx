@@ -58,7 +58,7 @@ export default function Sessions() {
 }
 
 const styles = StyleSheet.create({
-  total: { color: '#fff', fontSize: 40, fontWeight: '800', letterSpacing: -1, marginVertical: 4 },
+  total: { color: colors.text, fontSize: 40, fontWeight: '800', letterSpacing: -1, marginVertical: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
-  sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.10)' },
+  sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.glassBorder },
 });

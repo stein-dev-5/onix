@@ -87,9 +87,9 @@ export default function Wallet() {
 }
 
 const styles = StyleSheet.create({
-  balance: { color: '#fff', fontSize: 42, fontWeight: '800', letterSpacing: -1, marginTop: 2 },
+  balance: { color: colors.text, fontSize: 42, fontWeight: '800', letterSpacing: -1, marginTop: 2 },
   stats: { flexDirection: 'row', marginTop: 18, gap: 16 },
-  stat: { color: '#fff', fontSize: 17, fontWeight: '700', marginTop: 4 },
-  divider: { width: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255,255,255,0.2)' },
-  sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.10)' },
+  stat: { color: colors.text, fontSize: 17, fontWeight: '700', marginTop: 4 },
+  divider: { width: StyleSheet.hairlineWidth, backgroundColor: colors.glassBorder },
+  sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.glassBorder },
 });

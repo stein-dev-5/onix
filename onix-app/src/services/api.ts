@@ -1,5 +1,5 @@
 /**
- * Onix API client (Go server in ../onix-server). Money is always kopecks.
+ * Феникс API client (Go server in ../onix-server). Money is always kopecks.
  */
 import type {
   CallKind,

@@ -6,11 +6,7 @@ import { colors } from '../theme';
 
 type Orb = { id: string; cx: number; cy: number; r: number; color: string; opacity: number };
 
-/**
- * Deep onyx backdrop with soft glowing color orbs — the colorful layer that
- * glass surfaces refract. Drawn with SVG radial gradients so it costs nothing
- * at runtime (no live blur needed for the background itself).
- */
+/** Sunlit paper backdrop with restrained terracotta, sage and lilac washes. */
 function GlassBackgroundBase({ variant = 'default' }: { variant?: 'default' | 'warm' | 'call' }) {
   const { width, height } = useWindowDimensions();
   // Gradient ids must be unique per instance: several screens stay mounted in a stack.

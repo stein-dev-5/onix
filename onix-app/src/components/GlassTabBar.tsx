@@ -111,7 +111,7 @@ export function GlassTabBar({ state, descriptors, navigation, icons }: BottomTab
           {Platform.OS === 'ios' ? (
             <BlurView intensity={70} tint="systemChromeMaterialDark" style={StyleSheet.absoluteFill} />
           ) : (
-            <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(22,22,34,0.9)' }]} />
+            <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.glassFillStrong }]} />
           )}
           <View style={[StyleSheet.absoluteFill, styles.sheen]} />
           <Animated.View style={[styles.lens, lensStyle]} pointerEvents="none" />
@@ -194,18 +194,18 @@ const styles = StyleSheet.create({
     borderTopColor: colors.glassHighlight,
     elevation: 12,
     shadowColor: '#000',
-    shadowOpacity: 0.4,
+    shadowOpacity: 0.12,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 8 },
   },
-  sheen: { backgroundColor: 'rgba(255,255,255,0.04)' },
+  sheen: { backgroundColor: 'rgba(255,255,255,0.24)' },
   lens: {
     position: 'absolute',
     top: PAD,
     bottom: PAD,
     left: 0,
     borderRadius: radius.pill,
-    backgroundColor: '#f6ddcf',
+    backgroundColor: colors.accent,
     borderWidth: StyleSheet.hairlineWidth * 2,
     borderColor: colors.glassBorder,
   },

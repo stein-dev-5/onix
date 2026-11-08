@@ -1,12 +1,10 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
-/**
- * Base URL of the Onix Go server. Override with EXPO_PUBLIC_API_URL
- * (a real phone needs the computer's LAN IP, e.g. http://192.168.1.10:8080).
- */
-export const API_URL = (process.env.EXPO_PUBLIC_API_URL || 'http://45.67.193.199').replace(/\/$/, '');
+/** Production API; EXPO_PUBLIC_API_URL can point a development build at a local server. */
+export const API_URL = (process.env.EXPO_PUBLIC_API_URL || 'https://45-67-193-199.sslip.io').replace(/\/$/, '');
 
+// Keep the legacy storage key so existing testers stay signed in after the rebrand.
 const TOKEN_KEY = 'onix.token';
 let token: string | null = null;
 /** Called when the session is no longer valid; `message` is set when the account was blocked. */
@@ -51,10 +49,13 @@ type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 export async function http<T>(method: Method, path: string, body?: unknown): Promise<T> {
   const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15_000);
   let res: Response;
   try {
     res = await fetch(`${API_URL}/v1${path}`, {
       method,
+      signal: controller.signal,
       headers: {
         ...(body && !isForm ? { 'Content-Type': 'application/json' } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -62,7 +63,12 @@ export async function http<T>(method: Method, path: string, body?: unknown): Pro
       body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError('Нет связи с сервером. Проверьте интернет.', 'network', 0);
+    const message = controller.signal.aborted
+      ? 'Сервер не отвечает. Проверьте интернет и попробуйте ещё раз.'
+      : 'Нет связи с сервером. Проверьте интернет.';
+    throw new ApiError(message, 'network', 0);
+  } finally {
+    clearTimeout(timeout);
   }
 
   if (res.status === 204) return undefined as T;

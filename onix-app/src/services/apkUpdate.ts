@@ -86,7 +86,7 @@ export async function startDownload(manifest: ApkManifest): Promise<number> {
   if (!native) throw new Error('Обновления доступны только в установленном Android-приложении');
   return native.download(
     manifest.apkUrl,
-    `onix-${manifest.versionName}.apk`,
+    `fenix-${manifest.versionName}.apk`,
     manifest.sha256 ?? '',
   );
 }

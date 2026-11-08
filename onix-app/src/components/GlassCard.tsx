@@ -1,7 +1,6 @@
-import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
-import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { colors, radius as radii } from '../theme';
 
@@ -11,18 +10,13 @@ interface Props {
   contentStyle?: StyleProp<ViewStyle>;
   radius?: number;
   padding?: number;
-  /** Stronger fill for surfaces that sit on top of other glass. */
+  /** Opaque elevated surface for primary content. */
   strong?: boolean;
-  /** Tint the glass with the accent gradient. */
+  /** Soft terracotta-to-sage brand gradient. */
   tinted?: boolean;
 }
 
-/**
- * Liquid-glass surface.
- * iOS: real backdrop blur (system material) + sheen.
- * Android: translucent layered fill + specular sheen + hairline rim, which
- * reads as glass over the orb background without the cost of a live blur.
- */
+/** Warm elevated card; the legacy component name is kept to avoid broad renames. */
 export function GlassCard({
   children,
   style,
@@ -34,9 +28,6 @@ export function GlassCard({
 }: Props) {
   return (
     <View style={[styles.base, { borderRadius: radius }, style]}>
-      {Platform.OS === 'ios' ? (
-        <BlurView intensity={strong ? 40 : 24} tint="systemChromeMaterialLight" style={StyleSheet.absoluteFill} />
-      ) : null}
       <View
         style={[
           StyleSheet.absoluteFill,
@@ -45,18 +36,16 @@ export function GlassCard({
       />
       {tinted ? (
         <LinearGradient
-          colors={['rgba(246,221,207,0.72)', 'rgba(227,239,226,0.35)']}
+          colors={[colors.accentSoft, colors.sageSoft]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={StyleSheet.absoluteFill}
         />
       ) : null}
-      {/* Specular sheen: bright top-left fading out. */}
       <LinearGradient
-        colors={['rgba(255,255,255,0.14)', 'rgba(255,255,255,0.02)', 'rgba(255,255,255,0)']}
-        locations={[0, 0.45, 1]}
+        colors={['rgba(255,255,255,0.32)', 'rgba(255,255,255,0)']}
         start={{ x: 0, y: 0 }}
-        end={{ x: 0.9, y: 1 }}
+        end={{ x: 0.8, y: 1 }}
         style={StyleSheet.absoluteFill}
       />
       <View style={[{ padding }, contentStyle]}>{children}</View>
@@ -67,9 +56,14 @@ export function GlassCard({
 const styles = StyleSheet.create({
   base: {
     overflow: 'hidden',
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderWidth: 1,
     borderColor: colors.glassBorder,
     borderTopColor: colors.glassHighlight,
-    backgroundColor: Platform.OS === 'android' ? colors.bgElevated : 'transparent',
+    backgroundColor: colors.bgElevated,
+    elevation: 2,
+    shadowColor: '#4b2b20',
+    shadowOpacity: 0.07,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 5 },
   },
 });

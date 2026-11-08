@@ -30,9 +30,9 @@ interface Props {
 
 const FILL: Record<Variant, readonly [string, string, ...string[]]> = {
   primary: colors.accentGradient,
-  glass: ['#fffaf6', '#f3eee6'],
-  danger: ['#FF6B7D', '#E0364F'],
-  success: ['#4BE3A8', '#1FB57F'],
+  glass: [colors.bgElevated, colors.bg],
+  danger: ['#d86a5f', '#b33e3b'],
+  success: ['#6e9b78', '#347856'],
 };
 
 export function GlassButton({

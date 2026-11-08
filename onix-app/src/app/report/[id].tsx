@@ -15,7 +15,7 @@ const REASONS: { id: api.ReportReason; title: string; icon: keyof typeof Ionicon
   { id: 'rude', title: 'Грубость или неуважение', icon: 'sad-outline' },
   { id: 'no_help', title: 'Не помогли, разговор не по делу', icon: 'help-circle-outline' },
   { id: 'inappropriate', title: 'Неприемлемое поведение', icon: 'hand-left-outline' },
-  { id: 'fraud', title: 'Мошенничество, просьба оплатить вне Onix', icon: 'warning-outline' },
+  { id: 'fraud', title: 'Мошенничество, просьба оплатить вне Феникса', icon: 'warning-outline' },
   { id: 'billing', title: 'Неверное списание', icon: 'card-outline' },
   { id: 'technical', title: 'Плохая связь, обрывы', icon: 'wifi-outline' },
   { id: 'other', title: 'Другое', icon: 'ellipsis-horizontal-circle-outline' },
@@ -78,7 +78,7 @@ export default function ReportCall() {
               accessibilityRole="radio"
               accessibilityState={{ selected: active }}
             >
-              <Ionicons name={r.icon} size={20} color={active ? '#fff' : colors.textSecondary} />
+              <Ionicons name={r.icon} size={20} color={active ? colors.accent : colors.textSecondary} />
               <Text style={[type.body, { flex: 1 }]}>{r.title}</Text>
               <Ionicons
                 name={active ? 'checkmark-circle' : 'ellipse-outline'}
@@ -111,6 +111,6 @@ export default function ReportCall() {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 10, borderRadius: 14 },
-  sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.08)' },
-  active: { backgroundColor: 'rgba(139,124,255,0.18)' },
+  sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.glassBorder },
+  active: { backgroundColor: colors.accentSoft },
 });

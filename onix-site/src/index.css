@@ -52,11 +52,10 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .mark {
   width: 28px;
   height: 28px;
+  flex: 0 0 auto;
   border-radius: 9px;
-  background:
-    radial-gradient(circle at 50% 62%, #fff8f3 0 3px, transparent 3.5px),
-    radial-gradient(120% 80% at 50% 120%, transparent 42%, #fff8f3 43% 46%, transparent 47%),
-    linear-gradient(160deg, #e38a62, var(--terra) 55%, #8d3d28);
+  background: #211714 url('/favicon.svg') center / cover no-repeat;
+  box-shadow: 0 3px 10px rgba(75, 43, 35, 0.16);
 }
 .top nav { display: flex; gap: 22px; margin-left: auto; }
 .top nav a { text-decoration: none; color: var(--muted); font-weight: 600; font-size: 15px; }

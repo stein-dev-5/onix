@@ -4,11 +4,11 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 import { colors } from '../theme';
 
 const PALETTES: [string, string][] = [
-  ['#9A7BFF', '#4FD8F5'],
-  ['#E0469B', '#9A7BFF'],
-  ['#1FB6E0', '#34D399'],
-  ['#FFC857', '#E0469B'],
-  ['#5B8CFF', '#9A7BFF'],
+  ['#c45f3b', '#e8a06b'],
+  ['#66836b', '#a7b98c'],
+  ['#b66a52', '#d6a56f'],
+  ['#7a665e', '#b59a8c'],
+  ['#a9573f', '#66836b'],
 ];
 
 function initials(name: string): string {
@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
   ring: {
     overflow: 'hidden',
     borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.25)',
+    borderColor: colors.glassBorder,
     backgroundColor: colors.bgElevated,
   },
   center: { alignItems: 'center', justifyContent: 'center' },

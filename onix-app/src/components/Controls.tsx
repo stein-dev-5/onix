@@ -17,7 +17,7 @@ export function GlassSwitch({ value, onChange, disabled }: { value: boolean; onC
   const H = 36;
   const K = 28;
   const left = anim.interpolate({ inputRange: [0, 1], outputRange: [4, W - K - 4] });
-  const bg = anim.interpolate({ inputRange: [0, 1], outputRange: ['rgba(255,255,255,0.14)', colors.success] });
+  const bg = anim.interpolate({ inputRange: [0, 1], outputRange: [colors.surfaceMuted, colors.success] });
 
   return (
     <Pressable
@@ -58,7 +58,7 @@ export function Chip({
     >
       {active ? (
         <LinearGradient
-          colors={[colors.accent, '#a34e30']}
+          colors={[colors.accent, '#9f432d']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={StyleSheet.absoluteFill}
@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     justifyContent: 'center',
     borderWidth: StyleSheet.hairlineWidth * 2,
-    borderColor: 'rgba(255,255,255,0.2)',
+    borderColor: colors.glassBorder,
   },
   knob: {
     position: 'absolute',
@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
     borderRadius: 32,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    backgroundColor: colors.accentSoft,
     borderWidth: StyleSheet.hairlineWidth * 2,
     borderColor: colors.glassBorder,
     marginBottom: 4,

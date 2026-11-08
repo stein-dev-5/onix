@@ -1,4 +1,4 @@
-# ONIX — мобильное приложение
+# Феникс — мобильное приложение
 
 Сервис помощи «Феникс»: психологи, коучи, мастера по дому. Звонки и видео через WebRTC.
 React Native + Expo SDK 57 (TypeScript), один код для Android и iOS. Сервер — `../onix-server` (Go).
@@ -14,8 +14,10 @@ npx expo run:android        # dev-сборка: звонки WebRTC + push (ну
 npx eas-cli@latest build --profile development --platform android
 ```
 
-Адрес сервера по умолчанию: эмулятор Android — `http://10.0.2.2:8080`, веб/iOS — `http://localhost:8080`.
-Для реального телефона укажите IP компьютера в сети, например `EXPO_PUBLIC_API_URL=http://192.168.1.10:8080`.
+По умолчанию используется production API `https://45-67-193-199.sslip.io`.
+Для локальной разработки укажите `EXPO_PUBLIC_API_URL=http://10.0.2.2:8080` в эмуляторе
+или IP компьютера в локальной сети на реальном телефоне. Для HTTP в development-сборке
+потребуется временно включить `usesCleartextTraffic`; в публичном APK он отключён.
 
 Firebase: пакет Android — `onix.ru`, конфиг `google-services.json` лежит в корне.
 
@@ -23,14 +25,16 @@ Firebase: пакет Android — `onix.ru`, конфиг `google-services.json` 
 
 ```bash
 bash scripts/build-apk.sh     # → android/app/build/outputs/apk/release/app-release.apk
+# Windows PowerShell:
+powershell -ExecutionPolicy Bypass -File scripts/build-apk.ps1
 ```
 
-- Адрес сервера берётся из `.env` (`EXPO_PUBLIC_API_URL`) в момент сборки.
+- Релизный скрипт принудительно использует `https://45-67-193-199.sslip.io`, игнорируя локальный `.env`.
+  Для staging можно задать `RELEASE_API_URL` и `RELEASE_UPDATE_URL` перед запуском.
 - Подпись: ключ `credentials/onix-release.jks`, пароли — `credentials/release.properties` (папка в .gitignore).
   **Сохраните её резервную копию** — без этого ключа нельзя выпускать обновления того же приложения.
-- Сейчас разрешён HTTP без TLS (`usesCleartextTraffic` в `app.json`) — только для теста в локальной сети.
-  Для продакшна: сервер за HTTPS и `usesCleartextTraffic: false`.
-- Архитектура — только `arm64-v8a` (все современные телефоны); для старых 32-битных добавьте `armeabi-v7a` в `buildArchs`.
+- Публичный APK использует только HTTPS (`usesCleartextTraffic: false`).
+- Архитектуры: `arm64-v8a` и `armeabi-v7a`.
 
 ## Обновления APK
 

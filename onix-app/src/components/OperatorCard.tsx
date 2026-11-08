@@ -24,7 +24,7 @@ export function OperatorCard({ op }: { op: OperatorUser }) {
               <Text style={[type.headline, { flexShrink: 1 }]} numberOfLines={1}>
                 {op.name}
               </Text>
-              {op.favorite ? <Ionicons name="heart" size={14} color={colors.orbPink} /> : null}
+              {op.favorite ? <Ionicons name="heart" size={14} color={colors.accent} /> : null}
             </View>
             <View style={styles.meta}>
               <Ionicons name={cat.icon as keyof typeof Ionicons.glyphMap} size={13} color={colors.accent2} />

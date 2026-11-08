@@ -72,8 +72,8 @@ func (s *Server) downloadAndroid(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/vnd.android.package-archive")
-	w.Header().Set("Content-Disposition", `attachment; filename="ONIX.apk"`)
-	http.ServeContent(w, r, "ONIX.apk", info.ModTime(), f)
+	w.Header().Set("Content-Disposition", `attachment; filename="Fenix.apk"`)
+	http.ServeContent(w, r, "Fenix.apk", info.ModTime(), f)
 }
 
 // siteSPA serves the built website (onix-site/dist) with index.html fallback.

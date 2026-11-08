@@ -62,7 +62,7 @@ export default function Welcome() {
             <GlassCard padding={14} radius={20}>
               <View style={styles.feature}>
                 <View style={styles.featureIcon}>
-                  <Ionicons name={f.icon} size={20} color="#fff" />
+                  <Ionicons name={f.icon} size={20} color={colors.accent} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={type.headline}>{f.title}</Text>
@@ -85,7 +85,7 @@ export default function Welcome() {
 const styles = StyleSheet.create({
   root: { flex: 1, paddingHorizontal: 20, justifyContent: 'space-between' },
   brand: { alignItems: 'center', gap: 12 },
-  logo: { width: 96, height: 96, borderRadius: 28, borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
+  logo: { width: 104, height: 104, borderRadius: 30 },
   name: { color: colors.text, fontSize: 40, fontWeight: '800', letterSpacing: 2 },
   feature: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   featureIcon: {
@@ -94,6 +94,6 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.12)',
+    backgroundColor: colors.accentSoft,
   },
 });

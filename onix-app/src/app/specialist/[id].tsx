@@ -152,7 +152,7 @@ export default function Specialist() {
       <GlassCard tinted padding={18}>
         <Text style={type.callout}>
           На вашем балансе {formatRub(client.balance)} — это{' '}
-          <Text style={{ color: '#fff', fontWeight: '700' }}>{formatDuration(affordable)}</Text> разговора. Оплата
+          <Text style={{ color: colors.text, fontWeight: '700' }}>{formatDuration(affordable)}</Text> разговора. Оплата
           посекундная: платите только за время, которое говорили.
         </Text>
         {op.busy ? (
@@ -224,5 +224,5 @@ const styles = StyleSheet.create({
   status: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999, marginTop: 4 },
   review: { gap: 4, paddingVertical: 10 },
   reviewHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.10)' },
+  sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.glassBorder },
 });

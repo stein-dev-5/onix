@@ -98,7 +98,7 @@ export default function ClientHome() {
               onPress={() => router.push('/topup')}
               accessibilityLabel="Пополнить"
             >
-              <Ionicons name="add" size={compactTopup ? 24 : 20} color="#111" />
+              <Ionicons name="add" size={compactTopup ? 24 : 20} color="#fffaf6" />
               {compactTopup ? null : <Text style={styles.topupText}>Пополнить</Text>}
             </Pressable>
           </View>
@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   balanceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   balanceText: { flex: 1, minWidth: 0 },
-  balance: { color: '#fff', fontSize: 34, fontWeight: '800', letterSpacing: -0.8, marginTop: 2 },
+  balance: { color: colors.text, fontSize: 34, fontWeight: '800', letterSpacing: -0.8, marginTop: 2 },
   topupBtnCompact: { width: 44, height: 44, borderRadius: 22, paddingHorizontal: 0, justifyContent: 'center' },
   topupBtn: {
     flexShrink: 0,
@@ -162,9 +162,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.92)',
+    backgroundColor: colors.accent,
   },
-  topupText: { color: '#111', fontWeight: '700', fontSize: 14 },
+  topupText: { color: '#fffaf6', fontWeight: '700', fontSize: 14 },
   onlineToggle: { flexDirection: 'row', alignItems: 'center', gap: 6, padding: 4 },
   dot: { width: 8, height: 8, borderRadius: 4 },
 });

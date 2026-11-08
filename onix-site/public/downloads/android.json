@@ -1,9 +1,9 @@
 {
-  "versionCode": 5,
-  "versionName": "1.1.1",
+  "versionCode": 6,
+  "versionName": "1.1.2",
   "apkUrl": "https://45-67-193-199.sslip.io/download/android",
-  "size": 86285783,
-  "sha256": "d1d1b156883dfa648e0ffb50fcc59b552b435b266a5619f3bd924dcf3f705c65",
+  "size": 85437671,
+  "sha256": "fba02ac5d5685babae4f353815ccf64acd5d16b716ca27759efd9b74ebe30dec",
   "notes": "Скачайте APK и установите поверх текущей версии — аккаунт и данные сохранятся.",
-  "publishedAt": "2026-11-08T07:09:10.851Z"
+  "publishedAt": "2026-11-08T10:31:13.660Z"
 }

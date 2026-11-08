@@ -8,6 +8,11 @@ cd "$(dirname "$0")/.."
 : "${JAVA_HOME:=/c/Program Files/Microsoft/jdk-17.0.18.8-hotspot}"
 export ANDROID_HOME JAVA_HOME
 
+# Never embed a developer's LAN .env value into a public release.
+export NODE_ENV=production
+export EXPO_PUBLIC_API_URL="${RELEASE_API_URL:-https://45-67-193-199.sslip.io}"
+export EXPO_PUBLIC_UPDATE_URL="${RELEASE_UPDATE_URL:-https://45-67-193-199.sslip.io/downloads/android.json}"
+
 # Expose signing values to Gradle as project properties without writing them into android/.
 while IFS='=' read -r key value; do
   [[ -z "$key" || "$key" == \#* ]] && continue

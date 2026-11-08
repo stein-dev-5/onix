@@ -40,7 +40,7 @@ export default function Register() {
   };
 
   return (
-    <Screen back title="Регистрация" subtitle="Выберите, как вы будете пользоваться Onix">
+    <Screen back title="Регистрация" subtitle="Выберите, как вы будете пользоваться Фениксом">
       <View style={styles.roles}>
         {ROLES.map((r) => {
           const active = r.id === role;
@@ -54,7 +54,7 @@ export default function Register() {
               >
                 <View style={{ gap: 8 }}>
                   <View style={styles.roleTop}>
-                    <Ionicons name={r.icon} size={22} color="#fff" />
+                    <Ionicons name={r.icon} size={22} color={colors.accent} />
                     <Ionicons
                       name={active ? 'checkmark-circle' : 'ellipse-outline'}
                       size={20}
@@ -106,6 +106,6 @@ const styles = StyleSheet.create({
   roles: { flexDirection: 'row', gap: 10, alignItems: 'stretch' },
   roleCell: { flex: 1 },
   roleCard: { flex: 1 },
-  activeCard: { borderColor: 'rgba(139,124,255,0.9)' },
+  activeCard: { borderColor: colors.accent },
   roleTop: { flexDirection: 'row', justifyContent: 'space-between' },
 });
