@@ -18,9 +18,12 @@ type Config struct {
 	JWTSecret     []byte
 	TokenTTL      time.Duration
 
-	AgoraAppID       string
-	AgoraCertificate string
-	AgoraTokenTTL    time.Duration
+	// STUNURLs is a comma-separated list. TURNURL is optional; without it a call
+	// works only when the two phones can reach each other directly.
+	STUNURLs       string
+	TURNURL        string
+	TURNUsername   string
+	TURNCredential string
 
 	// Path to a Firebase service-account JSON (Firebase console → Project settings →
 	// Service accounts → Generate new private key). Empty disables push.
@@ -60,9 +63,10 @@ func Load() (*Config, error) {
 		DatabaseURL:             env("DATABASE_URL", "postgres://onix:onix@localhost:5432/onix?sslmode=disable"),
 		JWTSecret:               []byte(env("JWT_SECRET", "")),
 		TokenTTL:                envDuration("TOKEN_TTL", 30*24*time.Hour),
-		AgoraAppID:              env("AGORA_APP_ID", ""),
-		AgoraCertificate:        env("AGORA_APP_CERTIFICATE", ""),
-		AgoraTokenTTL:           envDuration("AGORA_TOKEN_TTL", 2*time.Hour),
+		STUNURLs:                env("STUN_URLS", "stun:stun.l.google.com:19302"),
+		TURNURL:                 env("TURN_URL", ""),
+		TURNUsername:            env("TURN_USERNAME", ""),
+		TURNCredential:          env("TURN_CREDENTIAL", ""),
 		FirebaseCredentialsFile: env("FIREBASE_CREDENTIALS_FILE", ""),
 		UploadDir:               env("UPLOAD_DIR", "./uploads"),
 		DevTopUp:                envBool("DEV_TOPUP", false),
@@ -82,9 +86,6 @@ func Load() (*Config, error) {
 	var errs []error
 	if len(c.JWTSecret) < 32 {
 		errs = append(errs, errors.New("JWT_SECRET must be at least 32 characters"))
-	}
-	if c.AgoraAppID == "" || c.AgoraCertificate == "" {
-		errs = append(errs, errors.New("AGORA_APP_ID and AGORA_APP_CERTIFICATE are required"))
 	}
 	if c.PlatformFeePercent < 0 || c.PlatformFeePercent > 100 {
 		errs = append(errs, errors.New("PLATFORM_FEE_PERCENT must be 0..100"))

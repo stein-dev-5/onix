@@ -1,12 +1,12 @@
 # ONIX — сервер (Go)
 
 REST + WebSocket API для мобильного приложения, сайта и админ-панели (`../onix-admin`).
-Go 1.27, PostgreSQL 17, chi, pgx, JWT, Agora (токены RTC), Firebase Cloud Messaging.
+Go 1.27, PostgreSQL 17, chi, pgx, JWT, WebRTC (сигналинг по WebSocket, медиа напрямую между собеседниками), Firebase Cloud Messaging.
 
 ## Запуск локально
 
 ```bash
-cp .env.example .env            # заполнить JWT_SECRET, AGORA_APP_ID, AGORA_APP_CERTIFICATE
+cp .env.example .env            # заполнить JWT_SECRET (от 32 символов)
 docker compose up -d            # PostgreSQL (или свой Postgres: onix/onix@localhost:5432/onix)
 go run ./cmd/server             # миграции применяются автоматически
 go run ./cmd/server create-admin -email you@company.ru -name "Имя"   # пароль спросит в консоли
@@ -36,8 +36,7 @@ internal/config       настройки из env / .env
 internal/db           пул PostgreSQL и встроенные миграции (migrations/*.sql)
 internal/store        весь SQL
 internal/auth         JWT (HS256) и bcrypt
-internal/agora        токены Agora RTC (сертификат не покидает сервер)
-internal/calls        жизненный цикл звонка, посекундный биллинг, журнал событий звонка
+internal/calls        жизненный цикл звонка, посекундный биллинг, ретрансляция WebRTC-сигналов
 internal/presence     автоматический «не в сети»
 internal/realtime     WebSocket-хаб событий
 internal/push         FCM-уведомления о входящих звонках
@@ -46,7 +45,7 @@ internal/api          HTTP-роутер и обработчики
 
 ### Звонок
 
-1. Клиент `POST /v1/calls {operatorId, kind}` → `ringing`, клиент получает токен Agora.
+1. Клиент `POST /v1/calls {operatorId, kind}` → `ringing`, оба участника получают ICE-серверы. Offer, answer и ICE идут по WebSocket только между ними.
    Оператору уходит WS-событие `call.incoming` и push.
 2. Оператор `POST /v1/calls/{id}/accept` → `active`. Списание **посекундное**: каждую секунду
    (`BILLING_INTERVAL`) сервер доводит оплату до текущей секунды. Стоимость = ⌈цена_за_минуту × секунды / 60⌉
@@ -61,7 +60,7 @@ internal/api          HTTP-роутер и обработчики
 
 Таблица `call_events`: сервер пишет создание, доставку вызова (WebSocket и push), принятие/отказ, «Завершить»,
 причину окончания, нехватку денег, ошибки списания, перезапуск, действия админа. Приложения добавляют свои
-события через `POST /v1/calls/{id}/events`: экран открыт/закрыт, подключение к Agora и ошибки, нет доступа
+события через `POST /v1/calls/{id}/events`: экран открыт/закрыт, подключение WebRTC и ошибки, нет доступа
 к микрофону/камере, собеседник появился/пропал, приложение свёрнуто. Не больше 100 событий на участника.
 
 ### Автоматический «не в сети»

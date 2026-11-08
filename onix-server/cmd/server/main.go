@@ -14,7 +14,6 @@ import (
 	"syscall"
 	"time"
 
-	"onix/server/internal/agora"
 	"onix/server/internal/api"
 	"onix/server/internal/auth"
 	"onix/server/internal/calls"
@@ -72,13 +71,14 @@ func run() error {
 	}
 	hub := realtime.NewHub()
 	watcher := presence.New(st, hub, pusher, cfg.OfflineGrace, cfg.MissedCallsLimit)
-	callSvc := calls.NewService(st, hub, pusher, agora.New(cfg.AgoraAppID, cfg.AgoraCertificate, cfg.AgoraTokenTTL),
+	callSvc := calls.NewService(st, hub, pusher, iceServers(cfg),
 		calls.Options{
 			RingTimeout:     cfg.RingTimeout,
 			FeePercent:      cfg.PlatformFeePercent,
 			BillingInterval: cfg.BillingInterval,
 			MinStartSeconds: cfg.MinStartSeconds,
 		})
+	hub.OnClient = callSvc.HandleFrame
 	callSvc.Missed = watcher
 	if err := callSvc.Start(ctx); err != nil {
 		return err
@@ -115,6 +115,20 @@ func run() error {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	return srv.Shutdown(shutdownCtx)
+}
+
+func iceServers(cfg *config.Config) []model.ICEServer {
+	var out []model.ICEServer
+	for _, u := range strings.Split(cfg.STUNURLs, ",") {
+		u = strings.TrimSpace(u)
+		if u != "" {
+			out = append(out, model.ICEServer{URLs: u})
+		}
+	}
+	if cfg.TURNURL != "" {
+		out = append(out, model.ICEServer{URLs: cfg.TURNURL, Username: cfg.TURNUsername, Credential: cfg.TURNCredential})
+	}
+	return out
 }
 
 // createAdmin: onix-server create-admin -email a@b.ru -name "Имя"

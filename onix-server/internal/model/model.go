@@ -119,13 +119,18 @@ type Call struct {
 	EndedAt        *int64  `json:"endedAt,omitempty"`
 }
 
-// Join is what a participant needs to enter the Agora channel.
+// ICEServer is one entry of an RTCPeerConnection iceServers list.
+type ICEServer struct {
+	URLs       string `json:"urls"`
+	Username   string `json:"username,omitempty"`
+	Credential string `json:"credential,omitempty"`
+}
+
+// Join is what a participant needs to open a WebRTC peer connection.
+// Signaling (offer, answer, ICE) travels over the existing WebSocket.
 type Join struct {
-	AppID     string `json:"appId"`
-	Channel   string `json:"channel"`
-	UID       uint32 `json:"uid"`
-	Token     string `json:"token"`
-	ExpiresAt int64  `json:"expiresAt"`
+	CallID     string      `json:"callId"`
+	IceServers []ICEServer `json:"iceServers"`
 }
 
 type Lesson struct {

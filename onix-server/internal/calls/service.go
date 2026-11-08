@@ -18,7 +18,6 @@ import (
 
 	"github.com/google/uuid"
 
-	"onix/server/internal/agora"
 	"onix/server/internal/model"
 	"onix/server/internal/push"
 	"onix/server/internal/realtime"
@@ -34,7 +33,7 @@ type Service struct {
 	store       *store.Store
 	hub         *realtime.Hub
 	push        *push.Sender
-	tokens      *agora.Tokens
+	ice         []model.ICEServer
 	ringTimeout time.Duration
 	feePercent  int64
 	interval    time.Duration // how often elapsed seconds are charged
@@ -58,9 +57,12 @@ type Options struct {
 	MinStartSeconds int
 }
 
-func NewService(st *store.Store, hub *realtime.Hub, ps *push.Sender, tokens *agora.Tokens, o Options) *Service {
+func NewService(st *store.Store, hub *realtime.Hub, ps *push.Sender, ice []model.ICEServer, o Options) *Service {
+	if len(ice) == 0 {
+		ice = []model.ICEServer{{URLs: "stun:stun.l.google.com:19302"}}
+	}
 	return &Service{
-		store: st, hub: hub, push: ps, tokens: tokens,
+		store: st, hub: hub, push: ps, ice: ice,
 		ringTimeout: o.RingTimeout, feePercent: o.FeePercent, interval: o.BillingInterval, minStart: o.MinStartSeconds,
 		billing: map[string]context.CancelFunc{},
 		ringing: map[string]*time.Timer{},
@@ -103,10 +105,7 @@ func (s *Service) Create(ctx context.Context, clientID, operatorID, kind string)
 	if err != nil {
 		return nil, err
 	}
-	join, err := s.tokens.Join(call.Channel, clientID)
-	if err != nil {
-		return nil, err
-	}
+	join := s.joinInfo(call.ID)
 
 	s.mu.Lock()
 	s.ringing[call.ID] = time.AfterFunc(s.ringTimeout, func() { s.expire(call.ID) })
@@ -146,10 +145,7 @@ func (s *Service) Accept(ctx context.Context, operatorID, callID string) (*Start
 	if err := s.store.ResetMissed(ctx, operatorID); err != nil {
 		slog.Error("reset missed", "err", err)
 	}
-	join, err := s.tokens.Join(call.Channel, operatorID)
-	if err != nil {
-		return nil, err
-	}
+	join := s.joinInfo(call.ID)
 	s.hub.Send(call.ClientID, realtime.Event{Type: "call.accepted", Data: call})
 	s.startBilling(call.ID)
 	return &Started{Call: call, Join: join}, nil
@@ -201,7 +197,7 @@ func (s *Service) End(ctx context.Context, userID, callID string) (*model.Call, 
 	}
 }
 
-// Join re-issues an Agora token for a participant of a live call.
+// Join returns the ICE servers for a participant of a live call.
 func (s *Service) Join(ctx context.Context, userID, callID string) (*model.Join, error) {
 	call, err := s.store.CallByID(ctx, callID)
 	if err != nil {
@@ -213,8 +209,12 @@ func (s *Service) Join(ctx context.Context, userID, callID string) (*model.Join,
 	if call.Status != model.CallRinging && call.Status != model.CallActive {
 		return nil, ErrBadState
 	}
-	s.event(callID, sourceOf(call, userID), "token_issued", nil)
-	return s.tokens.Join(call.Channel, userID)
+	s.event(callID, sourceOf(call, userID), "ice_issued", nil)
+	return s.joinInfo(call.ID), nil
+}
+
+func (s *Service) joinInfo(callID string) *model.Join {
+	return &model.Join{CallID: callID, IceServers: s.ice}
 }
 
 // AdminEnd lets support stop a stuck or abusive call. Billing is settled to the second.

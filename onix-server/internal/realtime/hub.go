@@ -1,7 +1,8 @@
 // Package realtime pushes server events to connected apps over WebSocket.
 //
 // Protocol: server → client JSON frames {"type": "...", "data": {...}}.
-// Clients only listen; all actions go through the REST API.
+// Client → server is only a WebRTC signal frame:
+// {"type":"signal","callId","kind":"offer"|"answer"|"ice","sdp"?,"candidate"?}.
 package realtime
 
 import (
@@ -32,6 +33,8 @@ type Hub struct {
 	// OnPresence is called (outside the lock) when a user's first connection
 	// opens (true) or their last one closes (false). Set before serving.
 	OnPresence func(userID string, connected bool)
+	// OnClient is called for each text frame from this user. Must not block.
+	OnClient func(userID string, payload []byte)
 }
 
 func NewHub() *Hub { return &Hub{conns: map[string]map[*conn]struct{}{}} }
@@ -81,18 +84,22 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, userID string) {
 	if err != nil {
 		return
 	}
+	ws.SetReadLimit(1 << 16)
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
 	c := &conn{send: make(chan []byte, 32), close: cancel}
 	h.add(userID, c)
 	defer h.remove(userID, c)
 
-	// Reader: we ignore payloads but must read to process pings/close frames.
 	go func() {
 		defer cancel()
 		for {
-			if _, _, err := ws.Read(ctx); err != nil {
+			_, payload, err := ws.Read(ctx)
+			if err != nil {
 				return
+			}
+			if h.OnClient != nil && len(payload) > 0 {
+				h.OnClient(userID, payload)
 			}
 		}
 	}()

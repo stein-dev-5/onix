@@ -8,7 +8,6 @@ import (
 
 	"github.com/google/uuid"
 
-	"onix/server/internal/agora"
 	"onix/server/internal/db"
 	"onix/server/internal/model"
 	"onix/server/internal/push"
@@ -34,7 +33,7 @@ func setup(t *testing.T) (*Service, *store.Store) {
 	}
 	st := store.New(pool)
 	ps, _ := push.New(ctx, "", st)
-	svc := NewService(st, realtime.NewHub(), ps, agora.New("0123456789abcdef0123456789abcdef", "0123456789abcdef0123456789abcdef", time.Hour),
+	svc := NewService(st, realtime.NewHub(), ps, []model.ICEServer{{URLs: "stun:stun.l.google.com:19302"}},
 		Options{RingTimeout: 300 * time.Millisecond, FeePercent: 20, BillingInterval: 200 * time.Millisecond, MinStartSeconds: 2})
 	t.Cleanup(svc.Shutdown)
 	return svc, st
