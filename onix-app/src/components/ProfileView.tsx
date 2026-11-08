@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { categoryById } from '../services/categories';
 import { useAuth } from '../store/auth';
@@ -12,6 +12,7 @@ import { Avatar } from './Avatar';
 import { GlassButton } from './GlassButton';
 import { GlassCard } from './GlassCard';
 import { Screen } from './Screen';
+import { useApkUpdate } from './UpdateProvider';
 
 export const GENDER_LABEL: Record<Gender, string> = { male: 'Мужской', female: 'Женский', other: 'Другой' };
 
@@ -32,8 +33,22 @@ function Row({ icon, label, value }: { icon: keyof typeof Ionicons.glyphMap; lab
 /** Profile tab shared by clients and operators. */
 export function ProfileView() {
   const { user, signOut } = useAuth();
+  const { state: update, check: checkUpdate, installNow: installUpdate } = useApkUpdate();
   if (!user) return null;
   const isOp = user.role === 'operator';
+  const checkingUpdate = update.phase === 'checking';
+  const updateBusy = update.phase === 'downloading' || update.phase === 'installing';
+  const updateLabel = checkingUpdate
+    ? 'Проверяем обновление…'
+    : update.phase === 'downloading'
+      ? `Скачивание ${Math.round(update.progress * 100)}%`
+      : update.phase === 'ready'
+        ? 'Готово к установке'
+        : update.manifest && update.manifest.versionCode > (update.current?.versionCode ?? 0)
+          ? `Доступна версия ${update.manifest.versionName}`
+          : update.supported
+            ? 'Проверить обновление'
+            : 'Доступно в установленном APK';
 
   return (
     <Screen tabs title="Профиль">
@@ -73,6 +88,30 @@ export function ProfileView() {
         <Text style={[type.body, { lineHeight: 22, color: user.about ? colors.text : colors.textTertiary }]}>
           {user.about || 'Расскажите немного о себе — это поможет подобрать общий язык.'}
         </Text>
+      </GlassCard>
+
+      <GlassCard padding={8}>
+        <Pressable
+          disabled={checkingUpdate || updateBusy}
+          onPress={() => void (update.phase === 'ready' ? installUpdate() : checkUpdate(true))}
+        >
+          <View style={[styles.row, { paddingVertical: 10 }]}>
+            <View style={styles.rowIcon}>
+              <Ionicons name="cloud-download-outline" size={17} color="#fff" />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={type.body}>Версия приложения</Text>
+              <Text style={type.callout}>
+                {update.current ? `${update.current.versionName} (${update.current.versionCode})` : '—'} · {updateLabel}
+              </Text>
+            </View>
+            {checkingUpdate ? (
+              <ActivityIndicator size="small" color={colors.accent} />
+            ) : (
+              <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
+            )}
+          </View>
+        </Pressable>
       </GlassCard>
 
       <Pressable

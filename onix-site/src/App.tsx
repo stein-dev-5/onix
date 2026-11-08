@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import Cabinet from './cabinet/Cabinet'
-import { CATEGORIES, categoryTitle, getJSON, money, type Operator, type Stats } from './data'
+import { CATEGORIES, categoryTitle, DOWNLOAD_URL, getJSON, money, type Operator, type Stats } from './data'
 import { CatalogPhone, ProfilePhone } from './preview'
 import { OpenDesk, TalkDesk } from './stage'
 
@@ -77,7 +77,7 @@ function Site() {
           <a href="#faq" onClick={close}>Вопросы</a>
           <a href="/app">Кабинет</a>
         </nav>
-        <a className="btn solid sm" href="#open">Где открыть</a>
+        <a className="btn solid sm" href={DOWNLOAD_URL} download>Скачать APK</a>
         <button
           type="button"
           className="burger"
@@ -139,14 +139,18 @@ function Site() {
               без абонентской платы и без пакета «на месяц».
             </p>
             <div className="hero-actions">
-              <a className="btn solid" href="#open">Android, iPhone или браузер</a>
+              <a className="btn solid" href={DOWNLOAD_URL} download>Скачать APK для Android</a>
               <a className="btn ghost" href="#people">Как проходит звонок</a>
             </div>
             <ul className="assurances">
-              <li>Android — RuStore</li>
+              <li>Android — APK для теста</li>
               <li>iPhone — App Store</li>
               <li>Или сразу в браузере</li>
             </ul>
+            <p className="apk-note">
+              <b>Тестовая Android-сборка.</b> Установите APK один раз — дальше приложение само предложит
+              скачать и установить новую версию.
+            </p>
           </div>
           <CatalogPhone />
         </section>
@@ -229,7 +233,7 @@ function Site() {
           <span className="mark" aria-hidden />
           Феникс
         </span>
-        <p>Android — RuStore. iPhone — App Store или браузер. Компьютер — тоже в браузере.</p>
+        <p>Android — APK для теста. iPhone — App Store или браузер. Компьютер — тоже в браузере.</p>
       </footer>
     </>
   )

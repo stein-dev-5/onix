@@ -32,6 +32,33 @@ bash scripts/build-apk.sh     # → android/app/build/outputs/apk/release/app-re
   Для продакшна: сервер за HTTPS и `usesCleartextTraffic: false`.
 - Архитектура — только `arm64-v8a` (все современные телефоны); для старых 32-битных добавьте `armeabi-v7a` в `buildArchs`.
 
+## Обновления APK
+
+В приложении есть собственный updater: при запуске оно читает
+`https://45-67-193-199.sslip.io/downloads/android.json`, сравнивает `versionCode`
+и предлагает скачать новый APK. Загрузка идёт через системный `DownloadManager`,
+файл проверяется по SHA-256 и открывается системным установщиком Android.
+Первую тестовую версию нужно установить вручную; дальше обновления приходят из
+самого приложения (пользователь подтверждает установку в системном диалоге).
+
+Выпуск новой версии:
+
+1. Поднять `expo.version` и `expo.android.versionCode` в `app.json`, а также
+   `versionName`/`versionCode` в `android/app/build.gradle` (если папка уже есть).
+2. Собрать APK: `bash scripts/build-apk.sh`.
+3. Пересчитать манифест:
+   ```bash
+   cd ../onix-site
+   npm run publish:apk
+   ```
+4. Выложить APK на сервер по пути из `APK_PATH` и задеплоить обновлённый
+   `onix-site/public/downloads/android.json` вместе с сайтом.
+
+Нативные исходники updater лежат в `plugins/apk-updater`, а
+`plugins/withApkUpdater.js` добавляет их, разрешение `REQUEST_INSTALL_PACKAGES`
+и `FileProvider` при `expo prebuild`. Поэтому папку `android/` можно
+регенерировать, не теряя обновления.
+
 ## Структура
 
 ```

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CATEGORIES } from './data'
+import { CATEGORIES, DOWNLOAD_URL } from './data'
 import { Icon } from './icons'
 import './stage.css'
 
@@ -7,10 +7,10 @@ const entries = [
   {
     id: 'android',
     where: 'Android',
-    store: 'RuStore',
+    store: 'APK для теста',
     icon: 'android',
     title: 'Всё нужное — в паре касаний',
-    text: 'Установите Феникс из RuStore, выберите специалиста и позвоните. Каталог, баланс и история разговоров всегда под рукой.',
+    text: 'Скачайте APK, установите и выберите специалиста. Приложение само проверит обновление и предложит установить новую версию — переустанавливать вручную не нужно.',
   },
   {
     id: 'iphone',
@@ -82,10 +82,21 @@ export function OpenDesk() {
               <span className="open-step">0{entries.findIndex((entry) => entry.id === id) + 1} / 03</span>
               <h3>{current.title}</h3>
               <p>{current.text}</p>
-              <a className="open-cta" href="/app">
-                Открыть веб-версию <Icon name="arrow" size={19} />
-              </a>
-              <small className="open-note"><Icon name="check" size={15} /> Один аккаунт на всех устройствах</small>
+              {current.id === 'android' ? (
+                <a className="open-cta" href={DOWNLOAD_URL} download>
+                  Скачать APK <Icon name="download" size={19} />
+                </a>
+              ) : (
+                <a className="open-cta" href="/app">
+                  Открыть веб-версию <Icon name="arrow" size={19} />
+                </a>
+              )}
+              <small className="open-note">
+                <Icon name="check" size={15} />
+                {current.id === 'android'
+                  ? 'APK для Android · обновления внутри приложения'
+                  : 'Один аккаунт на всех устройствах'}
+              </small>
             </div>
           </div>
 

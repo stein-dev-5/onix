@@ -6,6 +6,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { AnimatedSplash } from '../components/AnimatedSplash';
+import { UpdateProvider } from '../components/UpdateProvider';
 
 import * as api from '../services/api';
 import { listenForNotificationTaps } from '../services/push';
@@ -70,26 +71,28 @@ export default function RootLayout() {
     <GestureHandlerRootView style={styles.root}>
       <KeyboardProvider statusBarTranslucent navigationBarTranslucent>
         <AuthProvider>
-          <StatusBar style="dark" />
-          <IncomingCalls />
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: colors.bg },
-              animation: 'slide_from_right',
-              animationDuration: 280,
-            }}
-          >
-            <Stack.Screen name="index" options={{ animation: 'fade' }} />
-            <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
-            <Stack.Screen name="client" options={{ animation: 'fade' }} />
-            <Stack.Screen name="operator" options={{ animation: 'fade' }} />
-            <Stack.Screen name="topup" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
-            <Stack.Screen name="incoming/[id]" options={{ animation: 'fade', gestureEnabled: false }} />
-            <Stack.Screen name="call/[id]" options={{ animation: 'fade', gestureEnabled: false }} />
-            <Stack.Screen name="report/[id]" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
-          </Stack>
-          <Splash />
+          <UpdateProvider>
+            <StatusBar style="dark" />
+            <IncomingCalls />
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                contentStyle: { backgroundColor: colors.bg },
+                animation: 'slide_from_right',
+                animationDuration: 280,
+              }}
+            >
+              <Stack.Screen name="index" options={{ animation: 'fade' }} />
+              <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
+              <Stack.Screen name="client" options={{ animation: 'fade' }} />
+              <Stack.Screen name="operator" options={{ animation: 'fade' }} />
+              <Stack.Screen name="topup" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+              <Stack.Screen name="incoming/[id]" options={{ animation: 'fade', gestureEnabled: false }} />
+              <Stack.Screen name="call/[id]" options={{ animation: 'fade', gestureEnabled: false }} />
+              <Stack.Screen name="report/[id]" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+            </Stack>
+            <Splash />
+          </UpdateProvider>
         </AuthProvider>
       </KeyboardProvider>
     </GestureHandlerRootView>

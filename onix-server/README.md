@@ -104,6 +104,10 @@ internal/api          HTTP-роутер и обработчики
 
 ## До продакшна
 
+- **APK**: положить подписанный файл на сервер и указать путь в `APK_PATH` (например,
+  `C:\fenix\ONIX.apk`). Тогда `GET /download/android` отдаёт его с корректным
+  `Content-Type` и поддерживает докачку. Манифест обновления лежит в статике сайта:
+  `onix-site/public/downloads/android.json`.
 - **Push**: положить JSON сервисного аккаунта Firebase (Project settings → Service accounts →
   Generate new private key) и указать путь в `FIREBASE_CREDENTIALS_FILE`. `google-services.json` для этого не подходит — он для приложения.
 - **Оплата**: подключить эквайринг (ЮKassa / CloudPayments / T-Bank) с зачислением по вебхуку; `DEV_TOPUP=false`.
