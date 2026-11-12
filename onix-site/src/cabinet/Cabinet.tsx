@@ -202,13 +202,14 @@ export default function Cabinet() {
 }
 
 function Auth({ onUser }: { onUser: (u: User) => void }) {
-  const [mode, setMode] = useState<'login' | 'register'>('login')
-  const [role, setRole] = useState<'client' | 'operator'>('client')
+  const [mode, setMode] = useState<'login' | 'register'>(() => new URLSearchParams(location.search).get('mode') === 'register' ? 'register' : 'login')
+  const [role, setRole] = useState<'client' | 'operator'>(() => new URLSearchParams(location.search).get('role') === 'operator' ? 'operator' : 'client')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
 
   const submit = async () => {
     setBusy(true)
@@ -228,17 +229,19 @@ function Auth({ onUser }: { onUser: (u: User) => void }) {
   }
 
   return (
-    <div className="cab">
+    <div className="cab auth-shell">
       <header className="cab-bar">
         <a className="brand" href="/">
           <span className="mark" aria-hidden />
           Феникс
         </a>
       </header>
-      <main className="cab-main auth">
+      <main className="auth-layout">
+        <section className="auth-intro"><span className="auth-intro-tag"><i />МЕСТО ДЛЯ ВАШЕГО РАЗГОВОРА</span><div><p className="auth-intro-caption">Побудьте на своей стороне.</p><h2>Выдохните.<br />Вы уже<br /><em>не одни.</em></h2><p>Иногда всё начинается с простого<br />«давайте поговорим».</p></div><div className="auth-intro-art" aria-hidden><span /><span /><span /><Icon name="psychology" size={75} /></div><span className="auth-intro-bottom">Феникс · Поддержка в вашем темпе</span></section>
         <section className="auth-card">
-        <h1>{mode === 'login' ? 'Вход в кабинет' : 'Новый аккаунт'}</h1>
-        <p className="lead">Один кабинет для клиента и для специалиста. Звонок идёт напрямую, минута списывается по секундам.</p>
+        <a className="auth-back" href="/"><Icon name="arrow" size={16} />На главную</a>
+        <div className="auth-form-heading"><p className="eyebrow">ВАШЕ ЛИЧНОЕ ПРОСТРАНСТВО</p><h1>{mode === 'login' ? 'Рады видеть вас' : 'Давайте знакомиться'}</h1>
+        <p className="lead">{mode === 'login' ? 'Войдите, чтобы найти своего специалиста и продолжить с того места, где остановились.' : 'Создайте аккаунт, чтобы начать первый разговор. Выберите, как хотите присоединиться.'}</p></div>
         <form
           className="form"
           style={{ marginTop: 22 }}
@@ -249,36 +252,37 @@ function Auth({ onUser }: { onUser: (u: User) => void }) {
         >
           {mode === 'register' ? (
             <>
-              <div className="roles">
-                <button type="button" className={role === 'client' ? 'on' : ''} onClick={() => setRole('client')}>
-                  Клиент
+              <div className="roles auth-roles">
+                <button type="button" aria-pressed={role === 'client'} className={role === 'client' ? 'on' : ''} onClick={() => setRole('client')}>
+                  <Icon name="psychology" size={20} /><span>Ищу поддержку<small>Хочу поговорить</small></span>
                 </button>
-                <button type="button" className={role === 'operator' ? 'on' : ''} onClick={() => setRole('operator')}>
-                  Специалист
+                <button type="button" aria-pressed={role === 'operator'} className={role === 'operator' ? 'on' : ''} onClick={() => setRole('operator')}>
+                  <Icon name="user" size={20} /><span>Я специалист<small>Хочу помогать</small></span>
                 </button>
               </div>
               <label>
                 Имя
-                <input value={name} onChange={(e) => setName(e.target.value)} required minLength={2} />
+                <input autoComplete="name" placeholder="Как к вам обращаться" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} />
               </label>
             </>
           ) : null}
           <label>
             Почта
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <input autoComplete="email" placeholder="you@example.com" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </label>
           <label>
             Пароль
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} />
+            <span className="password-field"><input aria-label="Пароль" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} placeholder={mode === 'login' ? 'Ваш пароль' : 'Не менее 6 символов'} type={showPassword ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} /><button type="button" aria-label={showPassword ? 'Скрыть пароль' : 'Показать пароль'} aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)}>{showPassword ? 'Скрыть' : 'Показать'}</button></span>
           </label>
-          {err ? <p className="err">{err}</p> : null}
+          {err ? <p className="err" role="alert">{err}</p> : null}
           <button className="btn solid" type="submit" disabled={busy}>
-            {mode === 'login' ? 'Войти' : 'Создать аккаунт'}
+            {busy ? 'Подождите…' : mode === 'login' ? 'Войти в кабинет' : 'Создать аккаунт'}<Icon name="arrow" size={18} />
           </button>
-          <button type="button" className="link" style={{ justifySelf: 'start' }} onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>
+          <button type="button" className="link auth-switch" onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>
             {mode === 'login' ? 'Нет аккаунта — зарегистрироваться' : 'Уже есть аккаунт — войти'}
           </button>
         </form>
+        <div className="auth-form-note"><Icon name="psychology" size={16} /><span>Не нужно готовить правильные слова. Просто начните с себя.</span></div>
         </section>
       </main>
     </div>
@@ -655,7 +659,7 @@ function CallRoom({
         </div>
       </div>
       {!over ? (
-        <div className="row" style={{ marginTop: 14 }}>
+        <div className="row call-controls" style={{ marginTop: 14 }}>
           <button
             className="tiny"
             onClick={() => {

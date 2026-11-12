@@ -18,9 +18,9 @@ function Phone({ children, caption, mode }: { children: ReactNode; caption: stri
       <div className="phone-shell">
         <div className={`phone-screen${mode ? ` is-${mode}` : ''}`}>
           <div className="status">
-            <span>21:41</span>
+            <span className="status-time">9:41</span>
             <i className="island" />
-            <span>5G</span>
+            <span className="status-indicators" aria-label="Мобильная сеть, Wi-Fi, заряд батареи"><svg className="status-signal" viewBox="0 0 18 12" aria-hidden><rect x="0" y="8" width="3" height="4" rx=".7"/><rect x="5" y="5" width="3" height="7" rx=".7"/><rect x="10" y="2" width="3" height="10" rx=".7"/><rect x="15" y="0" width="3" height="12" rx=".7"/></svg><svg className="status-wifi" viewBox="0 0 18 14" aria-hidden><path d="M1 4a12 12 0 0 1 16 0M4 7a7.5 7.5 0 0 1 10 0M7 10a3 3 0 0 1 4 0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/><circle cx="9" cy="12.5" r="1"/></svg><svg className="status-battery" viewBox="0 0 27 14" aria-hidden><rect x="1" y="1" width="22" height="12" rx="3" fill="none" stroke="currentColor" strokeWidth="1.2" opacity=".6"/><rect x="3" y="3" width="18" height="8" rx="1.4"/><path d="M25 5v4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" opacity=".5"/></svg></span>
           </div>
           <div className="phone-body">{children}</div>
           <i className="homebar" />
@@ -109,20 +109,20 @@ export function CatalogPhone() {
   return (
     <Phone mode={scene} caption="Выберите специалиста и начните разговор">
       <div className="appbar">
-        <b>Феникс</b>
+        <b className="demo-brand"><span className="mark" />Феникс</b>
         <span className="pill-money">{rub(1450 - spent)}</span>
       </div>
       <div className="urgent">
         <div>
-          <strong>Нужна поддержка прямо сейчас?</strong>
-          <span>Соединим за 30 секунд</span>
+          <strong>Как вы сегодня?</strong>
+          <span>Здесь есть с кем поговорить.</span>
         </div>
-        <em>30 сек</em>
+        <span className="demo-welcome-icon"><Icon name="psychology" size={27} /></span>
       </div>
       <div className="chips">
         <span className="chip on">Все</span>
         <span className="chip">Психолог</span>
-        <span className="chip">Юрист</span>
+        <span className="chip">Коуч</span>
       </div>
       <ul className="plist">
         {people.map((p) => (
@@ -145,10 +145,10 @@ export function CatalogPhone() {
         ))}
       </ul>
       <nav className="tabs" aria-hidden>
-        <span className={onCall ? '' : 'on'}>Главная</span>
-        <span className={onCall ? 'on' : ''}>Звонки</span>
-        <span>Уроки</span>
-        <span>Профиль</span>
+        <span className={onCall ? '' : 'on'}><Icon name="psychology" size={18} />Для вас</span>
+        <span className={onCall ? 'on' : ''}><Icon name="phone" size={18} />Звонки</span>
+        <span><Icon name="wallet" size={18} />Баланс</span>
+        <span><Icon name="user" size={18} />Профиль</span>
       </nav>
 
       <div className={`toast ${scene === 'ping' ? 'show' : ''}`} role="status">
@@ -160,20 +160,22 @@ export function CatalogPhone() {
       </div>
 
       <div className={`stage call ${scene} ${onCall ? 'show' : ''}`}>
-        <small>{live ? 'на линии' : 'входящий вызов'}</small>
-        <span className="avatar peach xl">А</span>
-        <strong>Анна Сергеева</strong>
+        <small className="demo-call-status"><i />{live ? 'Вы на связи' : 'Входящий звонок'}</small>
+        <span className="demo-caller-avatar"><span>АС</span></span>
+        <strong className="demo-caller-name">Анна Сергеева</strong>
         <em>Психолог · 45 ₽/мин</em>
         {live ? (
           <>
             <b className="timer">0:0{sec}</b>
             <Wave />
-            <span className="live-cost">списано {cost} ₽</span>
-            <span className="keys">
+            <span className="live-cost">{cost} ₽ <span>· 45 ₽/мин</span></span>
+            <span className="keys live-keys">
+              <span className="key"><i className="demo-tool"><Icon name="mic" size={21} /></i><small>Микрофон</small></span>
               <span className="key">
                 <i className="no"><Icon name="phone" size={22} /></i>
-                <small>Сброс</small>
+                <small>Завершить</small>
               </span>
+              <span className="key"><i className="demo-tool"><Icon name="volume" size={21} /></i><small>Динамик</small></span>
             </span>
           </>
         ) : (
