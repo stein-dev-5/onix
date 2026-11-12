@@ -26,8 +26,9 @@ func Start(publicIP, username, password string) (*turn.Server, error) {
 		udp.Close()
 		return nil, err
 	}
-	generator := func() *turn.RelayAddressGeneratorPortRange {
-		return &turn.RelayAddressGeneratorPortRange{RelayAddress: ip, Address: "0.0.0.0", MinPort: 49160, MaxPort: 49260}
+	routes := &localRoutes{publicIP: ip, ports: make(map[int]bool)}
+	generator := func() *mappedGenerator {
+		return &mappedGenerator{RelayAddressGeneratorPortRange: &turn.RelayAddressGeneratorPortRange{RelayAddress: ip, Address: "0.0.0.0", MinPort: 49160, MaxPort: 49260}, routes: routes}
 	}
 	allow := func(_ net.Addr, peer net.IP) bool {
 		return peer.IsGlobalUnicast() && !peer.IsPrivate() && !peer.IsLoopback() && !peer.IsLinkLocalUnicast()
