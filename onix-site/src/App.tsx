@@ -5,6 +5,7 @@ import { CatalogPhone, ProfilePhone } from './preview'
 import { OpenDesk } from './stage'
 import { Icon } from './icons'
 import './landing.css'
+import './palette.css'
 
 const faq = [
   {

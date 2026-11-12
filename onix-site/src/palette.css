@@ -1,0 +1,94 @@
+/* Neutral surfaces and text; green is reserved for actions and availability. */
+.landing-site, .cab {
+ --ink:#373a37; --muted:#7b7e76; --paper:#f7f6f1; --paper-2:#fffefb;
+ --line:#e5e4db; --peach:#eee9df; --sage:#e5e9df; --sand:#eeeae1;
+ color:#373a37;
+}
+.landing-site { background:#f7f6f1; }
+.landing-site .brand, .landing-site .hero h1,
+.landing-site .steps-heading h2, .landing-site .section-head h2,
+.landing-site .split h2, .landing-site .open-heading h2,
+.landing-site .pro-hero-copy h1, .landing-site .pro-start h2,
+.landing-site .pro-invitation h2 { color:#363a36; }
+.landing-site .hero h1 em, .landing-site .split h2 em,
+.landing-site .pro-hero-copy h1 em, .landing-site .pro-start h2 em,
+.landing-site .pro-invitation h2 em { color:#99988a; }
+.landing-site .top { background:#fffefaed; border-color:#e8e6dd; }
+.landing-site .top nav a, .landing-site .hero .lead,
+.landing-site .steps-heading > p:last-child, .landing-site .steps-list p,
+.landing-site .open-heading > p, .landing-site .open-description > p,
+.landing-site .access-benefits p, .landing-site .ticks li,
+.landing-site .faq details p, .landing-site .pro-hero-copy > p:not(.kicker),
+.landing-site .pro-features p, .landing-site .pro-start li p,
+.landing-site .pro-start > div > p:last-child, .landing-site .pro-invitation p { color:#787d73; }
+.landing-site .kicker, .landing-site .assurances,
+.landing-site .pro-login, .landing-site .open-note,
+.landing-site .pro-preview-label, .landing-site .open-step { color:#93968b; }
+.landing-site .hero .kicker { background:#edece4; }
+.landing-site .btn.ghost { background:#fffefb; border-color:#deded4; color:#777c70; }
+.landing-site .step-icon, .landing-site .pro-features article > span { background:#eceae1; color:#9c9b8c; }
+.landing-site .steps-list h3, .landing-site .access-benefits h3,
+.landing-site .pro-features h3, .landing-site .pro-start h3,
+.landing-site .faq summary, .landing-site .open-description h3 { color:#53594e; }
+.landing-site .steps-list article, .landing-site .landing-steps,
+.landing-site .pro-features, .landing-site .pro-start li { border-color:#e4e3d9; }
+.landing-site .pro-start li > span { border-color:#deded1; color:#9b9e8e; }
+.landing-site .open-studio { background:#e9ecdf; border-color:#e0e4d4; }
+.landing-site .open-studio::before { opacity:.04; }
+.landing-site .open-studio .open-switch { background:#dedfd3; border-color:#d8dace; }
+.landing-site .open-studio .open-switch button { color:#898d7e; }
+.landing-site .open-studio .open-switch button.on { background:#fffef9; color:#525a48; }
+.landing-site .access-people button { background:#fffefa; border-color:#e4e4d9; }
+.landing-site .access-people button.on { background:#f3f3eb; border-color:#c8ccb8; }
+.landing-site .access-benefits article > span { background:#e2e3d6; border-color:#d8dccb; color:#969e85; }
+.landing-site .access-float { background:#fffef9f0; color:#888f7b; border-color:#e0e2d5; }
+.landing-site .access-device { background:#fffefa; border-color:#3c4039; }
+.landing-site .access-chrome, .landing-site .access-chrome.browser { background:#3c4039; }
+.landing-site .pro-preview-wrap { background:#eeede4; border-color:#e3e2d6; }
+.landing-site .pro-preview { background:#fffefa; border-color:#e7e6db; }
+.landing-site .pro-preview-welcome h3, .landing-site .pro-preview-panels b { color:#555c4c; }
+.landing-site .pro-preview-panels article, .landing-site .pro-preview-top { border-color:#e8e7dc; }
+.landing-site .pro-preview-panels small, .landing-site .pro-preview-panels p,
+.landing-site .pro-line-card small { color:#9d9e90; }
+.landing-site .pro-line-card { background:#f0f0e7; border-color:#e4e4d7; }
+.landing-site .pro-line-icon { background:#e6e7db; color:#929b83; }
+.landing-site .pro-invitation { background:#e9ecdf; border-color:#dfe3d3; }
+.landing-site .faq details, .landing-site .people .grid li { background:#fffefa; border-color:#e4e3d9; }
+.landing-site footer { background:#eeede6; border-color:#e2e2d6; color:#979b8c; }
+/* Phone preview: white app surfaces and charcoal call screens. */
+.landing-site .phone-shell, .landing-site .island { background:#363a35; }
+.landing-site .phone-screen, .landing-site .access-app { background:#fbfaf5; }
+.landing-site .urgent { background:#efede3; border-color:#e9e5d9; }
+.landing-site .urgent strong { color:#5b6052; }
+.landing-site .urgent span, .landing-site .urgent .demo-welcome-icon { color:#989e8b; }
+.landing-site .pill-money { background:#eeece3; color:#737b65; }
+.landing-site .plist li { background:#fffefb; border-color:#e8e5da; }
+.landing-site .avatar.peach, .landing-site .avatar.sage, .landing-site .avatar.lilac { background:#eae6db; color:#a19b87; }
+.landing-site .plist .who strong, .landing-site .plist .meta b { color:#555b4f; }
+.landing-site .plist .who small, .landing-site .plist .meta small { color:#929889; }
+.landing-site .phone-screen:is(.is-ring,.is-answer,.is-talk,.is-hang), .landing-site .stage.call { background:#343c36; }
+.landing-site .keys i.demo-tool { background:#d9dcd012; color:#c6cdbb; }
+.landing-site .stage.rate, .landing-site .phone-screen.is-rate { background:#fbfaf4; }
+.landing-site .voice, .landing-site .tariffs, .landing-site .edu { background:#f0eee4; border-color:#e6e3d6; }
+/* Keep the personal workspace in the same, quieter family. */
+.cab.workspace { background:#f7f6f1; }
+.workspace .cab-main h1, .workspace .cab-main h2 { color:#3d423b; }
+.workspace .lead, .specialist-about, .specialist-category,
+.workspace .page-heading .eyebrow, .workspace .catalog-heading p { color:#868a7d; }
+.workspace .panel, .specialist-card, .transaction-list, .history-list { background:#fffefb; border-color:#e4e4d9; }
+.specialist-cover { background:#e9e2d6; }
+.specialist-cover.tone-1 { background:#dfe4d8; }
+.specialist-cover.tone-2 { background:#e8e5db; }
+.specialist-name h3, .specialist-footer > div:first-child b { color:#4c5347; }
+.cab .search-field input, .cab .catalog-tools select { color:#777e6c; }
+.category-filters button { background:#fffefa; border-color:#e2e3d7; color:#909681; }
+.category-filters button.on { background:#345145; color:#fbfcf5; }
+.cab.auth-shell { background:#f7f6f1; }
+.auth-shell .auth-form-heading h1 { color:#414a3c; }
+.auth-shell .auth-card .lead, .auth-shell label { color:#818a75; }
+.auth-shell input { background:#fffefb; border-color:#e2e4d6; color:#4c5743; }
+.auth-intro { background:#e9ecdf; border-color:#e0e4d3; }
+.auth-intro h2 { color:#515e45; }
+.auth-intro h2 em { color:#9ba48b; }
+.auth-shell .auth-roles button { background:#fffefa; border-color:#e2e4d6; color:#909980; }
+.auth-shell .auth-roles button.on { background:#ecefe2; border-color:#aeb99a; color:#647750; }
