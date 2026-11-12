@@ -238,7 +238,7 @@ export function ProfilePhone() {
             <small>минута голоса</small>
           </span>
           <span>
-            <b>12 ₽</b>
+            <b>7,50 ₽</b>
             <small>за 10 секунд</small>
           </span>
         </div>

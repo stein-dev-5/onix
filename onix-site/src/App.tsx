@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import Cabinet from './cabinet/Cabinet'
-import { CATEGORIES, categoryTitle, DOWNLOAD_URL, getJSON, money, type Operator, type Stats } from './data'
+import { CATEGORIES, categoryTitle, getJSON, money, type Operator, type Stats } from './data'
 import { CatalogPhone, ProfilePhone } from './preview'
 import { OpenDesk } from './stage'
+import { Icon } from './icons'
+import './landing.css'
 
 const faq = [
   {
@@ -63,7 +65,7 @@ function Site() {
   const close = () => setMenu(false)
 
   return (
-    <>
+    <div className="landing-site">
       <header className="top">
         <a className="brand" href="#top" onClick={close}>
           <span className="mark" aria-hidden />
@@ -77,7 +79,7 @@ function Site() {
           <a href="#faq" onClick={close}>Вопросы</a>
           <a href="/app">Кабинет</a>
         </nav>
-        <a className="btn solid sm" href={DOWNLOAD_URL} download>Скачать APK</a>
+        <a className="btn solid sm" href="/app">Начать разговор <Icon name="arrow" size={16} /></a>
         <button
           type="button"
           className="burger"
@@ -132,15 +134,14 @@ function Site() {
               <i className="dot" />
               {online && online > 0 ? `${online} на линии` : 'Живые специалисты'}
             </p>
-            <h1>Поговорите с тем, кто уже на линии</h1>
+            <h1>Можно просто<br /><em>поговорить.</em></h1>
             <p className="lead">
-              Феникс соединяет с психологом, коучем, юристом или мастером по дому.
-              Это голос или видео с человеком, а не чат с ботом. Платите за секунды разговора,
-              без абонентской платы и без пакета «на месяц».
+              Когда хочется разобраться в себе, найти ответ или просто быть услышанным.
+              Выберите своего специалиста и поговорите голосом или по видео — в удобном для вас темпе.
             </p>
             <div className="hero-actions">
-              <a className="btn solid" href={DOWNLOAD_URL} download>Скачать приложение</a>
-              <a className="btn ghost" href="#people">Как проходит звонок</a>
+              <a className="btn solid" href="/app">Найти специалиста <Icon name="arrow" size={18} /></a>
+              <a className="btn ghost" href="#people"><Icon name="phone" size={17} />Как это работает</a>
             </div>
             <ul className="assurances">
               <li>Живой разговор</li>
@@ -151,12 +152,20 @@ function Site() {
           <CatalogPhone />
         </section>
 
+        <section className="landing-steps" id="people">
+          <div className="steps-heading"><p className="kicker">С первого шага — проще</p><h2>Разговор, к которому<br />легко прийти.</h2><p>Без долгой записи и сложных решений.<br />Начните с того, что важно сейчас.</p></div>
+          <div className="steps-list">{[
+            { icon: 'search', title: 'Найдите своего человека', text: 'Посмотрите направления, опыт и стоимость. Выберите того, с кем хочется поговорить.' },
+            { icon: 'phone', title: 'Начните разговор', text: 'Голос или видео — как вам комфортнее. Доступные специалисты уже на линии.' },
+            { icon: 'clock', title: 'Оставайтесь в своём темпе', text: 'Платите только за время разговора. Вы сами решаете, когда его завершить.' },
+          ].map((step, index) => <article key={step.title}><span className="step-icon"><Icon name={step.icon} size={23} /></span><div><small>0{index + 1}</small><h3>{step.title}</h3><p>{step.text}</p></div></article>)}</div>
+        </section>
         <OpenDesk />
 
         <section className="split" id="price">
           <div>
             <p className="kicker">Деньги</p>
-            <h2>Минута стоит ровно столько, сколько написано в карточке</h2>
+            <h2>Внимание — разговору.<br /><em>Всё остальное прозрачно.</em></h2>
             <ul className="ticks">
               <li>На экране звонка видно, сколько секунд ещё оплачено</li>
               <li>Кончился баланс — разговор заканчивается, в долг не уходит</li>
@@ -208,7 +217,7 @@ function Site() {
         <section className="faq" id="faq">
           <div className="section-head">
             <p className="kicker">Вопросы</p>
-            <h2>Коротко, если осталось неясно</h2>
+            <h2>Остались вопросы?</h2>
           </div>
           {faq.map((item) => (
             <details key={item.q}>
@@ -228,6 +237,6 @@ function Site() {
         </span>
         <p>Поддержка рядом, когда она нужна.</p>
       </footer>
-    </>
+    </div>
   )
 }
