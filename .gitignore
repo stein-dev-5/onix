@@ -29,3 +29,7 @@ uploads/
 Thumbs.db
 .idea/
 .claude/
+
+# Local runtime, test secrets and diagnostic output
+.runtime/
+*.log

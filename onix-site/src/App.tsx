@@ -139,18 +139,14 @@ function Site() {
               без абонентской платы и без пакета «на месяц».
             </p>
             <div className="hero-actions">
-              <a className="btn solid" href={DOWNLOAD_URL} download>Скачать APK для Android</a>
+              <a className="btn solid" href={DOWNLOAD_URL} download>Скачать приложение</a>
               <a className="btn ghost" href="#people">Как проходит звонок</a>
             </div>
             <ul className="assurances">
-              <li>Android — APK для теста</li>
-              <li>iPhone — App Store</li>
-              <li>Или сразу в браузере</li>
+              <li>Живой разговор</li>
+              <li>Цена известна заранее</li>
+              <li>Без подписки</li>
             </ul>
-            <p className="apk-note">
-              <b>Тестовая Android-сборка.</b> Установите APK один раз — дальше приложение само предложит
-              скачать и установить новую версию.
-            </p>
           </div>
           <CatalogPhone />
         </section>
@@ -230,7 +226,7 @@ function Site() {
           <span className="mark" aria-hidden />
           Феникс
         </span>
-        <p>Android — APK для теста. iPhone — App Store или браузер. Компьютер — тоже в браузере.</p>
+        <p>Поддержка рядом, когда она нужна.</p>
       </footer>
     </>
   )

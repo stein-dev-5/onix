@@ -11,6 +11,10 @@ export type Signal = {
 export class PeerCall {
   private pc: RTCPeerConnection | null = null
   private local: MediaStream | null = null
+  onError: (error: Error) => void = () => {}
+  onStateChange: (state: RTCPeerConnectionState) => void = () => {}
+  private stopped = false
+  private signals: Promise<void> = Promise.resolve()
   private offered = false
   private wantOffer = false
   private queue: Signal[] = []
@@ -36,6 +40,11 @@ export class PeerCall {
       audio: true,
       video: this.video ? { facingMode: 'user' } : false,
     })
+    if (this.stopped) {
+      this.local.getTracks().forEach(t => t.stop())
+      this.local = null
+      return
+    }
     this.localEl.srcObject = this.local
     this.localEl.muted = true
     await this.localEl.play().catch(() => {})
@@ -51,6 +60,10 @@ export class PeerCall {
       if (!e.candidate) return
       sendSignal({ type: 'signal', callId: this.callId, kind: 'ice', candidate: e.candidate.toJSON() })
     }
+    this.pc.onconnectionstatechange = () => {
+      if (this.pc) this.onStateChange(this.pc.connectionState)
+      if (this.pc?.connectionState === 'failed') this.onError(new Error('Не удалось соединиться. Проверьте сеть и повторите звонок.'))
+    }
     this.pc.ontrack = (e) => {
       const stream = e.streams[0]
       if (!stream) return
@@ -58,7 +71,7 @@ export class PeerCall {
       this.remoteEl.play().catch(() => {})
     }
     const pending = this.queue.splice(0)
-    for (const item of pending) await this.take(item)
+    for (const item of pending) await this.onSignal(item)
     if (this.wantOffer) await this.offer()
   }
 
@@ -77,12 +90,13 @@ export class PeerCall {
   }
 
   async onSignal(data: Signal) {
-    if (data.callId !== this.callId) return
+    if (this.stopped || data.callId !== this.callId) return
     if (!this.pc) {
       this.queue.push(data)
       return
     }
-    await this.take(data)
+    this.signals = this.signals.then(() => this.take(data)).catch((error: Error) => this.onError(error))
+    await this.signals
   }
 
   private async take(data: Signal) {
@@ -93,21 +107,21 @@ export class PeerCall {
       const answer = await pc.createAnswer()
       await pc.setLocalDescription(answer)
       sendSignal({ type: 'signal', callId: this.callId, kind: 'answer', sdp: answer.sdp })
-      this.flushIce()
+      await this.flushIce()
     } else if (data.kind === 'answer' && data.sdp) {
       if (!pc.currentRemoteDescription) await pc.setRemoteDescription({ type: 'answer', sdp: data.sdp })
-      this.flushIce()
+      await this.flushIce()
     } else if (data.kind === 'ice' && data.candidate) {
       if (!pc.remoteDescription) this.ice.push(data.candidate)
       else await pc.addIceCandidate(data.candidate)
     }
   }
 
-  private flushIce() {
+  private async flushIce() {
     const pc = this.pc
     if (!pc) return
     const queued = this.ice.splice(0)
-    queued.forEach((c) => pc.addIceCandidate(c).catch(() => {}))
+    for (const candidate of queued) await pc.addIceCandidate(candidate)
   }
 
   mute(muted: boolean) {
@@ -119,6 +133,9 @@ export class PeerCall {
   }
 
   stop() {
+    this.stopped = true
+    this.queue = []
+    this.ice = []
     this.pc?.close()
     this.pc = null
     this.local?.getTracks().forEach((t) => t.stop())

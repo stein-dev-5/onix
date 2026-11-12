@@ -7,18 +7,18 @@ const entries = [
   {
     id: 'android',
     where: 'Android',
-    store: 'APK для теста',
+    store: 'Приложение',
     icon: 'android',
     title: 'Всё нужное — в паре касаний',
-    text: 'Скачайте APK, установите и выберите специалиста. Приложение само проверит обновление и предложит установить новую версию — переустанавливать вручную не нужно.',
+    text: 'Выберите специалиста и начните разговор в приложении. Баланс, история звонков и отзывы — под рукой.',
   },
   {
     id: 'iphone',
     where: 'iPhone',
-    store: 'App Store',
+    store: 'В браузере',
     icon: 'apple',
     title: 'Знакомый экран. Живой разговор',
-    text: 'Загрузите приложение из App Store или откройте веб-версию. Ваши специалисты и баланс остаются на месте.',
+    text: 'Откройте Феникс в Safari и войдите в аккаунт. Выбирайте специалиста и общайтесь прямо с телефона.',
   },
   {
     id: 'web',
@@ -84,7 +84,7 @@ export function OpenDesk() {
               <p>{current.text}</p>
               {current.id === 'android' ? (
                 <a className="open-cta" href={DOWNLOAD_URL} download>
-                  Скачать APK <Icon name="download" size={19} />
+                  Скачать приложение <Icon name="download" size={19} />
                 </a>
               ) : (
                 <a className="open-cta" href="/app">
@@ -94,7 +94,7 @@ export function OpenDesk() {
               <small className="open-note">
                 <Icon name="check" size={15} />
                 {current.id === 'android'
-                  ? 'APK для Android · обновления внутри приложения'
+                  ? 'Ваши специалисты всегда рядом'
                   : 'Один аккаунт на всех устройствах'}
               </small>
             </div>

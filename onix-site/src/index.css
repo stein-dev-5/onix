@@ -304,6 +304,8 @@ h1 {
 .toast b, .toast small { display: block; }
 .toast small { color: var(--muted); font-size: 12px; }
 .phone .stage { position: absolute; }
+.phone-screen:is(.is-ring, .is-answer, .is-talk, .is-hang) .phone-body > :not(.stage),
+.phone-screen.is-rate .phone-body > :not(.stage) { visibility: hidden; }
 .stage {
   z-index: 4;
   top: -10px;
@@ -321,7 +323,7 @@ h1 {
 }
 .stage.show { opacity: 1; transform: none; }
 .stage.call {
-  background: transparent;
+  background: radial-gradient(120% 80% at 50% -30px, #6a4638, #241915 55%);
   color: #fff8f3;
 }
 .stage.call small, .stage.rate small { letter-spacing: 0.12em; text-transform: uppercase; font-size: 11px; font-weight: 800; }

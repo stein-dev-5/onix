@@ -112,3 +112,13 @@ internal/api          HTTP-роутер и обработчики
   Generate new private key) и указать путь в `FIREBASE_CREDENTIALS_FILE`. `google-services.json` для этого не подходит — он для приложения.
 - **Оплата**: подключить эквайринг (ЮKassa / CloudPayments / T-Bank) с зачислением по вебхуку; `DEV_TOPUP=false`.
 - **HTTPS** (reverse proxy; он должен перезаписывать `X-Forwarded-For`, иначе лимит на `/auth/*` можно обойти), refresh-токены, хранилище аватаров (S3), 2FA для админов.
+
+## Встроенный TURN для звонков между сетями
+
+`TURN_PUBLIC_IP` включает встроенный Pion TURN. Укажите публичный IPv4, `TURN_USERNAME`, случайный `TURN_CREDENTIAL` и `TURN_URL` с двумя адресами:
+`turn:PUBLIC_IP:3478?transport=udp,turn:PUBLIC_IP:3478?transport=tcp`.
+Без `TURN_PUBLIC_IP` встроенный сервер выключен, а `TURN_URL` может указывать на внешнего провайдера.
+
+Откройте TCP/UDP 3478 и UDP 49160–49260. Если Windows находится за NAT, направьте эти порты с публичного адреса на внутренний IP Windows, сохранив номера портов. Одного правила брандмауэра Windows недостаточно.
+TURN требует авторизацию и запрещает ретрансляцию на private/loopback/link-local адреса.
+Для сетей, блокирующих обычный TURN, нужен внешний TURN/TLS-провайдер либо отдельная настройка TLS; встроенный сервер обслуживает UDP/TCP, без TLS.

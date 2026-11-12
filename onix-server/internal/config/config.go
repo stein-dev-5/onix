@@ -21,6 +21,7 @@ type Config struct {
 	// STUNURLs is a comma-separated list. TURNURL is optional; without it a call
 	// works only when the two phones can reach each other directly.
 	STUNURLs       string
+	TURNPublicIP   string
 	TURNURL        string
 	TURNUsername   string
 	TURNCredential string
@@ -64,6 +65,7 @@ func Load() (*Config, error) {
 		JWTSecret:               []byte(env("JWT_SECRET", "")),
 		TokenTTL:                envDuration("TOKEN_TTL", 30*24*time.Hour),
 		STUNURLs:                env("STUN_URLS", "stun:stun.l.google.com:19302"),
+		TURNPublicIP:            env("TURN_PUBLIC_IP", ""),
 		TURNURL:                 env("TURN_URL", ""),
 		TURNUsername:            env("TURN_USERNAME", ""),
 		TURNCredential:          env("TURN_CREDENTIAL", ""),

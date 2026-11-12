@@ -23,6 +23,7 @@ import (
 	"onix/server/internal/presence"
 	"onix/server/internal/push"
 	"onix/server/internal/realtime"
+	"onix/server/internal/relay"
 	"onix/server/internal/store"
 )
 
@@ -47,6 +48,15 @@ func run() error {
 	cfg, err := config.Load()
 	if err != nil {
 		return err
+	}
+
+	turnServer, err := relay.Start(cfg.TURNPublicIP, cfg.TURNUsername, cfg.TURNCredential)
+	if err != nil {
+		return fmt.Errorf("start TURN: %w", err)
+	}
+	if turnServer != nil {
+		defer turnServer.Close()
+		slog.Info("TURN listening", "port", 3478)
 	}
 
 	pool, err := db.Open(ctx, cfg.DatabaseURL)
@@ -126,7 +136,11 @@ func iceServers(cfg *config.Config) []model.ICEServer {
 		}
 	}
 	if cfg.TURNURL != "" {
-		out = append(out, model.ICEServer{URLs: cfg.TURNURL, Username: cfg.TURNUsername, Credential: cfg.TURNCredential})
+		for _, url := range strings.Split(cfg.TURNURL, ",") {
+			if url = strings.TrimSpace(url); url != "" {
+				out = append(out, model.ICEServer{URLs: url, Username: cfg.TURNUsername, Credential: cfg.TURNCredential})
+			}
+		}
 	}
 	return out
 }
@@ -159,6 +173,15 @@ func createAdmin(args []string) error {
 		return err
 	}
 	ctx := context.Background()
+	turnServer, err := relay.Start(cfg.TURNPublicIP, cfg.TURNUsername, cfg.TURNCredential)
+	if err != nil {
+		return fmt.Errorf("start TURN: %w", err)
+	}
+	if turnServer != nil {
+		defer turnServer.Close()
+		slog.Info("TURN listening", "port", 3478)
+	}
+
 	pool, err := db.Open(ctx, cfg.DatabaseURL)
 	if err != nil {
 		return err

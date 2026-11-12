@@ -58,6 +58,7 @@ export type Call = {
   kind: 'audio' | 'video'
   status: string
   pricePerMinute: number
+  createdAt: number
   billedSeconds: number
   total: number
   operatorShare: number
@@ -72,9 +73,11 @@ export type Started = { call: Call; join: Join }
 export type Tx = { id: string; type: string; amount: number; title: string; createdAt: number }
 
 let socket: WebSocket | null = null
+let outgoing: { at: number; payload: object }[] = []
 
 export function sendSignal(payload: object) {
   if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(payload))
+  else outgoing = [...outgoing.slice(-127), { at: Date.now(), payload }]
 }
 
 export function openSocket(onEvent: (type: string, data: unknown) => void): () => void {
@@ -89,6 +92,9 @@ export function openSocket(onEvent: (type: string, data: unknown) => void): () =
     const ws = new WebSocket(`${proto}://${location.host}/v1/ws?token=${encodeURIComponent(t)}`)
     socket = ws
     ws.onopen = () => {
+      for (const item of outgoing.splice(0)) {
+        if (Date.now() - item.at < 10_000) ws.send(JSON.stringify(item.payload))
+      }
       retry = 0
     }
     ws.onmessage = (m) => {
@@ -109,6 +115,7 @@ export function openSocket(onEvent: (type: string, data: unknown) => void): () =
   connect()
   return () => {
     stop = true
+    outgoing = []
     window.clearTimeout(timer)
     socket?.close()
     socket = null

@@ -107,7 +107,7 @@ export function CatalogPhone() {
   const onCall = scene === 'ring' || scene === 'answer' || live
 
   return (
-    <Phone mode={scene} caption="Уведомление, ответ, три секунды разговора, оценка и отзыв">
+    <Phone mode={scene} caption="Выберите специалиста и начните разговор">
       <div className="appbar">
         <b>Феникс</b>
         <span className="pill-money">{rub(1450 - spent)}</span>
