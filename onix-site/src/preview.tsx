@@ -127,7 +127,7 @@ export function CatalogPhone() {
       <ul className="plist">
         {people.map((p) => (
           <li key={p.name} className={p.name.startsWith('Анна') && scene === 'ping' ? 'lift' : ''}>
-            <span className={`avatar ${p.tone}`}>{p.name.slice(0, 1)}</span>
+            <span className={`avatar ${p.tone}`}>{p.name.startsWith('Анна') ? <img src="/demo/anna-avatar.png" alt="" /> : p.name.slice(0, 1)}</span>
             <span className="who">
               <strong>
                 {p.name}
@@ -152,7 +152,7 @@ export function CatalogPhone() {
       </nav>
 
       <div className={`toast ${scene === 'ping' ? 'show' : ''}`} role="status">
-        <span className="avatar peach">А</span>
+        <span className="avatar peach"><img src="/demo/anna-avatar.png" alt="" /></span>
         <span>
           <b>Анна Сергеева</b>
           <small>Могу взять звонок прямо сейчас</small>
@@ -161,7 +161,7 @@ export function CatalogPhone() {
 
       <div className={`stage call ${scene} ${onCall ? 'show' : ''}`}>
         <small className="demo-call-status"><i />{live ? 'Вы на связи' : 'Входящий звонок'}</small>
-        <span className="demo-caller-avatar"><span>АС</span></span>
+        <span className="demo-caller-avatar"><img src="/demo/anna-avatar.png" alt="Демо-аватар Анны" /></span>
         <strong className="demo-caller-name">Анна Сергеева</strong>
         <em>Психолог · 45 ₽/мин</em>
         {live ? (
@@ -193,7 +193,7 @@ export function CatalogPhone() {
       </div>
 
       <div className={`stage rate ${scene === 'rate' ? 'show' : ''}`}>
-        <span className="avatar peach xl">А</span>
+        <span className="avatar peach xl"><img src="/demo/anna-avatar.png" alt="" /></span>
         <small>звонок завершён</small>
         <strong>3 секунды · 2,25 ₽</strong>
         <span className="stars" aria-label="Оценка 5 из 5">
@@ -216,7 +216,7 @@ export function ProfilePhone() {
         <span className="pill-money quiet">★ 4.9</span>
       </div>
       <div className="profile-head">
-        <span className="avatar peach lg">А</span>
+        <span className="avatar peach lg"><img src="/demo/anna-avatar.png" alt="" /></span>
         <div>
           <strong>Анна Сергеева</strong>
           <small>Психолог · 8 лет · на линии</small>

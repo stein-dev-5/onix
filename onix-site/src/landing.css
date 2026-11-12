@@ -229,3 +229,9 @@
 .landing-site .stage.call { gap:8px; }
 .landing-site .live-keys { margin-top:24px; }
 .landing-site .stage.call .timer { line-height:1.15; }
+.landing-site .plist .who strong { display:flex; align-items:center; gap:9px; }
+.landing-site .plist .who strong .dot, .landing-site .people strong .dot { width:5px; height:5px; flex:0 0 5px; margin-left:3px; box-shadow:none; }
+.landing-site .people strong .dot { margin-left:9px; }
+.landing-site .avatar:has(img), .landing-site .demo-caller-avatar { overflow:hidden; }
+.landing-site .avatar img, .landing-site .demo-caller-avatar img { display:block; width:100%; height:100%; object-fit:cover; object-position:50% 40%; }
+.landing-site .demo-call-status { white-space:nowrap; flex-shrink:0; width:max-content; max-width:none; line-height:1.3; }

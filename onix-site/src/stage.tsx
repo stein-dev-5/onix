@@ -123,7 +123,7 @@ export function OpenDesk() {
                       aria-pressed={picked === person.name}
                       onClick={() => setPicked(person.name)}
                     >
-                      <span className={`avatar ${person.tone}`}>{person.name.slice(0, 1)}</span>
+                      <span className={`avatar ${person.tone}`}>{person.name === 'Анна' ? <img src="/demo/anna-avatar.png" alt="" /> : person.name.slice(0, 1)}</span>
                       <span><strong>{person.name}</strong><small>{person.role} · на линии</small></span>
                       <b>{person.price}</b>
                     </button>
