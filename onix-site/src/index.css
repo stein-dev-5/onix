@@ -181,7 +181,9 @@ h1 {
 .phone-screen.is-ring,
 .phone-screen.is-answer,
 .phone-screen.is-talk,
-.phone-screen.is-hang { background: #1c1411; }
+.phone-screen.is-hang {
+  background: radial-gradient(120% 80% at 50% 0%, #6a4638, #241915 55%);
+}
 .phone-screen.is-rate { background: #fffaf6; }
 .phone-screen.is-ring .status,
 .phone-screen.is-answer .status,
@@ -319,7 +321,7 @@ h1 {
 }
 .stage.show { opacity: 1; transform: none; }
 .stage.call {
-  background: radial-gradient(120% 80% at 50% 0%, #6a4638, #241915 55%);
+  background: transparent;
   color: #fff8f3;
 }
 .stage.call small, .stage.rate small { letter-spacing: 0.12em; text-transform: uppercase; font-size: 11px; font-weight: 800; }
