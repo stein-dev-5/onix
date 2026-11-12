@@ -21,6 +21,15 @@ npx eas-cli@latest build --profile development --platform android
 
 Firebase: пакет Android — `onix.ru`, конфиг `google-services.json` лежит в корне.
 
+## Фирменный знак
+
+Векторный оригинал логотипа — `assets/phoenix-mark.svg`. После его изменения PNG-иконки
+приложения, splash и assets сайта пересоздаются одной командой (нужен Python + Pillow):
+
+```bash
+python scripts/generate-brand-assets.py
+```
+
 ## Релизный APK
 
 ```bash

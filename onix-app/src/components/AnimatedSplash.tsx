@@ -65,7 +65,7 @@ export function AnimatedSplash({ ready }: { ready: boolean }) {
     >
       <GlassBackground variant="warm" />
       <Animated.View style={logoStyle}>
-        <PhoenixMark size={150} />
+        <PhoenixMark size={170} />
       </Animated.View>
       <Animated.View style={[styles.wordWrap, wordStyle]}>
         <Text style={styles.word}>Феникс</Text>

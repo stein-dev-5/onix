@@ -1,22 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#4b2b23"/><stop offset="1" stop-color="#211714"/></linearGradient>
-    <radialGradient id="glow" cx=".28" cy=".18" r=".85"><stop stop-color="#c45f3b" stop-opacity=".48"/><stop offset="1" stop-color="#c45f3b" stop-opacity="0"/></radialGradient>
-    <linearGradient id="fire" x1="0" y1="0" x2=".7" y2="1"><stop stop-color="#ffd78e"/><stop offset=".48" stop-color="#f49a62"/><stop offset="1" stop-color="#d95f3f"/></linearGradient>
-    <linearGradient id="flame" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff0bd"/><stop offset=".5" stop-color="#f5a05f"/><stop offset="1" stop-color="#c45f3b"/></linearGradient>
-  </defs>
-  <rect x="3" y="3" width="250" height="250" rx="62" fill="url(#bg)"/>
-  <rect x="3" y="3" width="250" height="250" rx="62" fill="url(#glow)"/>
-  <g transform="translate(28 22) scale(.78)">
-    <path d="M116 148C107 174 91 194 72 207C81 184 88 161 108 143Z" fill="url(#fire)"/>
-    <path d="M140 148C149 174 165 194 184 207C175 184 168 161 148 143Z" fill="url(#fire)"/>
-    <path d="M119 139C96 132 75 115 61 90C55 80 51 67 49 53C34 70 31 92 40 113C30 108 23 100 17 90C18 128 39 160 74 179C89 187 105 188 119 181Z" fill="url(#fire)"/>
-    <path d="M137 139C160 132 181 115 195 90C201 80 205 67 207 53C222 70 225 92 216 113C226 108 233 100 239 90C238 128 217 160 182 179C167 187 151 188 137 181Z" fill="url(#fire)"/>
-    <path d="M128 148C143 172 140 198 128 224C116 198 113 172 128 148Z" fill="url(#flame)"/>
-    <path d="M128 80C140 96 142 112 136 127C151 144 151 161 141 179L128 204L115 179C105 161 105 144 120 127C114 112 116 96 128 80Z" fill="url(#flame)"/>
-    <path d="M126 65C117 52 120 39 132 26C128 42 139 47 137 59C143 46 151 43 159 40C151 51 154 59 146 66Z" fill="url(#flame)"/>
-    <path d="M125 64C132 57 143 58 149 65L162 69L150 75C145 83 136 85 128 80L120 89C118 79 119 70 125 64Z" fill="#ffd78e"/>
-    <circle cx="144" cy="69" r="2.4" fill="#4b2b23"/>
-    <path d="M105 151C79 140 60 120 49 92M151 151C177 140 196 120 207 92" fill="none" stroke="#fff3d6" stroke-opacity=".48" stroke-width="4" stroke-linecap="round"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title"><title id="title">Феникс</title><g fill="none" stroke="#403129" stroke-width="9" stroke-linecap="round" stroke-linejoin="miter">
+<path d="M112 87 C88 134 91 162 113 188 L86 169 C83 219 111 246 143 260 L111 258 C143 310 194 295 244 326"/>
+<path d="M400 87 C424 134 421 162 399 188 L426 169 C429 219 401 246 369 260 L401 258 C369 310 318 295 268 326"/>
+<path d="M112 87 C131 149 202 184 224 217 C242 242 238 266 244 283"/>
+<path d="M400 87 C381 149 310 184 288 217 C270 242 274 266 268 283"/>
+<path d="M87 173 C129 208 202 229 237 283 C218 270 182 262 143 260"/>
+<path d="M425 173 C383 208 310 229 275 283 C294 270 330 262 369 260"/>
+<path d="M244 326 C221 305 234 273 224 244 L241 201 C231 202 222 197 219 191 C246 199 258 163 287 185 C295 190 297 193 298 194 C275 190 261 211 271 235 C292 278 284 297 263 336"/>
+<path d="M227 246 C256 260 263 291 256 337"/>
+<path d="M244 326 L211 386 C200 405 230 424 256 451 C282 424 312 405 301 386 L274 326"/>
+<path d="M250 339 L227 410 M262 339 L285 410 M256 337 L256 451"/>
+<path fill="#be754e" stroke="none" d="M258 60 C243 69 245 81 248 88 C239 90 238 81 238 81 C222 100 226 119 248 129 C242 116 253 109 253 99 C265 111 271 118 264 130 C287 118 287 96 273 84 C260 75 256 70 258 60 Z"/></g></svg>

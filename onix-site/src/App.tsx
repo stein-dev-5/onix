@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import Cabinet from './cabinet/Cabinet'
 import { CATEGORIES, categoryTitle, DOWNLOAD_URL, getJSON, money, type Operator, type Stats } from './data'
 import { CatalogPhone, ProfilePhone } from './preview'
-import { OpenDesk, TalkDesk } from './stage'
+import { OpenDesk } from './stage'
 
 const faq = [
   {
@@ -156,9 +156,6 @@ function Site() {
         </section>
 
         <OpenDesk />
-
-
-        <TalkDesk />
 
         <section className="split" id="price">
           <div>

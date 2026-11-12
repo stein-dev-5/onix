@@ -1,73 +1,13 @@
-import { useId } from 'react';
-import Svg, { Circle, Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { G, Path, Rect } from 'react-native-svg';
 
-const LEFT_WING =
-  'M119 139 C96 132 75 115 61 90 C55 80 51 67 49 53 C34 70 31 92 40 113 C30 108 23 100 17 90 C18 128 39 160 74 179 C89 187 105 188 119 181 Z';
-const RIGHT_WING =
-  'M137 139 C160 132 181 115 195 90 C201 80 205 67 207 53 C222 70 225 92 216 113 C226 108 233 100 239 90 C238 128 217 160 182 179 C167 187 151 188 137 181 Z';
-const BODY =
-  'M128 80 C140 96 142 112 136 127 C151 144 151 161 141 179 L128 204 L115 179 C105 161 105 144 120 127 C114 112 116 96 128 80 Z';
-const HEAD = 'M125 64 C132 57 143 58 149 65 L162 69 L150 75 C145 83 136 85 128 80 L120 89 C118 79 119 70 125 64 Z';
-const CREST = 'M126 65 C117 52 120 39 132 26 C128 42 139 47 137 59 C143 46 151 43 159 40 C151 51 154 59 146 66 Z';
-const TAIL = 'M128 148 C143 172 140 198 128 224 C116 198 113 172 128 148 Z';
-const LEFT_TAIL = 'M116 148 C107 174 91 194 72 207 C81 184 88 161 108 143 Z';
-const RIGHT_TAIL = 'M140 148 C149 174 165 194 184 207 C175 184 168 161 148 143 Z';
+const PATHS = ['M112 87 C88 134 91 162 113 188 L86 169 C83 219 111 246 143 260 L111 258 C143 310 194 295 244 326', 'M400 87 C424 134 421 162 399 188 L426 169 C429 219 401 246 369 260 L401 258 C369 310 318 295 268 326', 'M112 87 C131 149 202 184 224 217 C242 242 238 266 244 283', 'M400 87 C381 149 310 184 288 217 C270 242 274 266 268 283', 'M87 173 C129 208 202 229 237 283 C218 270 182 262 143 260', 'M425 173 C383 208 310 229 275 283 C294 270 330 262 369 260', 'M244 326 C221 305 234 273 224 244 L241 201 C231 202 222 197 219 191 C246 199 258 163 287 185 C295 190 297 193 298 194 C275 190 261 211 271 235 C292 278 284 297 263 336', 'M227 246 C256 260 263 291 256 337', 'M244 326 L211 386 C200 405 230 424 256 451 C282 424 312 405 301 386 L274 326', 'M250 339 L227 410 M262 339 L285 410 M256 337 L256 451'];
 
-/** Original Феникс brand mark: a rising firebird, not the legacy Onix ring. */
-export function PhoenixMark({ size = 150, background = true }: { size?: number; background?: boolean }) {
-  const uid = useId().replace(/:/g, '');
-  const bg = `phoenix-bg-${uid}`;
-  const glow = `phoenix-glow-${uid}`;
-  const fire = `phoenix-fire-${uid}`;
-  const flame = `phoenix-flame-${uid}`;
-
-  return (
-    <Svg width={size} height={size} viewBox="0 0 256 256">
-      <Defs>
-        <LinearGradient id={bg} x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor="#4b2b23" />
-          <Stop offset="1" stopColor="#211714" />
-        </LinearGradient>
-        <RadialGradient id={glow} cx="0.28" cy="0.18" r="0.85">
-          <Stop offset="0" stopColor="#c45f3b" stopOpacity="0.48" />
-          <Stop offset="1" stopColor="#c45f3b" stopOpacity="0" />
-        </RadialGradient>
-        <LinearGradient id={fire} x1="0" y1="0" x2="0.7" y2="1">
-          <Stop offset="0" stopColor="#ffd78e" />
-          <Stop offset="0.48" stopColor="#f49a62" />
-          <Stop offset="1" stopColor="#d95f3f" />
-        </LinearGradient>
-        <LinearGradient id={flame} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#fff0bd" />
-          <Stop offset="0.5" stopColor="#f5a05f" />
-          <Stop offset="1" stopColor="#c45f3b" />
-        </LinearGradient>
-      </Defs>
-      {background ? (
-        <>
-          <Rect x="3" y="3" width="250" height="250" rx="62" fill={`url(#${bg})`} />
-          <Rect x="3" y="3" width="250" height="250" rx="62" fill={`url(#${glow})`} />
-        </>
-      ) : null}
-      <G transform="translate(28 22) scale(0.78)">
-        <Path d={LEFT_TAIL} fill={`url(#${fire})`} opacity="0.9" />
-        <Path d={RIGHT_TAIL} fill={`url(#${fire})`} opacity="0.9" />
-        <Path d={LEFT_WING} fill={`url(#${fire})`} />
-        <Path d={RIGHT_WING} fill={`url(#${fire})`} />
-        <Path d={TAIL} fill={`url(#${flame})`} />
-        <Path d={BODY} fill={`url(#${flame})`} />
-        <Path d={CREST} fill={`url(#${flame})`} />
-        <Path d={HEAD} fill="#ffd78e" />
-        <Circle cx="144" cy="69" r="2.4" fill="#4b2b23" />
-        <Path
-          d="M105 151 C79 140 60 120 49 92 M151 151 C177 140 196 120 207 92"
-          fill="none"
-          stroke="#fff3d6"
-          strokeOpacity="0.48"
-          strokeWidth="4"
-          strokeLinecap="round"
-        />
-      </G>
-    </Svg>
-  );
+export function PhoenixMark({ size = 170, background = true }: { size?: number; background?: boolean }) {
+  return <Svg width={size} height={size} viewBox="0 0 512 512">
+    {background ? <Rect width="512" height="512" rx="112" fill="#f7f4eb" /> : null}
+    <G fill="none" stroke="#403129" strokeWidth="9" strokeLinecap="round" strokeLinejoin="miter">
+      {PATHS.map(d => <Path key={d} d={d} />)}
+    </G>
+    <Path fill="#be754e" d="M258 60 C243 69 245 81 248 88 C239 90 238 81 238 81 C222 100 226 119 248 129 C242 116 253 109 253 99 C265 111 271 118 264 130 C287 118 287 96 273 84 C260 75 256 70 258 60 Z" />
+  </Svg>;
 }
