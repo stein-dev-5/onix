@@ -285,8 +285,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--terra); }
  .cab .nav-item { flex-direction: column; justify-content: center; gap: 5px; padding: 9px 3px; font-size: 9px; border-radius: 9px; }
  .nav-item i { display: none; }
  .workspace-topbar { height: 65px; padding: 0 19px; }
- .workspace-topbar > span { font-size: 0; gap: 0; }
- .workspace-topbar > span::after { content: 'Феникс'; color: #364934; font-size: 22px; font-family: Georgia, serif; }
+ .workspace-home .topbar-caption { display:none; }
+ .workspace-home .topbar-brand { display:block;color:#364934;font-size:22px;font-family:Georgia,serif; }
  .topbar-dot { display: none; }
  .workspace-topbar > div { gap: 14px; }
  .workspace .cab-main { padding: 26px 18px 30px; }
@@ -381,3 +381,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--terra); }
 .workspace .call-controls .tiny { background:#edf2e4; color:#71865d; border-color:#dde6d1; border-radius:10px; font-size:12px; padding:12px 16px; }
 @media(max-width:800px) { .auth-layout { gap:35px; padding:35px 25px; grid-template-columns:.85fr 1fr; } .auth-intro { padding:24px; } .auth-intro h2 { font-size:47px; } .auth-form-heading h1 { font-size:33px; } }
 @media(max-width:620px) { .auth-layout { display:block; padding:20px 24px 40px; min-height:0; max-width:460px; } .auth-intro { min-height:0; padding:22px; border-radius:17px; margin-bottom:24px; } .auth-intro > div:not(.auth-intro-art) { margin-top:14px; } .auth-intro h2 { font-size:32px; max-width:10ch; } .auth-intro h2 br:first-child { display:none; } .auth-intro-caption, .auth-intro h2 + p, .auth-intro-bottom { display:none; } .auth-intro-art { right:-60px; bottom:-55px; width:220px; height:220px; } .auth-intro-tag { font-size:7px; } .auth-shell .auth-card { padding:0; } .auth-back { margin-bottom:24px; } .auth-shell .cab-bar { padding:15px 24px; } .auth-shell .brand { font-size:19px; } .auth-form-heading h1 { font-size:32px; } .auth-shell .auth-roles button { padding:12px 9px; gap:7px; font-size:10px; } .auth-form-note { margin-top:25px; } }
+
+.workspace-home { display:inline-flex;align-items:center;min-height:44px;text-decoration:none;color:#8b9581;font-size:11px; }
+.topbar-caption { display:flex;align-items:center;gap:8px; }
+.topbar-brand { display:none; }
+.workspace-home:focus-visible { outline:2px solid #345145;outline-offset:4px;border-radius:4px; }

@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -48,24 +47,21 @@ export function Chip({
   active?: boolean;
   onPress?: () => void;
 }) {
+  const [hovered, setHovered] = useState(false);
   return (
     <Pressable
       onPress={() => {
         Haptics.selectionAsync().catch(() => {});
         onPress?.();
       }}
-      style={[styles.chip, active && styles.chipActive]}
+      accessibilityRole="button"
+      accessibilityState={{ selected: !!active }}
+      onHoverIn={() => setHovered(true)}
+      onHoverOut={() => setHovered(false)}
+      style={({ pressed }) => [styles.chip, active && styles.chipActive, (pressed || hovered) && (active ? styles.chipActivePressed : styles.chipPressed)]}
     >
-      {active ? (
-        <LinearGradient
-          colors={[colors.accent, '#9f432d']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={StyleSheet.absoluteFill}
-        />
-      ) : null}
-      {icon ? <Ionicons name={icon} size={15} color={active ? '#fffaf6' : colors.textSecondary} /> : null}
-      <Text style={[styles.chipText, active && { color: '#fffaf6' }]}>{label}</Text>
+      {icon ? <Ionicons name={icon} size={15} color={active ? colors.bgElevated : colors.textSecondary} /> : null}
+      <Text style={[styles.chipText, active && { color: colors.bgElevated }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -115,7 +111,7 @@ export function Segmented<T extends string>({
             }}
             style={[styles.segmentItem, active && styles.segmentActive]}
           >
-            <Text style={[styles.segmentText, active && { color: '#fffaf6' }]}>{it.label}</Text>
+            <Text style={[styles.segmentText, active && { color: colors.bgElevated }]}>{it.label}</Text>
           </Pressable>
         );
       })}
@@ -164,7 +160,9 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth * 2,
     borderColor: colors.glassBorder,
   },
-  chipActive: { borderColor: colors.accent },
+  chipActive: { borderColor: colors.text, backgroundColor: colors.text },
+  chipPressed: { backgroundColor: colors.surfaceMuted, borderColor: colors.textTertiary },
+  chipActivePressed: { backgroundColor: colors.accent, borderColor: colors.accent },
   chipText: { color: colors.textSecondary, fontSize: 14, fontWeight: '600' },
   segment: {
     flexDirection: 'row',

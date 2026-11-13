@@ -137,7 +137,7 @@ export default function Cabinet() {
       </aside>
       <div className="workspace-content">
       <header className="workspace-topbar">
-        <span><span className="topbar-dot" /> Ваше пространство поддержки</span>
+        <a className="workspace-home" href="/" aria-label="Феникс — на главную"><span className="topbar-caption"><span className="topbar-dot" />Ваше пространство поддержки</span><span className="topbar-brand">Феникс</span></a>
         <div><button className="balance-link" disabled={navigatingCall} onClick={() => go('wallet', '/app/wallet')}><Icon name="wallet" size={18} /><span>{rub(user.role === 'operator' ? user.earned || 0 : user.balance || 0)}</span></button><span className="topbar-avatar">{user.name.slice(0, 1)}</span></div>
       </header>
       <main className="cab-main">

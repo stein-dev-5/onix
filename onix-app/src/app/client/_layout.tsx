@@ -7,8 +7,8 @@ import { colors } from '../../theme';
 
 const ICONS: TabIcons = {
   index: { icon: 'people-outline', iconActive: 'people' },
+  chats: { icon: 'chatbubbles-outline', iconActive: 'chatbubbles' },
   wallet: { icon: 'wallet-outline', iconActive: 'wallet' },
-  lessons: { icon: 'play-circle-outline', iconActive: 'play-circle' },
   profile: { icon: 'person-circle-outline', iconActive: 'person-circle' },
 };
 
@@ -25,8 +25,9 @@ export default function ClientTabs() {
       screenOptions={{ headerShown: false, animation: 'shift', sceneStyle: { backgroundColor: colors.bg } }}
     >
       <Tabs.Screen name="index" options={{ title: 'Специалисты' }} />
+      <Tabs.Screen name="chats" options={{ title: 'Чаты' }} />
       <Tabs.Screen name="wallet" options={{ title: 'Баланс' }} />
-      <Tabs.Screen name="lessons" options={{ title: 'Уроки' }} />
+      <Tabs.Screen name="lessons" options={{ href: null }} />
       <Tabs.Screen name="profile" options={{ title: 'Профиль' }} />
     </Tabs>
   );
