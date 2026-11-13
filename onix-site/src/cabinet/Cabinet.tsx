@@ -12,6 +12,7 @@ import {
   type User,
 } from './api'
 import './cabinet.css'
+import { ChatDesk, FinancePanel, SecurityPanel, SupportDesk, VerificationPanel } from './workflows'
 import { PeerCall, type Signal } from './peer'
 import { Icon } from '../icons'
 
@@ -24,10 +25,13 @@ const CATS: Record<string, string> = {
   law: 'Право',
 }
 
-type Screen = 'home' | 'profile' | 'wallet' | 'history' | 'call'
+type Screen = 'home' | 'profile' | 'wallet' | 'history' | 'call' | 'chats' | 'support' | 'security'
 
 function page(): Screen {
   const p = location.pathname
+  if(p.startsWith('/app/chats'))return 'chats'
+  if(p.startsWith('/app/support'))return 'support'
+  if(p.startsWith('/app/security'))return 'security'
   if (p.startsWith('/app/history')) return 'history'
   if (p.startsWith('/app/profile')) return 'profile'
   if (p.startsWith('/app/wallet')) return 'wallet'
@@ -118,6 +122,7 @@ export default function Cabinet() {
   const navigatingCall = !!live && !['ended', 'declined', 'missed', 'canceled'].includes(live.call.status)
   const navigation = [
     { id: 'home' as Screen, label: user.role === 'operator' ? 'Мой кабинет' : 'Специалисты', icon: 'psychology', path: '/app' },
+    { id: 'chats' as Screen, label:'Чаты', icon:'user', path:'/app/chats' },
     { id: 'history' as Screen, label: 'Мои звонки', icon: 'clock', path: '/app/history' },
     { id: 'wallet' as Screen, label: user.role === 'operator' ? 'Доход' : 'Баланс', icon: 'wallet', path: '/app/wallet' },
     { id: 'profile' as Screen, label: 'Профиль', icon: 'user', path: '/app/profile' },
@@ -138,7 +143,7 @@ export default function Cabinet() {
       <div className="workspace-content">
       <header className="workspace-topbar">
         <a className="workspace-home" href="/" aria-label="Феникс — на главную"><span className="topbar-caption"><span className="topbar-dot" />Ваше пространство поддержки</span><span className="topbar-brand">Феникс</span></a>
-        <div><button className="balance-link" disabled={navigatingCall} onClick={() => go('wallet', '/app/wallet')}><Icon name="wallet" size={18} /><span>{rub(user.role === 'operator' ? user.earned || 0 : user.balance || 0)}</span></button><span className="topbar-avatar">{user.name.slice(0, 1)}</span></div>
+        <div><button className="tiny" aria-label="Поддержка" disabled={navigatingCall} onClick={()=>go('support','/app/support')}>?</button><button className="balance-link" disabled={navigatingCall} onClick={() => go('wallet', '/app/wallet')}><Icon name="wallet" size={18} /><span>{rub(user.role === 'operator' ? user.earned || 0 : user.balance || 0)}</span></button><span className="topbar-avatar">{user.name.slice(0, 1)}</span></div>
       </header>
       <main className="cab-main">
         {callActionError && <p className="err" role="alert">{callActionError}</p>}
@@ -175,10 +180,13 @@ export default function Cabinet() {
             }}
           />
         ) : null}
-        {screen === 'home' && user.role === 'operator' ? <OperatorHome user={user} onUser={setUser} /> : null}
+        {screen === 'home' && user.role === 'operator' ? <><VerificationPanel user={user} onUser={setUser}/><OperatorHome user={user} onUser={setUser} /></> : null}
+        {screen === 'chats' ? <ChatDesk user={user} onUser={setUser}/> : null}
+        {screen === 'support' ? <SupportDesk/> : null}
+        {screen === 'security' ? <SecurityPanel/> : null}
         {screen === 'history' ? <CallHistory user={user} /> : null}
-        {screen === 'wallet' ? <Wallet user={user} onUser={setUser} /> : null}
-        {screen === 'profile' ? <Profile user={user} onUser={setUser} onLogout={logout} /> : null}
+        {screen === 'wallet' ? user.role==='operator'?<FinancePanel user={user}/>:<Wallet user={user} onUser={setUser} /> : null}
+        {screen === 'profile' ? <><Profile user={user} onUser={setUser} onLogout={logout}/><div className="wf-profile-links"><button className="tiny" onClick={()=>go('security','/app/security')}>Безопасность и пароль</button><button className="tiny" onClick={()=>go('support','/app/support')}>Поддержка</button></div>{new URLSearchParams(location.search).has('passwordChanged')&&<p className="wf-note">Пароль изменён. Остальные устройства вышли из аккаунта.</p>}</> : null}
         {screen === 'call' && live ? (
           <CallRoom
             user={user}
@@ -282,6 +290,7 @@ function Auth({ onUser }: { onUser: (u: User) => void }) {
             {mode === 'login' ? 'Нет аккаунта — зарегистрироваться' : 'Уже есть аккаунт — войти'}
           </button>
         </form>
+        {mode==='login'&&<a className="auth-recovery" href="/app/forgot-password">Забыли пароль?</a>}
         <div className="auth-form-note"><Icon name="psychology" size={16} /><span>Не нужно готовить правильные слова. Просто начните с себя.</span></div>
         </section>
       </main>
@@ -318,7 +327,7 @@ function Catalog({ user, onCall }: { user: User; onCall: (s: Started) => void })
     {err && <p className="err" role="alert">{err}</p>}
     <div className="specialist-grid">{filtered.map((op, i) => <article className="specialist-card" key={op.id}>
       <div className={`specialist-cover tone-${i % 3}`}><span className="specialist-initials">{op.name.split(' ').slice(0, 2).map(n => n[0]).join('')}</span><span className={`availability ${op.busy ? 'busy' : ''}`}><i />{op.busy ? 'На звонке' : 'На линии'}</span></div>
-      <div className="specialist-info"><div className="specialist-name"><h3>{op.name}</h3><span><Icon name="star" size={14} />{op.rating ? op.rating.toFixed(1) : 'Новый'}</span></div><p className="specialist-category">{CATS[op.category || ''] || 'Специалист'}{op.experienceYears ? ` · ${op.experienceYears} лет практики` : ''}</p><p className="specialist-about">{op.about || 'Познакомьтесь со специалистом и расскажите, что вас волнует.'}</p><button className="details-link" onClick={() => setSelected(op)}>О специалисте <Icon name="arrow" size={15} /></button><div className="specialist-footer"><div><b>{rub(op.pricePerMinute || 0)}</b><small>за минуту</small></div><div className="specialist-actions"><button className="voice-button" disabled={op.busy || starting !== null} onClick={() => call(op.id, 'audio')}><Icon name="phone" size={17} />{starting === op.id ? 'Вызов…' : 'Голос'}</button><button className="video-button" aria-label={`Видео: ${op.name}`} title="Видеозвонок" disabled={op.busy || starting !== null} onClick={() => call(op.id, 'video')}><Icon name="video" size={19} /></button></div></div></div>
+      <div className="specialist-info"><div className="specialist-name"><h3>{op.name}</h3><span><Icon name="star" size={14} />{op.rating ? op.rating.toFixed(1) : 'Новый'}</span></div><p className="specialist-category">{CATS[op.category || ''] || 'Специалист'}{op.experienceYears ? ` · ${op.experienceYears} лет практики` : ''}</p><p className="specialist-about">{op.about || 'Познакомьтесь со специалистом и расскажите, что вас волнует.'}</p><button className="details-link" onClick={() => setSelected(op)}>О специалисте <Icon name="arrow" size={15} /></button><div className="specialist-footer"><div><b>{rub(op.acceptsCalls===false?(op.pricePerMessage||0):(op.pricePerMinute||0))}</b><small>{op.acceptsCalls===false?'за сообщение до 500 символов':'за минуту'}</small></div><div className="specialist-actions"><button className="voice-button" disabled={!op.online || op.busy || op.acceptsCalls===false || starting !== null} onClick={() => call(op.id, 'audio')}><Icon name="phone" size={17} />{starting === op.id ? 'Вызов…' : 'Голос'}</button><button className="video-button" aria-label={`Видео: ${op.name}`} title="Видеозвонок" disabled={!op.online || op.busy || op.acceptsCalls===false || starting !== null} onClick={() => call(op.id, 'video')}><Icon name="video" size={19} /></button>{op.acceptsChat&&<button className="tiny" disabled={!op.online} onClick={()=>location.assign('/app/chats?operator='+op.id)}>Написать</button>}</div></div></div>
     </article>)}</div>
     {ops === null && !err && <div className="catalog-loading" role="status">Подбираем специалистов…</div>}
     {ops !== null && filtered.length === 0 && <div className="empty-state"><Icon name="search" size={32} /><h3>{ops.length ? 'Никого не нашли' : 'Сейчас специалисты отдыхают'}</h3><p>{ops.length ? 'Попробуйте другое имя или направление.' : 'Загляните чуть позже — здесь появятся те, кто готов поговорить.'}</p>{(search || category !== 'all') && <button className="tiny" onClick={() => { setSearch(''); setCategory('all') }}>Сбросить фильтры</button>}</div>}
@@ -344,7 +353,7 @@ function SpecialistDetails({ specialist: op, onClose, onCall, disabled }: { spec
     document.addEventListener('keydown', key)
     return () => { document.removeEventListener('keydown', key); previous?.focus() }
   }, [onClose])
-  return <div className="dialog-backdrop" onClick={onClose}><section className="specialist-dialog" role="dialog" aria-modal="true" aria-labelledby="specialist-title" onClick={e => e.stopPropagation()}><button ref={closeRef} className="dialog-close" onClick={onClose} aria-label="Закрыть карточку">×</button><span className="avatar">{op.name[0]}</span><p className="eyebrow">{CATS[op.category || ''] || 'Специалист'}</p><h2 id="specialist-title">{op.name}</h2><p className="lead">{op.about || 'Специалист пока не добавил описание.'}</p>{op.education && <div className="detail-section"><h3>Образование</h3><p>{op.education}</p></div>}{!!op.experienceYears && <p className="detail-section">Практика: {op.experienceYears} лет</p>}<div className="dialog-rate"><b>{rub(op.pricePerMinute || 0)} / мин</b><span>Оплата по секундам</span></div><div className="row"><button className="btn solid sm" disabled={op.busy || disabled} onClick={() => onCall('audio')}><Icon name="phone" size={18} />Голос</button><button className="tiny" disabled={op.busy || disabled} onClick={() => onCall('video')}><Icon name="video" size={18} />Видео</button></div></section></div>
+  return <div className="dialog-backdrop" onClick={onClose}><section className="specialist-dialog" role="dialog" aria-modal="true" aria-labelledby="specialist-title" onClick={e => e.stopPropagation()}><button ref={closeRef} className="dialog-close" onClick={onClose} aria-label="Закрыть карточку">×</button><span className="avatar">{op.name[0]}</span><p className="eyebrow">{CATS[op.category || ''] || 'Специалист'}</p><h2 id="specialist-title">{op.name}</h2><p className="lead">{op.about || 'Специалист пока не добавил описание.'}</p>{op.education && <div className="detail-section"><h3>Образование</h3><p>{op.education}</p></div>}{!!op.experienceYears && <p className="detail-section">Практика: {op.experienceYears} лет</p>}<div className="dialog-rate"><b>{op.acceptsCalls===false?`${rub(op.pricePerMessage||0)} / сообщение`:`${rub(op.pricePerMinute||0)} / мин`}</b><span>Оплата по секундам</span></div><div className="row"><button className="btn solid sm" disabled={op.busy || op.acceptsCalls===false || disabled} onClick={() => onCall('audio')}><Icon name="phone" size={18} />Голос</button><button className="tiny" disabled={op.busy || op.acceptsCalls===false || disabled} onClick={() => onCall('video')}><Icon name="video" size={18} />Видео</button>{op.acceptsChat&&<button className="tiny" disabled={!op.online} onClick={()=>location.assign('/app/chats?operator='+op.id)}>Написать</button>}</div></section></div>
 }
 
 function CallHistory({ user }: { user: User }) {

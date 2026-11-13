@@ -117,6 +117,9 @@ export function ProfileView() {
         </Pressable>
       </GlassCard>
 
+      <GlassButton title="Безопасность и пароль" icon="shield-checkmark-outline" variant="glass" onPress={()=>router.push('/security')}/>
+      <GlassButton title="Поддержка" icon="chatbox-ellipses-outline" variant="glass" onPress={()=>router.push('/support')}/>
+
       <Pressable
         onPress={() =>
           Alert.alert('Выйти из аккаунта?', undefined, [

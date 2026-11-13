@@ -26,6 +26,12 @@ export interface User {
   rating?: number;
   reviewsCount?: number;
   earned?: number;
+  verificationStatus?: 'draft'|'pending'|'approved'|'rejected';
+  verificationNote?: string;
+  acceptsCalls?: boolean;
+  acceptsChat?: boolean;
+  pricePerMessage?: number;
+
 }
 
 export interface Call {
@@ -223,3 +229,5 @@ export const api = {
   createLesson: (l: Omit<Lesson, 'id'> & { id?: string }) => http<Lesson>('POST', '/admin/lessons', l),
   deleteLesson: (id: string) => http<void>('DELETE', `/admin/lessons/${id}`),
 };
+
+export { http as workflowHTTP };

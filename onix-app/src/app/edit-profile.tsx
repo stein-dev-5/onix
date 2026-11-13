@@ -79,7 +79,7 @@ export default function EditProfile() {
   };
 
   return (
-    <Screen back title="Профиль" subtitle={isOp ? 'Эту анкету увидят клиенты' : 'Видно только специалисту во время звонка'}>
+    <Screen back title="Профиль" subtitle={isOp ? 'Изменения анкеты потребуют повторной проверки администратора' : 'Видно только специалисту во время звонка'}>
       <View style={{ alignItems: 'center' }}>
         <Pressable onPress={pickAvatar}>
           <Avatar name={name || user.name} uri={avatarUri} size={112} />

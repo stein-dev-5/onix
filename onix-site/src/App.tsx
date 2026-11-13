@@ -1,3 +1,4 @@
+import { PasswordRecovery } from './cabinet/workflows'
 import { useEffect, useState } from 'react'
 import Cabinet from './cabinet/Cabinet'
 import { CATEGORIES, categoryTitle, DOWNLOAD_URL, getJSON, money, type Operator, type Stats } from './data'
@@ -17,6 +18,8 @@ const faq = [
 
 
 export default function App() {
+  if(window.location.pathname.startsWith('/app/reset-password'))return <PasswordRecovery confirmMode/>
+  if(window.location.pathname.startsWith('/app/forgot-password'))return <PasswordRecovery/>
   if (window.location.pathname.startsWith('/app')) return <Cabinet />
   return <Site />
 }

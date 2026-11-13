@@ -10,6 +10,7 @@ import { GENDER_LABEL } from '../../components/ProfileView';
 import { Stars } from '../../components/RateCall';
 import { Screen } from '../../components/Screen';
 import * as api from '../../services/api';
+import { workflows } from '../../services/workflows';
 import { stashJoin } from '../../services/callJoin';
 import { categoryById } from '../../services/categories';
 import { useAuth } from '../../store/auth';
@@ -48,7 +49,7 @@ export default function Specialist() {
 
   const cat = categoryById(op.category);
   const affordable = affordableSeconds(op.pricePerMinute, 0, client.balance);
-  const canCall = op.online && !op.busy;
+  const canCall = op.online && !op.busy && op.acceptsCalls!==false;
 
   const call = async (kind: CallKind) => {
     setStarting(kind);
@@ -76,6 +77,7 @@ export default function Specialist() {
     }
   };
 
+  const openChat=async()=>{try{const chat=await workflows.createChat(op.id);router.push({pathname:'/chat/[id]',params:{id:chat.id}})}catch(e){Alert.alert('Не удалось открыть чат',(e as Error).message)}};
   return (
     <Screen
       back
@@ -87,6 +89,7 @@ export default function Specialist() {
         />
       }
     >
+      {op.acceptsChat&&<GlassCard><Text style={type.headline}>Консультация в переписке</Text><Text style={[type.callout,{marginTop:10,lineHeight:22}]}>{formatRub(op.pricePerMessage||0)} за сообщение до 500 символов. 501–1000 символов — две единицы. Ответы специалиста бесплатны.</Text><GlassButton title="Открыть чат" icon="chatbubble-outline" variant="glass" disabled={!op.online} style={{marginTop:16}} onPress={()=>void openChat()}/></GlassCard>}
       <GlassCard strong radius={32} padding={24}>
         <View style={{ alignItems: 'center', gap: 8 }}>
           <Avatar name={op.name} uri={op.avatarUri} size={110} online={op.online} />

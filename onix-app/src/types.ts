@@ -30,6 +30,12 @@ export interface ClientUser extends BaseUser {
 
 export interface OperatorUser extends BaseUser {
   role: 'operator';
+  verificationStatus?: 'draft'|'pending'|'approved'|'rejected';
+  verificationNote?: string;
+  acceptsCalls?: boolean;
+  acceptsChat?: boolean;
+  pricePerMessage?: number;
+
   category: CategoryId;
   education?: string;
   experienceYears?: number;
@@ -91,6 +97,7 @@ export interface CallSession {
   pricePerMinute: number;
   /** Seconds of talk already paid for (billing is per second). */
   billedSeconds: number;
+  feePercent?: number;
   /** Total charged to the client, kopecks. */
   total: number;
   /** Operator's part of the total after platform fee, kopecks. */

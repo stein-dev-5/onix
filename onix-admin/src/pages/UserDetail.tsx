@@ -39,6 +39,7 @@ export function UserDetail() {
     <>
       <div>
         <Link to="/users">← Пользователи</Link>
+        {u.role==='operator'&&<Link style={{marginLeft:20}} to={`/verifications?user=${u.id}`}>Проверка анкеты и документов</Link>}
       </div>
 
       <section className="glass card">

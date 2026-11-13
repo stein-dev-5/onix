@@ -207,3 +207,5 @@ export type CallDiagnostic =
 export function logCallEvent(id: string, type: CallDiagnostic, details?: Record<string, string | number | boolean>) {
   http<void>('POST', `/calls/${id}/events`, { type, details }).catch(() => {});
 }
+
+export { http as workflowHTTP } from './http';

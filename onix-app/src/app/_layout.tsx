@@ -28,6 +28,7 @@ function openIncoming(callId: string) {
 function IncomingCalls() {
   const { user } = useAuth();
   const isOperator = user?.role === 'operator';
+  const signedInId=user?.id;
 
   const { refresh } = useAuth();
 
@@ -38,12 +39,20 @@ function IncomingCalls() {
   });
 
   // The server took the operator offline (lost connection or missed calls).
+  useRealtime('profile.reviewed',()=>void refresh());
   useRealtime('operator.auto_offline', (d: { message: string }) => {
     refresh();
     Alert.alert('Вы не в сети', d.message);
   });
 
-  useEffect(() => (isOperator ? listenForNotificationTaps(openIncoming) : undefined), [isOperator]);
+  useEffect(() => {
+    if (!signedInId) return;
+    return listenForNotificationTaps(id => {if(isOperator)openIncoming(id);},(type,id)=>{
+      if(type==='chat.message')router.push({pathname:'/chat/[id]',params:{id}});
+      if(type==='support.reply')router.push({pathname:'/support',params:{id}});
+      if(type==='profile.reviewed'&&isOperator){void refresh();router.push('/verification');}
+    });
+  }, [signedInId, isOperator, refresh]);
 
   // A call may have started before the socket connected (app was closed or in the
   // background): check on login and whenever the app comes back to the foreground.

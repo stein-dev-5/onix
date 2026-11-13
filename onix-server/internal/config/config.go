@@ -12,6 +12,11 @@ import (
 )
 
 type Config struct {
+	SMTPHost      string
+	SMTPPort      int
+	SMTPUser      string
+	SMTPPassword  string
+	SMTPFrom      string
 	HTTPAddr      string
 	PublicBaseURL string
 	DatabaseURL   string
@@ -59,6 +64,7 @@ func Load() (*Config, error) {
 	}
 
 	c := &Config{
+		SMTPHost: env("SMTP_HOST", ""), SMTPPort: envInt("SMTP_PORT", 587), SMTPUser: env("SMTP_USER", ""), SMTPPassword: env("SMTP_PASSWORD", ""), SMTPFrom: env("SMTP_FROM", ""),
 		HTTPAddr:                env("HTTP_ADDR", ":8080"),
 		PublicBaseURL:           strings.TrimRight(env("PUBLIC_BASE_URL", "http://localhost:8080"), "/"),
 		DatabaseURL:             env("DATABASE_URL", "postgres://onix:onix@localhost:5432/onix?sslmode=disable"),

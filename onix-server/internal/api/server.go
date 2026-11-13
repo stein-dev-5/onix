@@ -17,7 +17,9 @@ import (
 	"onix/server/internal/auth"
 	"onix/server/internal/calls"
 	"onix/server/internal/config"
+	"onix/server/internal/mailout"
 	"onix/server/internal/presence"
+	"onix/server/internal/push"
 	"onix/server/internal/realtime"
 	"onix/server/internal/store"
 )
@@ -31,10 +33,20 @@ type Server struct {
 
 	authLimiter *ipLimiter
 	presence    *presence.Watcher
+	pusher      *push.Sender
+	mailer      interface {
+		Enabled() bool
+		SendReset(string, string) error
+	}
+	recoveryLimiter *ipLimiter
 }
 
-func New(cfg *config.Config, st *store.Store, issuer *auth.Issuer, cs *calls.Service, hub *realtime.Hub, pw *presence.Watcher) *Server {
-	return &Server{cfg: cfg, store: st, issuer: issuer, calls: cs, hub: hub, presence: pw, authLimiter: newIPLimiter(20, 10)}
+func New(cfg *config.Config, st *store.Store, issuer *auth.Issuer, cs *calls.Service, hub *realtime.Hub, pw *presence.Watcher, senders ...*push.Sender) *Server {
+	var pusher *push.Sender
+	if len(senders) > 0 {
+		pusher = senders[0]
+	}
+	return &Server{cfg: cfg, store: st, issuer: issuer, calls: cs, hub: hub, presence: pw, authLimiter: newIPLimiter(20, 10), recoveryLimiter: newIPLimiter(3, 2), pusher: pusher, mailer: &mailout.SMTP{Host: cfg.SMTPHost, Port: cfg.SMTPPort, User: cfg.SMTPUser, Password: cfg.SMTPPassword, From: cfg.SMTPFrom}}
 }
 
 func (s *Server) Routes() http.Handler {
@@ -53,6 +65,8 @@ func (s *Server) Routes() http.Handler {
 			r.Use(s.authLimiter.middleware)
 			r.Post("/auth/register", s.register)
 			r.Post("/auth/login", s.login)
+			r.With(s.recoveryLimiter.middleware).Post("/auth/password-reset", s.requestReset)
+			r.With(s.recoveryLimiter.middleware).Post("/auth/password-reset/confirm", s.resetPassword)
 		})
 		r.Get("/lessons", s.listLessons)
 		r.Get("/public/operators", s.publicOperators)
@@ -65,6 +79,21 @@ func (s *Server) Routes() http.Handler {
 			r.Use(s.requireAuth)
 
 			r.Get("/me", s.me)
+			r.Post("/me/password", s.changePassword)
+			r.Post("/me/sessions/revoke", s.revokeSessions)
+			r.Get("/fees", s.fees)
+			r.Get("/verification/documents/{id}", s.downloadVerification)
+			r.Get("/support", s.tickets)
+			r.Post("/support", s.createTicket)
+			r.Get("/support/{id}", s.ticket)
+			r.Post("/support/{id}/messages", s.replyTicket)
+			r.Get("/chats", s.chats)
+			r.Get("/chats/{id}", s.chat)
+			r.Get("/chats/{id}/messages", s.chatMessages)
+			r.Post("/chats/{id}/quote", s.quoteChat)
+			r.Post("/chats/{id}/messages", s.sendChat)
+			r.Post("/chats/{id}/read", s.readChat)
+			r.Post("/chats/{id}/close", s.closeChat)
 			r.Patch("/me", s.updateMe)
 			r.Post("/me/avatar", s.uploadAvatar)
 			r.Post("/me/devices", s.registerDevice)
@@ -83,6 +112,13 @@ func (s *Server) Routes() http.Handler {
 			r.Group(func(r chi.Router) {
 				r.Use(requireRole("operator"))
 				r.Put("/me/online", s.setOnline)
+				r.Get("/me/verification", s.verification)
+				r.Post("/me/verification/submit", s.submitVerification)
+				r.Post("/me/verification/documents", s.uploadVerification)
+				r.Delete("/me/verification/documents/{id}", s.deleteVerificationDocument)
+				r.Put("/me/contact-modes", s.contactModes)
+				r.Get("/me/finance", s.finance)
+				r.Post("/me/payouts", s.requestPayout)
 				r.Put("/me/price", s.setPrice)
 				r.Post("/calls/{id}/accept", s.acceptCall)
 				r.Post("/calls/{id}/decline", s.declineCall)
@@ -91,6 +127,19 @@ func (s *Server) Routes() http.Handler {
 			r.Route("/admin", func(r chi.Router) {
 				r.Use(requireRole("admin"))
 				r.Get("/stats", s.adminStats)
+				r.Get("/chats/{id}/billing", s.adminChatBilling)
+				r.Post("/chat-messages/{id}/refund", s.adminRefundChat)
+				r.Post("/support/{id}/delete-account", s.adminDeleteRequestedAccount)
+				r.Get("/verifications", s.adminVerifications)
+				r.Get("/verifications/{id}", s.adminVerification)
+				r.Post("/verifications/{id}/review", s.adminReviewVerification)
+				r.Get("/payouts", s.adminPayouts)
+				r.Post("/payouts/{id}/resolve", s.adminResolvePayout)
+				r.Get("/settings/fees", s.fees)
+				r.Put("/settings/fees", s.adminSaveFees)
+				r.Get("/support", s.tickets)
+				r.Get("/support/{id}", s.ticket)
+				r.Post("/support/{id}/messages", s.replyTicket)
 				r.Get("/users", s.adminUsers)
 				r.Get("/users/{id}", s.adminUser)
 				r.Post("/users/{id}/block", s.adminBlock(true))
@@ -111,6 +160,7 @@ func (s *Server) Routes() http.Handler {
 			r.Group(func(r chi.Router) {
 				r.Use(requireRole("client"))
 				r.Get("/wallet", s.wallet)
+				r.Post("/chats", s.createChat)
 				r.Get("/wallet/transactions", s.transactions)
 				r.Post("/wallet/topup", s.topUp)
 				r.Post("/calls", s.createCall)
@@ -179,6 +229,10 @@ func (s *Server) requireAuth(next http.Handler) http.Handler {
 			} else {
 				writeErr(w, r, errBlocked)
 			}
+			return
+		}
+		if ok, err := s.store.ValidAuthVersion(r.Context(), claims.Subject, claims.Version); err != nil || !ok {
+			writeErr(w, r, errUnauthorized)
 			return
 		}
 		ctx := context.WithValue(r.Context(), ctxKey{}, principal{UserID: claims.Subject, Role: claims.Role})

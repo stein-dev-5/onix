@@ -54,6 +54,7 @@ export default function Login() {
           />
         </View>
       </GlassCard>
+      <Text style={{color:colors.accent,textAlign:'right'}} onPress={()=>router.push('/forgot-password')}>Забыли пароль?</Text>
       <GlassButton title="Войти в кабинет" loading={loading} onPress={submit} />
       <Text style={[type.callout, { textAlign: 'center' }]}>
         Нет аккаунта?{' '}

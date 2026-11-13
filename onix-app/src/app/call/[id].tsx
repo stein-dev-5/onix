@@ -76,7 +76,7 @@ export default function CallScreen() {
       .then((c) => {
         setCall(c);
         if (c.status === 'active') {
-          setAnchor({ seconds: c.billedSeconds, at: Date.now(), total: c.total, balance: startBalance, fee: 0 });
+          setAnchor({ seconds: c.billedSeconds, at: Date.now(), total: c.total, balance: startBalance, fee: c.feePercent ?? 0 });
         }
       })
       .catch(() => {});
@@ -90,7 +90,7 @@ export default function CallScreen() {
   useRealtime('call.accepted', (c: CallSession) => {
     if (c.id !== params.id) return;
     setCall(c);
-    setAnchor({ seconds: 0, at: Date.now(), total: 0, balance: startBalance, fee: 0 });
+    setAnchor({ seconds: 0, at: Date.now(), total: 0, balance: startBalance, fee: c.feePercent ?? 0 });
   });
   useRealtime('call.declined', onCallEvent);
   useRealtime('call.canceled', onCallEvent);

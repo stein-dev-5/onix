@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strings"
 
 	"onix/server/internal/calls"
 	"onix/server/internal/store"
@@ -43,6 +44,10 @@ func writeErr(w http.ResponseWriter, r *http.Request, err error) {
 	var ae *apiError
 	switch {
 	case errors.As(err, &ae):
+	case errors.Is(err, store.ErrWorkflow):
+		ae = &apiError{http.StatusConflict, "workflow", strings.TrimPrefix(err.Error(), "workflow: ")}
+	case errors.Is(err, store.ErrDenied):
+		ae = errForbidden
 	case errors.Is(err, store.ErrNotFound):
 		ae = errNotFound
 	case errors.Is(err, store.ErrEmailTaken):

@@ -10,7 +10,8 @@ import (
 )
 
 type Claims struct {
-	Role string `json:"role"`
+	Role    string `json:"role"`
+	Version int    `json:"ver,omitempty"`
 	jwt.RegisteredClaims
 }
 
@@ -21,7 +22,7 @@ type Issuer struct {
 
 func NewIssuer(secret []byte, ttl time.Duration) *Issuer { return &Issuer{secret: secret, ttl: ttl} }
 
-func (i *Issuer) Issue(userID, role string) (string, error) {
+func (i *Issuer) Issue(userID, role string, version ...int) (string, error) {
 	now := time.Now()
 	claims := Claims{
 		Role: role,
@@ -31,6 +32,9 @@ func (i *Issuer) Issue(userID, role string) (string, error) {
 			IssuedAt:  jwt.NewNumericDate(now),
 			ExpiresAt: jwt.NewNumericDate(now.Add(i.ttl)),
 		},
+	}
+	if len(version) > 0 {
+		claims.Version = version[0]
 	}
 	return jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(i.secret)
 }

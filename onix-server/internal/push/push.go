@@ -116,7 +116,8 @@ func callMessage(tokens []string, title, body string, data map[string]string, tt
 			Payload: &messaging.APNSPayload{Aps: &messaging.Aps{Sound: "default"}},
 		},
 	}
-	if native && (data["type"] == "call.incoming" || data["type"] == "call.dismiss") {
+	if data["type"]!="call.incoming" && data["type"]!="call.dismiss" {msg.Android.Notification.ChannelID="messages"}
+ if native && (data["type"] == "call.incoming" || data["type"] == "call.dismiss") {
 		msg.Notification = nil
 		msg.Android.Notification = nil
 	}

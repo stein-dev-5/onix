@@ -28,7 +28,7 @@ module.exports = config => {
   return cfg;
  }]);
  return withAppBuildGradle(config,cfg=>{
-  if(!cfg.modResults.contents.includes('// Fenix native call notifications'))cfg.modResults.contents+='\n// Fenix native call notifications\ndependencies {\n implementation project(":expo-notifications")\n implementation("androidx.core:core:1.17.0")\n implementation("com.google.firebase:firebase-messaging:25.0.1")\n}\n';
+  if(!cfg.modResults.contents.includes('// Fenix native call notifications'))cfg.modResults.contents+='\n// Fenix native call notifications\ndependencies {\n implementation("androidx.core:core:1.17.0")\n implementation("com.google.firebase:firebase-messaging:25.0.1")\n}\n';
   return cfg;
  });
 };

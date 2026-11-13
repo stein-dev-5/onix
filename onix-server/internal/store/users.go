@@ -14,10 +14,10 @@ import (
 
 const userColumns = `
 	u.id, u.role, u.email, u.name, u.avatar_url, u.age, u.gender, u.about, u.balance, u.created_at,
-	u.blocked_at, u.blocked_reason,
+	u.blocked_at, u.blocked_reason, u.auth_version,
 	p.user_id IS NOT NULL, COALESCE(p.category, ''), p.education, p.experience_years,
 	COALESCE(p.online, false), COALESCE(p.price_per_minute, 0), COALESCE(p.rating, 0)::float8,
-	COALESCE(p.reviews_count, 0), COALESCE(p.earned, 0)`
+	COALESCE(p.reviews_count, 0), COALESCE(p.earned, 0), COALESCE(p.verification_status,'draft'), COALESCE(p.verification_note,''), COALESCE(p.accepts_calls,true), COALESCE(p.accepts_chat,false), COALESCE(p.price_per_message,0)`
 
 const userFrom = ` FROM users u LEFT JOIN operator_profiles p ON p.user_id = u.id `
 
@@ -32,9 +32,9 @@ func scanUser(row pgx.Row) (*model.User, error) {
 		earned  int64
 	)
 	err := row.Scan(&u.ID, &u.Role, &u.Email, &u.Name, &u.AvatarURL, &u.Age, &u.Gender, &u.About, &balance, &created,
-		&blocked, &u.BlockedReason,
+		&blocked, &u.BlockedReason, &u.AuthVersion,
 		&isOp, &p.Category, &p.Education, &p.ExperienceYears, &p.Online, &p.PricePerMinute, &p.Rating,
-		&p.ReviewsCount, &earned)
+		&p.ReviewsCount, &earned, &p.VerificationStatus, &p.VerificationNote, &p.AcceptsCalls, &p.AcceptsChat, &p.PricePerMessage)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -121,6 +121,19 @@ func (s *Store) UpdateProfile(ctx context.Context, userID string, p ProfilePatch
 	}
 	defer tx.Rollback(ctx)
 
+	var lockID string
+	if err = tx.QueryRow(ctx, `SELECT id FROM users WHERE id=$1 FOR UPDATE`, userID).Scan(&lockID); err != nil {
+		return nil, notFound(err)
+	}
+	old, err := scanUser(tx.QueryRow(ctx, `SELECT `+userColumns+userFrom+`WHERE u.id=$1`, userID))
+	if err != nil {
+		return nil, err
+	}
+	if old.Role == model.RoleOperator {
+		if err = lockOperator(ctx, tx, userID); err != nil {
+			return nil, err
+		}
+	}
 	var sets []string
 	var args []any
 	add := func(col string, v any) {
@@ -166,6 +179,20 @@ func (s *Store) UpdateProfile(ctx context.Context, userID string, p ProfilePatch
 		}
 	}
 
+	if old.Role == model.RoleOperator {
+		value := func(p *string) string {
+			if p == nil {
+				return ""
+			}
+			return *p
+		}
+		changed := (p.Name != nil && *p.Name != old.Name) || (p.Gender != nil && *p.Gender != value(old.Gender)) || (p.Age != nil && (old.Age == nil || *p.Age != *old.Age)) || (p.AvatarURL != nil && *p.AvatarURL != value(old.AvatarURL)) || (p.About != nil && *p.About != value(old.About)) || (p.Education != nil && *p.Education != value(old.Education)) || (p.Category != nil && *p.Category != old.Category) || (p.ExperienceYears != nil && (old.ExperienceYears == nil || *p.ExperienceYears != *old.ExperienceYears))
+		if changed {
+			if _, err = tx.Exec(ctx, `UPDATE operator_profiles SET verification_status='draft',verification_note='',online=false WHERE user_id=$1`, userID); err != nil {
+				return nil, err
+			}
+		}
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return nil, err
 	}
@@ -173,7 +200,7 @@ func (s *Store) UpdateProfile(ctx context.Context, userID string, p ProfilePatch
 }
 
 func (s *Store) SetOnline(ctx context.Context, operatorID string, online bool) error {
-	return s.execOne(ctx, `UPDATE operator_profiles SET online = $2 WHERE user_id = $1`, operatorID, online)
+	return s.execOne(ctx, `UPDATE operator_profiles SET online = $2 WHERE user_id = $1 AND ($2=false OR verification_status='approved')`, operatorID, online)
 }
 
 func (s *Store) SetPrice(ctx context.Context, operatorID string, price int64) error {
@@ -188,7 +215,7 @@ type OperatorFilter struct {
 }
 
 func (s *Store) ListOperators(ctx context.Context, f OperatorFilter) ([]model.User, error) {
-	q := `SELECT ` + userColumns + userFrom + `WHERE u.role = 'operator' AND u.blocked_at IS NULL`
+	q := `SELECT ` + userColumns + userFrom + `WHERE u.role = 'operator' AND u.blocked_at IS NULL AND p.verification_status='approved'`
 	var args []any
 	if f.Category != "" {
 		args = append(args, f.Category)

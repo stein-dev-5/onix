@@ -10,6 +10,7 @@ import { Dashboard } from './pages/Dashboard';
 import { LessonsPage } from './pages/Lessons';
 import { ReportsPage } from './pages/Reports';
 import { UserDetail } from './pages/UserDetail';
+import { VerificationsPage, PayoutsPage, SupportPage, SettingsPage } from './pages/Workflows';
 import { UsersPage } from './pages/Users';
 import { SessionContext, useSession } from './session';
 import { Badge, ErrorBox, Spinner } from './ui';
@@ -45,6 +46,10 @@ export default function App() {
           <Route element={<Shell />}>
             <Route index element={<Dashboard />} />
             <Route path="users" element={<UsersPage />} />
+            <Route path="verifications" element={<VerificationsPage />} />
+            <Route path="payouts" element={<PayoutsPage />} />
+            <Route path="support" element={<SupportPage />} />
+            <Route path="settings" element={<SettingsPage />} />
             <Route path="users/:id" element={<UserDetail />} />
             <Route path="calls" element={<CallsPage />} />
             <Route path="calls/:id" element={<CallDetail />} />
@@ -74,7 +79,7 @@ function Shell() {
               <circle cx="8" cy="8" r="5" fill="none" stroke="#fff" strokeWidth="2.5" />
             </svg>
           </div>
-          ONIX <small>admin</small>
+          Феникс <small>админ</small>
         </div>
         <nav className="nav stack" style={{ gap: 2 }}>
           <NavItem to="/" end icon="◎">
@@ -83,6 +88,10 @@ function Shell() {
           <NavItem to="/users" icon="◉">
             Пользователи
           </NavItem>
+          <NavItem to="/verifications" icon="✓">Проверка анкет</NavItem>
+          <NavItem to="/payouts" icon="₽">Выплаты</NavItem>
+          <NavItem to="/support" icon="✉">Поддержка</NavItem>
+          <NavItem to="/settings" icon="⚙">Комиссии и возвраты</NavItem>
           <NavItem to="/calls" icon="☏">
             Звонки
             {stats?.callsLive ? (
@@ -169,7 +178,7 @@ function Login({ onLogin }: { onLogin: (u: User) => void }) {
               <circle cx="8" cy="8" r="5" fill="none" stroke="#fff" strokeWidth="2.5" />
             </svg>
           </div>
-          ONIX <small>admin</small>
+          Феникс <small>админ</small>
         </div>
         <div>
           <h1>Вход</h1>

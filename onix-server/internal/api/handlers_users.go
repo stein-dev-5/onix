@@ -94,7 +94,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) respondWithToken(w http.ResponseWriter, r *http.Request, status int, user *model.User) {
-	token, err := s.issuer.Issue(user.ID, user.Role)
+	token, err := s.issuer.Issue(user.ID, user.Role, user.AuthVersion)
 	if err != nil {
 		writeErr(w, r, err)
 		return
@@ -278,6 +278,10 @@ func (s *Server) setOnline(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, r, err)
 		return
 	}
+	if in.Online && user.VerificationStatus != "approved" {
+		writeErr(w, r, errBadRequest("Дождитесь проверки анкеты администратором"))
+		return
+	}
 	if in.Online && !user.ProfileComplete() {
 		writeErr(w, r, &apiError{http.StatusConflict, "profile_incomplete",
 			"Заполните анкету: возраст, пол и информацию о себе"})
@@ -346,7 +350,7 @@ func (s *Server) getOperator(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, r, err)
 		return
 	}
-	if user.Role != model.RoleOperator {
+	if user.Role != model.RoleOperator || user.BlockedAt != nil || (user.VerificationStatus != "approved" && who(r).UserID != user.ID && who(r).Role != "admin") {
 		writeErr(w, r, errNotFound)
 		return
 	}
@@ -379,6 +383,10 @@ func (s *Server) websocket(w http.ResponseWriter, r *http.Request) {
 	}
 	if blocked, err := s.store.IsBlocked(r.Context(), claims.Subject); err != nil || blocked {
 		writeErr(w, r, errBlocked)
+		return
+	}
+	if ok, err := s.store.ValidAuthVersion(r.Context(), claims.Subject, claims.Version); err != nil || !ok {
+		writeErr(w, r, errUnauthorized)
 		return
 	}
 	s.hub.Serve(w, r, claims.Subject)

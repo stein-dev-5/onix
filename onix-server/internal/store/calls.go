@@ -14,7 +14,7 @@ import (
 const callColumns = `
 	c.id, c.channel, c.client_id, cu.name, cu.avatar_url, c.operator_id, ou.name, ou.avatar_url,
 	c.kind, c.status, c.price_per_minute, c.billed_seconds, c.total, c.operator_share, c.end_reason,
-	c.created_at, c.started_at, c.ended_at, EXISTS (SELECT 1 FROM reviews r WHERE r.call_id = c.id), c.refunded`
+	c.created_at, c.started_at, c.ended_at, EXISTS (SELECT 1 FROM reviews r WHERE r.call_id = c.id), c.refunded,c.fee_percent`
 
 const callFrom = ` FROM calls c JOIN users cu ON cu.id = c.client_id JOIN users ou ON ou.id = c.operator_id `
 
@@ -24,7 +24,7 @@ func scanCall(row pgx.Row) (*model.Call, error) {
 	var started, ended *time.Time
 	err := row.Scan(&c.ID, &c.Channel, &c.ClientID, &c.ClientName, &c.ClientAvatar, &c.OperatorID, &c.OperatorName,
 		&c.OperatorAvatar, &c.Kind, &c.Status, &c.PricePerMinute, &c.BilledSeconds, &c.Total, &c.OperatorShare,
-		&c.EndReason, &created, &started, &ended, &c.Reviewed, &c.Refunded)
+		&c.EndReason, &created, &started, &ended, &c.Reviewed, &c.Refunded, &c.FeePercent)
 	if err != nil {
 		return nil, notFound(err)
 	}
@@ -58,16 +58,19 @@ func (s *Store) CallsForUser(ctx context.Context, userID string, limit int) ([]m
 
 // CreateCall validates both parties and inserts a ringing call.
 // minStartSeconds: how many seconds of talk the client must be able to pay for.
-func (s *Store) CreateCall(ctx context.Context, clientID, operatorID, kind, channel string, minStartSeconds int) (*model.Call, error) {
+func (s *Store) CreateCall(ctx context.Context, clientID, operatorID, kind, channel string, minStartSeconds int, fees ...int64) (*model.Call, error) {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
 	defer tx.Rollback(ctx)
 
+	if _, err = tx.Exec(ctx, `SELECT id FROM users WHERE id IN ($1,$2) AND blocked_at IS NULL ORDER BY id FOR KEY SHARE`, clientID, operatorID); err != nil {
+		return nil, err
+	}
 	var online bool
 	var price int64
-	err = tx.QueryRow(ctx, `SELECT online, price_per_minute FROM operator_profiles WHERE user_id = $1 FOR SHARE`,
+	err = tx.QueryRow(ctx, `SELECT online, price_per_minute FROM operator_profiles WHERE user_id = $1 AND verification_status='approved' AND accepts_calls AND EXISTS(SELECT 1 FROM users u WHERE u.id=operator_profiles.user_id AND u.blocked_at IS NULL) FOR SHARE`,
 		operatorID).Scan(&online, &price)
 	if err != nil {
 		return nil, notFound(err)
@@ -76,18 +79,22 @@ func (s *Store) CreateCall(ctx context.Context, clientID, operatorID, kind, chan
 		return nil, ErrConflict
 	}
 	var balance int64
-	if err := tx.QueryRow(ctx, `SELECT balance FROM users WHERE id = $1 AND role = 'client'`, clientID).Scan(&balance); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT balance FROM users WHERE id = $1 AND role = 'client' AND blocked_at IS NULL`, clientID).Scan(&balance); err != nil {
 		return nil, notFound(err)
 	}
 	if balance < model.CostFor(price, minStartSeconds) {
 		return nil, ErrInsufficientFunds
 	}
 
+	fee := int64(0)
+	if len(fees) > 0 {
+		fee = fees[0]
+	}
 	var id string
 	err = tx.QueryRow(ctx,
-		`INSERT INTO calls (channel, client_id, operator_id, kind, status, price_per_minute)
-		 VALUES ($1, $2, $3, $4, 'ringing', $5) RETURNING id`,
-		channel, clientID, operatorID, kind, price).Scan(&id)
+		`INSERT INTO calls (channel, client_id, operator_id, kind, status, price_per_minute, fee_percent)
+		 VALUES ($1, $2, $3, $4, 'ringing', $5, $6) RETURNING id`,
+		channel, clientID, operatorID, kind, price, fee).Scan(&id)
 	if uniqueViolation(err, "") {
 		return nil, ErrBusy
 	}
@@ -149,10 +156,10 @@ func (s *Store) BillElapsed(ctx context.Context, callID string, feePercent int64
 	)
 	err = tx.QueryRow(ctx,
 		`SELECT c.client_id, c.operator_id, ou.name, c.kind, c.price_per_minute, c.total, c.operator_share,
-		        c.billed_seconds, floor(extract(epoch FROM now() - c.started_at))::int
+		        c.billed_seconds, floor(extract(epoch FROM now() - c.started_at))::int, c.fee_percent
 		 FROM calls c JOIN users ou ON ou.id = c.operator_id
 		 WHERE c.id = $1 AND c.status = 'active' FOR UPDATE OF c`, callID).
-		Scan(&clientID, &operatorID, &operatorName, &kind, &price, &total, &share, &billed, &elapsed)
+		Scan(&clientID, &operatorID, &operatorName, &kind, &price, &total, &share, &billed, &elapsed, &feePercent)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrConflict
 	}

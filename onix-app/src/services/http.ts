@@ -50,7 +50,7 @@ type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 export async function http<T>(method: Method, path: string, body?: unknown): Promise<T> {
   const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15_000);
+  const timeout = setTimeout(() => controller.abort(), isForm ? 60_000 : 15_000);
   let res: Response;
   try {
     res = await fetch(`${API_URL}/v1${path}`, {

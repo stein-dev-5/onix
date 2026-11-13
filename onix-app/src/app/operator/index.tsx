@@ -5,6 +5,7 @@ import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '../../components/Avatar';
 import { EmptyState, GlassSwitch } from '../../components/Controls';
+import { verificationLabels } from '../../workflowTypes';
 import { GlassButton } from '../../components/GlassButton';
 import { GlassCard } from '../../components/GlassCard';
 import { GlassInput } from '../../components/GlassInput';
@@ -48,6 +49,7 @@ export default function OperatorHome() {
   const profileIncomplete = !op.about || !op.age || !op.gender;
 
   const toggleOnline = async (online: boolean) => {
+    if (online && op.verificationStatus!=='approved') {Alert.alert('Анкета ещё не проверена','Откройте раздел «Моя практика», загрузите документы и отправьте анкету администратору.',[{text:'Позже',style:'cancel'},{text:'Моя практика',onPress:()=>router.push('/verification')}]);return}
     if (online && profileIncomplete) {
       Alert.alert('Заполните профиль', 'Клиенты выбирают специалистов по анкете. Добавьте возраст, пол и информацию о себе.', [
         { text: 'Позже', style: 'cancel' },
@@ -57,7 +59,7 @@ export default function OperatorHome() {
     }
     if (online && nativeCalls) {
       const permission = await nativeCalls.permissions();
-      if (!permission.notifications || !permission.fullScreen) {
+      if (!permission.notifications || (op.acceptsCalls!==false && !permission.fullScreen)) {
         Alert.alert('Разрешите входящие звонки', 'Включите уведомления и полноэкранные звонки, чтобы видеть вызов при заблокированном телефоне.', [
           {text:'Позже',style:'cancel'}, {text:'Настройки',onPress:() => nativeCalls.openCallSettings()},
         ]);
@@ -90,6 +92,7 @@ export default function OperatorHome() {
 
   return (
     <Screen tabs background={op.online ? 'default' : 'warm'}>
+      <GlassCard><Text style={type.headline}>{verificationLabels[op.verificationStatus||'draft']}</Text>{op.verificationNote&&<Text style={[type.callout,{marginTop:8}]}>{op.verificationNote}</Text>}<GlassButton title="Моя практика: проверка и тариф чата" icon="shield-checkmark-outline" variant="glass" style={{marginTop:14}} onPress={()=>router.push('/verification')}/></GlassCard>
       <View style={styles.top}>
         <Avatar name={op.name} uri={op.avatarUri} size={50} online={op.online} />
         <View style={{ flex: 1 }}>
@@ -216,6 +219,7 @@ export default function OperatorHome() {
           ))
         )}
       </GlassCard>
+      <GlassButton title="Все звонки" icon="time-outline" variant="glass" onPress={()=>router.push('/operator/sessions')}/>
     </Screen>
   );
 }

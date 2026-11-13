@@ -101,7 +101,11 @@ type Started struct {
 
 func (s *Service) Create(ctx context.Context, clientID, operatorID, kind string) (*Started, error) {
 	channel := "onix_" + uuid.NewString()
-	call, err := s.store.CreateCall(ctx, clientID, operatorID, kind, channel, s.minStart)
+	fees, err := s.store.FeeSettings(ctx, s.feePercent)
+	if err != nil {
+		return nil, err
+	}
+	call, err := s.store.CreateCall(ctx, clientID, operatorID, kind, channel, s.minStart, fees["calls"])
 	if err != nil {
 		return nil, err
 	}
@@ -343,11 +347,11 @@ func (s *Service) charge(ctx context.Context, callID string) bool {
 	if err == nil {
 		c := res.Call
 		s.hub.Send(c.ClientID, realtime.Event{Type: "call.billed", Data: map[string]any{
-			"call": c, "balance": res.Balance, "feePercent": s.feePercent,
+			"call": c, "balance": res.Balance, "feePercent": c.FeePercent,
 			// How long the balance lasts, so the app can warn before the call drops.
 			"secondsLeft": model.AffordableSeconds(c.PricePerMinute, c.BilledSeconds, res.Balance) - c.BilledSeconds,
 		}})
-		s.hub.Send(c.OperatorID, realtime.Event{Type: "call.billed", Data: map[string]any{"call": c, "feePercent": s.feePercent}})
+		s.hub.Send(c.OperatorID, realtime.Event{Type: "call.billed", Data: map[string]any{"call": c, "feePercent": c.FeePercent}})
 		if !res.Exhausted {
 			return true
 		}

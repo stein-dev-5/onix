@@ -50,6 +50,15 @@ func newPair(t *testing.T, st *store.Store, price, balance int64) (clientID, ope
 	if err != nil {
 		t.Fatal(err)
 	}
+	pool, err := db.Open(ctx, os.Getenv("TEST_DATABASE_URL"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = pool.Exec(ctx, `UPDATE operator_profiles SET verification_status='approved' WHERE user_id=$1`, o.ID)
+	pool.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
 	if err := st.SetOnline(ctx, o.ID, true); err != nil {
 		t.Fatal(err)
 	}

@@ -18,30 +18,36 @@ var Categories = map[string]bool{
 var Genders = map[string]bool{"male": true, "female": true, "other": true}
 
 type OperatorProfile struct {
-	Category        string  `json:"category"`
-	Education       *string `json:"education,omitempty"`
-	ExperienceYears *int    `json:"experienceYears,omitempty"`
-	Online          bool    `json:"online"`
-	PricePerMinute  int64   `json:"pricePerMinute"`
-	Rating          float64 `json:"rating"`
-	ReviewsCount    int     `json:"reviewsCount"`
-	Earned          *int64  `json:"earned,omitempty"`
+	VerificationStatus string  `json:"verificationStatus"`
+	VerificationNote   string  `json:"verificationNote,omitempty"`
+	AcceptsCalls       bool    `json:"acceptsCalls"`
+	AcceptsChat        bool    `json:"acceptsChat"`
+	PricePerMessage    int64   `json:"pricePerMessage"`
+	Category           string  `json:"category"`
+	Education          *string `json:"education,omitempty"`
+	ExperienceYears    *int    `json:"experienceYears,omitempty"`
+	Online             bool    `json:"online"`
+	PricePerMinute     int64   `json:"pricePerMinute"`
+	Rating             float64 `json:"rating"`
+	ReviewsCount       int     `json:"reviewsCount"`
+	Earned             *int64  `json:"earned,omitempty"`
 	// Per-viewer flags, filled for listings.
 	Busy     bool `json:"busy"`
 	Favorite bool `json:"favorite"`
 }
 
 type User struct {
-	ID        string  `json:"id"`
-	Role      string  `json:"role"`
-	Email     string  `json:"email,omitempty"`
-	Name      string  `json:"name"`
-	AvatarURL *string `json:"avatarUri,omitempty"`
-	Age       *int    `json:"age,omitempty"`
-	Gender    *string `json:"gender,omitempty"`
-	About     *string `json:"about,omitempty"`
-	CreatedAt int64   `json:"createdAt"`
-	Balance   *int64  `json:"balance,omitempty"`
+	AuthVersion int     `json:"-"`
+	ID          string  `json:"id"`
+	Role        string  `json:"role"`
+	Email       string  `json:"email,omitempty"`
+	Name        string  `json:"name"`
+	AvatarURL   *string `json:"avatarUri,omitempty"`
+	Age         *int    `json:"age,omitempty"`
+	Gender      *string `json:"gender,omitempty"`
+	About       *string `json:"about,omitempty"`
+	CreatedAt   int64   `json:"createdAt"`
+	Balance     *int64  `json:"balance,omitempty"`
 
 	// Moderation; only returned to the user themselves and to admins.
 	BlockedAt     *int64  `json:"blockedAt,omitempty"`
@@ -64,6 +70,7 @@ func (u User) Public() User {
 	if u.OperatorProfile != nil {
 		p := *u.OperatorProfile
 		p.Earned = nil
+		p.VerificationNote = ""
 		u.OperatorProfile = &p
 	}
 	return u
@@ -97,6 +104,7 @@ const (
 )
 
 type Call struct {
+	FeePercent     int64   `json:"feePercent"`
 	ID             string  `json:"id"`
 	Channel        string  `json:"channel"`
 	ClientID       string  `json:"clientId"`

@@ -46,6 +46,12 @@ export type User = {
   rating?: number
   reviewsCount?: number
   earned?: number
+  verificationStatus?: 'draft'|'pending'|'approved'|'rejected';
+  verificationNote?: string;
+  acceptsCalls?: boolean;
+  acceptsChat?: boolean;
+  pricePerMessage?: number;
+
   busy?: boolean
 }
 

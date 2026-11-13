@@ -4,6 +4,11 @@ import { API_URL } from './http';
 
 /** Server → app events (see onix-server/internal/realtime). */
 export type RealtimeType =
+  | 'chat.message'
+  | 'chat.sent'
+  | 'chat.closed'
+  | 'support.reply'
+  | 'profile.reviewed'
   | 'call.incoming'
   | 'call.accepted'
   | 'call.declined'

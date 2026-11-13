@@ -11,13 +11,13 @@ const supported =
 
 if (supported) {
   Notifications.setNotificationHandler({
-    handleNotification: async () => ({
+    handleNotification: async notification => {const isCall=notification.request.content.data?.type==='call.incoming';return ({
       // In the foreground the WebSocket already opens the incoming-call screen.
-      shouldPlaySound: false,
+      shouldPlaySound: !isCall,
       shouldSetBadge: false,
-      shouldShowBanner: false,
-      shouldShowList: false,
-    }),
+      shouldShowBanner: !isCall,
+      shouldShowList: !isCall,
+    });},
   });
 }
 
@@ -26,6 +26,7 @@ export async function registerForPush(askPermission = true): Promise<void> {
   if (!supported) return;
   try {
     if (Platform.OS === 'android') {
+      await Notifications.setNotificationChannelAsync('messages', {name:'Сообщения и поддержка',importance:Notifications.AndroidImportance.HIGH,lockscreenVisibility:Notifications.AndroidNotificationVisibility.PRIVATE});
       await Notifications.setNotificationChannelAsync('calls', {
         name: 'Входящие звонки',
         importance: Notifications.AndroidImportance.MAX,
@@ -44,10 +45,11 @@ export async function registerForPush(askPermission = true): Promise<void> {
 }
 
 /** Routes taps on call notifications (including the one that launched the app). */
-export function listenForNotificationTaps(onIncomingCall: (callId: string) => void): () => void {
+export function listenForNotificationTaps(onIncomingCall: (callId: string) => void, onOther?: (type:string,id:string)=>void): () => void {
   if (!supported) return () => {};
   const openFromNotification = (data: Record<string, unknown> | undefined) => {
     if (data?.type === 'call.incoming' && typeof data.callId === 'string') onIncomingCall(data.callId);
+    if (typeof data?.type==='string' && typeof data?.id==='string') onOther?.(data.type,data.id);
   };
   const last = Notifications.getLastNotificationResponse();
   if (last) openFromNotification(last.notification.request.content.data);

@@ -105,7 +105,7 @@ func run() error {
 
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           api.New(cfg, st, auth.NewIssuer(cfg.JWTSecret, cfg.TokenTTL), callSvc, hub, watcher).Routes(),
+		Handler:           api.New(cfg, st, auth.NewIssuer(cfg.JWTSecret, cfg.TokenTTL), callSvc, hub, watcher, pusher).Routes(),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	errCh := make(chan error, 1)
