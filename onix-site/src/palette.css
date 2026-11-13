@@ -191,4 +191,20 @@
 .iphone-release { margin-top:26px; }
 .iphone-release > span { display:inline-flex;align-items:center;gap:8px;padding:13px 17px;border:1px solid #cdd6be;border-radius:10px;color:#80916b;font-size:13px; }
 .iphone-release > a { display:flex;align-items:center;gap:9px;color:#7b8d65;font-size:12px;text-decoration:none;margin-top:13px; }
-@media(max-width:620px){.landing-site .access-scene{padding:15px 0;min-height:600px}.landing-site .access-device{width:90%;max-width:320px}.device-main{padding-left:12px;padding-right:12px}.device-sidebar{display:none}.access-scene[data-kind='web'] .device-main{padding:15px}.device-person-identity strong{font-size:10px}.device-person-rating{font-size:8px}.landing-site .access-float{font-size:9px;padding:8px 10px}.landing-site .access-float.top{left:-6px;top:35px}.landing-site .access-float.bottom{right:-5px;bottom:32px}}
+@media(max-width:620px){.landing-site .access-scene{padding:15px 0;min-height:0}.landing-site .access-device{width:90%;max-width:320px}.device-main{padding-left:12px;padding-right:12px}.device-sidebar{display:none}.access-scene[data-kind='web'] .device-main{padding:15px}.device-person-identity strong{font-size:10px}.device-person-rating{font-size:8px}.landing-site .access-float{font-size:9px;padding:8px 10px}.landing-site .access-float.top{left:-6px;top:35px}.landing-site .access-float.bottom{right:-5px;bottom:32px}}
+
+/* Compact phone previews: keep the essential screen without a tall device. */
+.landing-site .access-scene:not([data-kind='web']) { min-height:0;padding:20px 0; }
+.access-scene:not([data-kind='web']) .device-main { padding-top:6px; }
+.access-scene:not([data-kind='web']) .device-welcome { margin:13px 0 12px; }
+.access-scene:not([data-kind='web']) .device-welcome > small,
+.access-scene:not([data-kind='web']) .device-welcome p,
+.access-scene:not([data-kind='web']) .device-search,
+.access-scene:not([data-kind='web']) .device-people button > p { display:none; }
+.access-scene:not([data-kind='web']) .device-welcome h3 { font-size:25px;margin:0; }
+.access-scene:not([data-kind='web']) .device-category-row { padding:0 0 10px; }
+.access-scene:not([data-kind='web']) .device-people button { padding:10px; }
+.access-scene:not([data-kind='web']) .device-person-bottom { border:0;padding-top:5px;padding-left:48px; }
+.access-scene:not([data-kind='web']) .device-person-select { width:18px;height:18px; }
+.access-scene:not([data-kind='web']) .device-bottom-tabs { margin-top:10px;padding-top:8px; }
+.access-scene:not([data-kind='web']) .device-home-indicator { margin-top:8px; }
