@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
-import { NativeModules, PermissionsAndroid, Platform } from 'react-native';
+import { AppState, NativeModules, PermissionsAndroid, Platform } from 'react-native';
 
+import { nativeCalls } from './nativeCalls';
 import type { Join } from '../types';
 import { sendSignal, subscribeSignals, type Signal } from './realtime';
 
@@ -57,7 +58,7 @@ function streamURL(stream: MediaStream | null): string | null {
 }
 
 /** Opens a 1:1 WebRTC call. The client sends the offer once the call is active. */
-export function useWebRTCCall(join: Join | null, video: boolean, offerer: boolean, active: boolean): CallMedia {
+export function useWebRTCCall(join: Join | null, video: boolean, offerer: boolean, active: boolean, peer = 'Феникс'): CallMedia {
   const [native] = useState<NativeWebRTC | null>(loadNative);
   const available = Platform.OS === 'web' ? typeof RTCPeerConnection !== 'undefined' : !!native;
   const pcRef = useRef<RTCPeerConnection | null>(null);
@@ -123,6 +124,8 @@ export function useWebRTCCall(join: Join | null, video: boolean, offerer: boolea
         return;
       }
       if (cancelled) return;
+      if (Platform.OS === 'android' && callId) await nativeCalls?.start(callId, peer, video);
+      if (cancelled) {if (callId) await nativeCalls?.stop(callId);return;}
       const devices = Platform.OS === 'web' ? navigator.mediaDevices : native!.mediaDevices;
       const stream = await devices.getUserMedia({
         audio: true,
@@ -172,6 +175,7 @@ export function useWebRTCCall(join: Join | null, video: boolean, offerer: boolea
       if (!cancelled) setReady(true);
     })().catch((e: Error) => {
       if (!cancelled) {
+        if (callId) void nativeCalls?.stop(callId).catch(() => {});
         setError(e.message || 'Не удалось открыть камеру или микрофон');
         setStatus('error');
       }
@@ -185,6 +189,7 @@ export function useWebRTCCall(join: Join | null, video: boolean, offerer: boolea
       iceQueue.current = [];
       webMedia.current?.pause();
       webMedia.current = null;
+      if (callId) void nativeCalls?.stop(callId).catch(() => {});
       void NativeModules.CallAudio?.stop().catch(() => {});
       offered.current = false;
       pcRef.current?.close();
@@ -219,13 +224,23 @@ export function useWebRTCCall(join: Join | null, video: boolean, offerer: boolea
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [callId]);
 
+  // The microphone continues; video is paused when the app is hidden.
+  useEffect(() => {
+    if (!video || Platform.OS === 'web') return;
+    const update = (state: string) => localRef.current?.getVideoTracks().forEach(track => {track.enabled = state === 'active' && !cameraOff;});
+    const sub = AppState.addEventListener('change', update);
+    update(AppState.currentState);
+    return () => sub.remove();
+  }, [video, cameraOff, ready]);
+
   const View = native?.RTCView;
   const leave = useCallback(() => {
     pcRef.current?.close();
     localRef.current?.getTracks().forEach((t) => t.stop());
     webMedia.current?.pause();
+    if (callId) void nativeCalls?.stop(callId).catch(() => {});
     void NativeModules.CallAudio?.stop().catch(() => {});
-  }, []);
+  }, [callId]);
   const RemoteView = useMemo<ComponentType<{ style?: object }> | null>(() => {
     if (!remoteURL || !View) return null;
     return function Remote({ style }) {
@@ -254,7 +269,7 @@ export function useWebRTCCall(join: Join | null, video: boolean, offerer: boolea
     },
     toggleCamera: () => {
       setCameraOff((off) => {
-        localRef.current?.getVideoTracks().forEach((t) => (t.enabled = off));
+        localRef.current?.getVideoTracks().forEach((t) => (t.enabled = off && AppState.currentState === 'active'));
         return !off;
       });
     },

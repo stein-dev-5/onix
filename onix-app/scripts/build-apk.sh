@@ -20,6 +20,7 @@ while IFS='=' read -r key value; do
 done < credentials/release.properties
 
 [ -d android ] || npx expo prebuild --platform android --no-install
+node -e "require('./plugins/withBackgroundCalls').syncSources(process.cwd())"
 cd android
 ./gradlew assembleRelease --no-daemon
 echo "APK: $(pwd)/app/build/outputs/apk/release/app-release.apk"

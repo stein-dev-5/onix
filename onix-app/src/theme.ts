@@ -4,13 +4,13 @@ import { Platform } from 'react-native';
 
 export const colors = {
   bg: '#f7f6f1', bgElevated: '#fffefb', surfaceMuted: '#eeece4',
-  text: '#373c36', textSecondary: '#7c8375', textTertiary: '#9bA18f',
-  glassFill: '#fffefb', glassFillStrong: '#fffefb', glassBorder: '#e3e5d9', glassHighlight: '#e3e5d9',
-  accent: '#345145', accent2: '#7d916b', accentSoft: '#eeece2', sageSoft: '#e8ecdf',
+  text: '#383735', textSecondary: '#807c76', textTertiary: '#a19b92',
+  glassFill: '#fffefb', glassFillStrong: '#fffefb', glassBorder: '#e5e0d7', glassHighlight: '#e5e0d7',
+  accent: '#345145', accent2: '#345145', accentSoft: '#eeece4', sageSoft: '#eeece4',
   accentGradient: ['#345145', '#345145'] as const,
-  success: '#6d8e59', danger: '#bd6a59', warning: '#ac874d',
-  orbViolet: '#eeece4', orbCyan: '#e6eadf', orbPink: '#eee8dc',
-  callBg: '#343c36', callText: '#f3f4eb', callMuted: '#acb6a2',
+  success: '#345145', danger: '#bd6a59', warning: '#ac874d',
+  orbViolet: '#eeece4', orbCyan: '#eeece4', orbPink: '#eeece4',
+  callBg: '#333331', callText: '#f7f6f1', callMuted: '#b5b0a8',
 };
 
 export const radius = {

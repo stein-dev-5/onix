@@ -125,6 +125,7 @@ func (s *Service) Create(ctx context.Context, clientID, operatorID, kind string)
 			"kind":       call.Kind,
 			"clientName": call.ClientName,
 			"price":      strconv.FormatInt(call.PricePerMinute, 10),
+			"expiresAt":  strconv.FormatInt(time.Now().Add(s.ringTimeout).UnixMilli(), 10),
 		}, s.ringTimeout)
 		s.event(call.ID, "server", "push_sent", map[string]any{"devices": n, "pushEnabled": s.push.Enabled()})
 	}()
@@ -141,6 +142,7 @@ func (s *Service) Accept(ctx context.Context, operatorID, callID string) (*Start
 		return nil, mapState(err)
 	}
 	s.stopRinging(callID)
+	s.dismissIncoming(call)
 	s.event(callID, "operator", "accepted", nil)
 	if err := s.store.ResetMissed(ctx, operatorID); err != nil {
 		slog.Error("reset missed", "err", err)
@@ -160,6 +162,7 @@ func (s *Service) Decline(ctx context.Context, operatorID, callID string) (*mode
 		return nil, mapState(err)
 	}
 	s.stopRinging(callID)
+	s.dismissIncoming(call)
 	s.event(callID, "operator", "declined", nil)
 	s.hub.Send(call.ClientID, realtime.Event{Type: "call.declined", Data: call})
 	return call, nil
@@ -275,6 +278,7 @@ func (s *Service) finish(ctx context.Context, callID string, from []string, to, 
 		return nil, mapState(err)
 	}
 	s.stopRinging(callID)
+	s.dismissIncoming(call)
 	s.stopBilling(callID)
 	s.event(callID, "server", to, map[string]any{"reason": reason, "billedSeconds": call.BilledSeconds, "total": call.Total})
 	ev := realtime.Event{Type: "call.ended", Data: call}
@@ -296,6 +300,7 @@ func (s *Service) expire(callID string) {
 	if err != nil {
 		return // answered or canceled in the meantime
 	}
+	s.dismissIncoming(call)
 	s.event(callID, "server", "missed", map[string]any{"ringSeconds": int(s.ringTimeout.Seconds())})
 	ev := realtime.Event{Type: "call.missed", Data: call}
 	s.hub.Send(call.ClientID, ev)
@@ -400,4 +405,8 @@ func mapState(err error) error {
 		return ErrBadState
 	}
 	return err
+}
+
+func (s *Service) dismissIncoming(call *model.Call) {
+	go s.push.Notify(context.Background(), call.OperatorID, "", "", map[string]string{"type": "call.dismiss", "callId": call.ID}, time.Minute)
 }

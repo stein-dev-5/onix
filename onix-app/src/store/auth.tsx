@@ -1,10 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Alert } from 'react-native';
+import { Alert, AppState } from 'react-native';
 
 import * as api from '../services/api';
 import { getToken, setUnauthorizedHandler } from '../services/http';
-import { registerForPush } from '../services/push';
+import { listenForPushTokenChanges, registerForPush } from '../services/push';
 import { connectRealtime, disconnectRealtime, subscribe } from '../services/realtime';
+import { configureNativeCalls, nativeCalls } from '../services/nativeCalls';
 import type { User } from '../types';
 
 interface AuthState {
@@ -47,12 +48,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [bootAttempt]);
 
   const signOut = useCallback(async () => {
+    if (user?.role === 'operator') await api.setOnline(false).catch(() => {});
+    await nativeCalls?.clear().catch(() => {});
     await api.logout();
     setUserState(null);
-  }, []);
+  }, [user?.role]);
 
   useEffect(() => {
     setUnauthorizedHandler((message) => {
+      void nativeCalls?.clear().catch(() => {});
       api.logout().then(() => setUserState(null));
       if (message) Alert.alert('Доступ закрыт', message);
     });
@@ -68,7 +72,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     connectRealtime(token);
-    registerForPush();
+    void configureNativeCalls(userId).then(() => registerForPush()).catch(() => {});
+    const offToken = listenForPushTokenChanges();
+    const onResume = AppState.addEventListener('change', state => {if (state === 'active') void registerForPush(false);});
     const offBalance = subscribe('balance.updated', (d: { balance: number }) =>
       setUserState((u) => (u && u.role === 'client' ? { ...u, balance: d.balance } : u)),
     );
@@ -77,6 +83,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUserState((u) => (u && u.role === 'client' ? { ...u, balance: d.balance! } : u));
     });
     return () => {
+      offToken();
+      onResume.remove();
       offBalance();
       offBilled();
     };

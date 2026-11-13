@@ -25,9 +25,12 @@ const (
 )
 
 type Watcher struct {
-	store       *store.Store
-	hub         *realtime.Hub
-	push        *push.Sender
+	store *store.Store
+	hub   *realtime.Hub
+	push  interface {
+		Notify(context.Context, string, string, string, map[string]string, time.Duration) int
+		CanWakeNative(context.Context, string) (bool, error)
+	}
 	grace       time.Duration
 	missedLimit int
 
@@ -115,6 +118,15 @@ func (w *Watcher) check(userID string) {
 		if err == nil {
 			w.schedule(userID)
 		}
+		return
+	}
+	// An opted-in native device is reachable by FCM even without a WebSocket.
+	// Missed-call protection still switches it offline if the user does not answer.
+	if awake, err := w.push.CanWakeNative(ctx, userID); err != nil {
+		w.schedule(userID)
+		return
+	} else if awake {
+		w.schedule(userID)
 		return
 	}
 	w.TakeOffline(ctx, userID, ReasonDisconnected, map[string]any{"graceSeconds": int(w.grace.Seconds())})

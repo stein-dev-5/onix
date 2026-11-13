@@ -102,3 +102,26 @@ func TestOfflineAfterMissedCallsInRow(t *testing.T) {
 		t.Fatal("still online after 2 missed calls in a row")
 	}
 }
+
+type sleepingNativeDevice struct{}
+
+func (sleepingNativeDevice) Notify(context.Context, string, string, string, map[string]string, time.Duration) int {
+	return 0
+}
+func (sleepingNativeDevice) CanWakeNative(context.Context, string) (bool, error) { return true, nil }
+func TestNativePushDeviceStaysOnlineWithoutSocket(t *testing.T) {
+	w, st := setup(t, 100*time.Millisecond, 2)
+	w.push = sleepingNativeDevice{}
+	id := onlineOperator(t, st)
+	w.Watch(id)
+	time.Sleep(300 * time.Millisecond)
+	if !isOnline(t, st, id) {
+		t.Fatal("sleeping native specialist was taken offline")
+	}
+	// Push reachability must never disable the missed-call safety rule.
+	w.MissedCall(context.Background(), id)
+	w.MissedCall(context.Background(), id)
+	if isOnline(t, st, id) {
+		t.Fatal("native specialist stayed online after missed-call limit")
+	}
+}

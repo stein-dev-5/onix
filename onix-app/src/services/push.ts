@@ -3,6 +3,7 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import { registerDevice } from './api';
+import { nativeCalls } from './nativeCalls';
 
 // Remote push is unavailable in Expo Go (SDK 53+) and on web.
 const supported =
@@ -21,7 +22,7 @@ if (supported) {
 }
 
 /** Asks permission, creates the Android "calls" channel and sends the FCM/APNs token to the server. */
-export async function registerForPush(): Promise<void> {
+export async function registerForPush(askPermission = true): Promise<void> {
   if (!supported) return;
   try {
     if (Platform.OS === 'android') {
@@ -32,10 +33,11 @@ export async function registerForPush(): Promise<void> {
         lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
       });
     }
-    const { status } = await Notifications.requestPermissionsAsync();
-    if (status !== 'granted') return;
+    let permission = await Notifications.getPermissionsAsync();
+    if (permission.status !== 'granted' && askPermission && permission.canAskAgain) permission = await Notifications.requestPermissionsAsync();
+    if (permission.status !== 'granted') return;
     const { data } = await Notifications.getDevicePushTokenAsync();
-    await registerDevice(String(data), Platform.OS === 'ios' ? 'ios' : 'android');
+    await registerDevice(String(data), Platform.OS === 'ios' ? 'ios' : 'android', !!nativeCalls);
   } catch (e) {
     console.warn('push registration failed', e);
   }
@@ -53,4 +55,13 @@ export function listenForNotificationTaps(onIncomingCall: (callId: string) => vo
     openFromNotification(r.notification.request.content.data),
   );
   return () => sub.remove();
+}
+
+/** Refresh the server token when Firebase rotates it or permissions are changed. */
+export function listenForPushTokenChanges(): () => void {
+ if (!supported) return () => {};
+ const sub = Notifications.addPushTokenListener(({data}) => {
+  void registerDevice(String(data), Platform.OS === 'ios' ? 'ios' : 'android', !!nativeCalls).catch(() => {});
+ });
+ return () => sub.remove();
 }

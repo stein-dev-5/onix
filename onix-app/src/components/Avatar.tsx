@@ -4,8 +4,8 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 import { colors } from '../theme';
 
 const PALETTES: [string, string][] = [
-  ['#b5aa95', '#a69d88'], ['#9baa8c', '#859777'],
-  ['#c2b7a4', '#a79e8d'], ['#b1b3a2', '#969e88'],
+  ['#b5aa95', '#a69d88'], ['#b3aba1', '#9c948a'],
+  ['#c2b7a4', '#a79e8d'], ['#b8b1a7', '#a29a8f'],
 ];
 
 function initials(name: string): string {

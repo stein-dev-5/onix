@@ -10,6 +10,7 @@ import { GlassCard } from '../../components/GlassCard';
 import { GlassInput } from '../../components/GlassInput';
 import { Screen, SectionTitle } from '../../components/Screen';
 import * as api from '../../services/api';
+import { nativeCalls } from '../../services/nativeCalls';
 import { useAuth } from '../../store/auth';
 import { colors, type } from '../../theme';
 import type { CallSession, OperatorUser } from '../../types';
@@ -53,6 +54,15 @@ export default function OperatorHome() {
         { text: 'Заполнить', onPress: () => router.push('/edit-profile') },
       ]);
       return;
+    }
+    if (online && nativeCalls) {
+      const permission = await nativeCalls.permissions();
+      if (!permission.notifications || !permission.fullScreen) {
+        Alert.alert('Разрешите входящие звонки', 'Включите уведомления и полноэкранные звонки, чтобы видеть вызов при заблокированном телефоне.', [
+          {text:'Позже',style:'cancel'}, {text:'Настройки',onPress:() => nativeCalls.openCallSettings()},
+        ]);
+        return;
+      }
     }
     setToggling(true);
     try {

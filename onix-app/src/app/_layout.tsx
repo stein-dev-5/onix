@@ -9,6 +9,7 @@ import { AnimatedSplash } from '../components/AnimatedSplash';
 import { UpdateProvider } from '../components/UpdateProvider';
 
 import * as api from '../services/api';
+import { nativeCalls } from '../services/nativeCalls';
 import { listenForNotificationTaps } from '../services/push';
 import { useRealtime } from '../services/realtime';
 import { AuthProvider, useAuth } from '../store/auth';
@@ -31,7 +32,9 @@ function IncomingCalls() {
   const { refresh } = useAuth();
 
   useRealtime('call.incoming', (call: CallSession) => {
-    if (isOperator) openIncoming(call.id);
+    if (!isOperator) return;
+    if (nativeCalls) void nativeCalls.showIncoming(call.id, call.clientName || 'Клиент', call.kind, call.createdAt + 60_000).catch(() => {});
+    if (AppState.currentState === 'active') openIncoming(call.id);
   });
 
   // The server took the operator offline (lost connection or missed calls).

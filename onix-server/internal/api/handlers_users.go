@@ -246,8 +246,9 @@ func (s *Server) uploadAvatar(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) registerDevice(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Token    string `json:"token"`
-		Platform string `json:"platform"`
+		Token       string `json:"token"`
+		Platform    string `json:"platform"`
+		NativeCalls bool   `json:"nativeCalls"`
 	}
 	if err := decode(r, &in); err != nil {
 		writeErr(w, r, err)
@@ -257,7 +258,7 @@ func (s *Server) registerDevice(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, r, errBadRequest("Некорректный токен устройства"))
 		return
 	}
-	if err := s.store.SaveDevice(r.Context(), who(r).UserID, in.Token, in.Platform); err != nil {
+	if err := s.store.SaveDevice(r.Context(), who(r).UserID, in.Token, in.Platform, in.NativeCalls && in.Platform == "android"); err != nil {
 		writeErr(w, r, err)
 		return
 	}

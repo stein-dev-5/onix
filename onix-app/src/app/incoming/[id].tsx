@@ -2,7 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,6 +12,7 @@ import { GlassIconButton } from '../../components/GlassButton';
 import { GlassCard } from '../../components/GlassCard';
 import * as api from '../../services/api';
 import { stashJoin } from '../../services/callJoin';
+import { nativeCalls } from '../../services/nativeCalls';
 import { useRealtime } from '../../services/realtime';
 import { colors, type } from '../../theme';
 import type { CallSession } from '../../types';
@@ -19,10 +20,13 @@ import { formatRub } from '../../utils/format';
 
 /** Operator's full-screen incoming call. */
 export default function Incoming() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, answer } = useLocalSearchParams<{ id: string; answer?: string }>();
+  const answered = useRef(false);
   const insets = useSafeAreaInsets();
   const [call, setCall] = useState<CallSession | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {nativeCalls?.lockScreen(true);return () => nativeCalls?.lockScreen(false);}, []);
 
   useEffect(() => {
     api
@@ -38,16 +42,17 @@ export default function Incoming() {
   }, []);
 
   const gone = (c: CallSession) => {
-    if (c.id === id) router.back();
+    if (c.id === id) {void nativeCalls?.dismiss(id).catch(() => {});router.back();}
   };
   useRealtime('call.canceled', gone);
   useRealtime('call.missed', gone);
 
-  const accept = async () => {
+  const accept = useCallback(async () => {
     if (!call) return;
     setBusy(true);
     try {
       const { join } = await api.acceptCall(call.id);
+      await nativeCalls?.dismiss(call.id);
       stashJoin(call.id, join);
       router.replace({
         pathname: '/call/[id]',
@@ -57,12 +62,17 @@ export default function Incoming() {
       Alert.alert('Не удалось принять', (e as Error).message);
       router.back();
     }
-  };
+  }, [call]);
+
+  useEffect(() => {
+    if (answer === '1' && call && !answered.current) {answered.current = true;void accept();}
+  }, [answer, call, accept]);
 
   const decline = async () => {
     if (!call) return;
     setBusy(true);
     await api.declineCall(call.id).catch(() => {});
+    await nativeCalls?.dismiss(call.id);
     router.back();
   };
 

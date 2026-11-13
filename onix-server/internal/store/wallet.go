@@ -50,11 +50,11 @@ func (s *Store) Transactions(ctx context.Context, userID string, limit int) ([]m
 	return out, rows.Err()
 }
 
-func (s *Store) SaveDevice(ctx context.Context, userID, token, platform string) error {
+func (s *Store) SaveDevice(ctx context.Context, userID, token, platform string, nativeCalls bool) error {
 	_, err := s.db.Exec(ctx,
-		`INSERT INTO devices (token, user_id, platform) VALUES ($1, $2, $3)
-		 ON CONFLICT (token) DO UPDATE SET user_id = EXCLUDED.user_id, platform = EXCLUDED.platform, updated_at = now()`,
-		token, userID, platform)
+		`INSERT INTO devices (token, user_id, platform, native_calls) VALUES ($1, $2, $3, $4)
+		 ON CONFLICT (token) DO UPDATE SET user_id = EXCLUDED.user_id, platform = EXCLUDED.platform, native_calls = EXCLUDED.native_calls, updated_at = now()`,
+		token, userID, platform, nativeCalls)
 	return err
 }
 
@@ -96,6 +96,24 @@ func (s *Store) Lessons(ctx context.Context) ([]model.Lesson, error) {
 			return nil, err
 		}
 		out = append(out, l)
+	}
+	return out, rows.Err()
+}
+
+// NativeCallDeviceTokens identifies APKs that can render incoming calls without JS.
+func (s *Store) NativeCallDeviceTokens(ctx context.Context, userID string) ([]string, error) {
+	rows, err := s.db.Query(ctx, `SELECT token FROM devices WHERE user_id = $1 AND native_calls AND updated_at > now() - interval '30 days'`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []string{}
+	for rows.Next() {
+		var token string
+		if err := rows.Scan(&token); err != nil {
+			return nil, err
+		}
+		out = append(out, token)
 	}
 	return out, rows.Err()
 }

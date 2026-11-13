@@ -37,6 +37,10 @@ foreach ($key in @('ONIX_UPLOAD_STORE_FILE','ONIX_UPLOAD_STORE_PASSWORD','ONIX_U
   if (-not [Environment]::GetEnvironmentVariable("ORG_GRADLE_PROJECT_$key", 'Process')) { throw "Missing signing property: $key" }
 }
 
+# Copy maintained native call sources through the config plugin for incremental builds.
+& node -e "require('./plugins/withBackgroundCalls').syncSources(process.cwd())"
+if ($LASTEXITCODE -ne 0) { throw 'Native call source synchronization failed' }
+
 Push-Location '.\android'
 try {
   & .\gradlew.bat assembleRelease --no-daemon

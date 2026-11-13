@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { nativeCalls } from '../services/nativeCalls';
 import { categoryById } from '../services/categories';
 import { useAuth } from '../store/auth';
 import { colors, type } from '../theme';
@@ -89,6 +90,8 @@ export function ProfileView() {
           {user.about || 'Расскажите немного о себе — это поможет подобрать общий язык.'}
         </Text>
       </GlassCard>
+
+      {nativeCalls && <GlassCard><Text style={type.headline}>Звонки на заблокированном экране</Text><Text style={[type.callout,{marginTop:8,lineHeight:21}]}>Разрешите полноэкранные уведомления о звонках в настройках Android. Обычные уведомления тоже должны быть включены.</Text><GlassButton title="Настроить входящие звонки" icon="notifications-outline" variant="glass" style={{marginTop:16}} onPress={() => nativeCalls.openCallSettings()} /></GlassCard>}
 
       <GlassCard padding={8}>
         <Pressable

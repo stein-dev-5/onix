@@ -87,8 +87,8 @@ export function uploadAvatar(uri: string, mimeType = 'image/jpeg'): Promise<User
   return http<User>('POST', '/me/avatar', form);
 }
 
-export function registerDevice(token: string, platform: 'android' | 'ios'): Promise<void> {
-  return http<void>('POST', '/me/devices', { token, platform });
+export function registerDevice(token: string, platform: 'android' | 'ios', nativeCalls = false): Promise<void> {
+  return http<void>('POST', '/me/devices', { token, platform, nativeCalls });
 }
 
 // ─── Operators ───────────────────────────────────────────────────────────────

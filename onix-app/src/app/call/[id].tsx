@@ -2,7 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, AppState, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,6 +14,7 @@ import { LiveMeter } from '../../components/LiveMeter';
 import { RateCall } from '../../components/RateCall';
 import * as api from '../../services/api';
 import { takeJoin } from '../../services/callJoin';
+import { listenNativeCalls, nativeCalls } from '../../services/nativeCalls';
 import { useRealtime } from '../../services/realtime';
 import { useWebRTCCall } from '../../services/useWebRTCCall';
 import { useCallDiagnostics } from '../../services/useCallDiagnostics';
@@ -59,9 +60,14 @@ export default function CallScreen() {
   const [now, setNow] = useState(() => Date.now());
 
   const status = call?.status ?? 'ringing';
-  const media = useWebRTCCall(join, isVideo, !!isClient, status === 'active');
+  const media = useWebRTCCall(join, isVideo, !!isClient, status === 'active', params.peer);
   const isFinal = FINAL.has(status);
   useCallDiagnostics(params.id, media, !isFinal);
+
+  useEffect(() => {
+    nativeCalls?.lockScreen(!isFinal);
+    return () => nativeCalls?.lockScreen(false);
+  }, [isFinal]);
 
   // Initial state (and a token if we were opened without one).
   useEffect(() => {
@@ -123,6 +129,18 @@ export default function CallScreen() {
     }
   }, [params.id]);
 
+  const leaveMedia = media.leave;
+  useEffect(() => listenNativeCalls(event => {
+    if (event.callId !== params.id) return;
+    if (event.type === 'ended') {leaveMedia();void api.getCall(params.id).then(setCall).catch(() => {});}
+    if (event.type === 'error') {void hangup();Alert.alert('Звонок прерван', 'Android не разрешил продолжать разговор в фоне. Проверьте разрешение микрофона.');}
+  }), [params.id, hangup, leaveMedia]);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', state => {if(state === 'active') void api.getCall(params.id).then(setCall).catch(() => {});});
+    return () => sub.remove();
+  }, [params.id]);
+
   const confirmHangup = useCallback(() => {
     if (status === 'ringing') return void hangup();
     Alert.alert('Завершить звонок?', undefined, [
@@ -131,15 +149,16 @@ export default function CallScreen() {
     ]);
   }, [status, hangup]);
 
-  // Android back ends the call instead of leaving it running in the background.
+  // Keep the mounted media session when the user moves to another app.
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (isFinal) router.back();
+      else if (nativeCalls && status === 'active') nativeCalls.moveToBackground();
       else confirmHangup();
       return true;
     });
     return () => sub.remove();
-  }, [isFinal, confirmHangup]);
+  }, [isFinal, status, confirmHangup]);
 
   // Live billing, extrapolated from the last server update with the server's formula.
   const price = call?.pricePerMinute ?? 0;
@@ -217,6 +236,7 @@ export default function CallScreen() {
       {showRemoteVideo && RemoteView ? <RemoteView style={StyleSheet.absoluteFill} /> : null}
 
       <View style={[styles.overlay, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 28 }]}>
+        {nativeCalls && <Pressable accessibilityRole="button" accessibilityLabel="Свернуть звонок" onPress={() => nativeCalls.moveToBackground()} style={{position:'absolute',left:18,top:insets.top+14,padding:12,zIndex:5}}><Ionicons name="chevron-down" size={24} color={colors.callText} /></Pressable>}
         <View style={{ alignItems: 'center', gap: 6 }}>
           {!showRemoteVideo ? <Avatar name={params.peer ?? ''} size={120} /> : null}
           <Text style={[type.title, { marginTop: 14, color:colors.callText }]}>{params.peer}</Text>
