@@ -193,18 +193,40 @@
 .iphone-release > a { display:flex;align-items:center;gap:9px;color:#7b8d65;font-size:12px;text-decoration:none;margin-top:13px; }
 @media(max-width:620px){.landing-site .access-scene{padding:15px 0;min-height:0}.landing-site .access-device{width:90%;max-width:320px}.device-main{padding-left:12px;padding-right:12px}.device-sidebar{display:none}.access-scene[data-kind='web'] .device-main{padding:15px}.device-person-identity strong{font-size:10px}.device-person-rating{font-size:8px}.landing-site .access-float{font-size:9px;padding:8px 10px}.landing-site .access-float.top{left:-6px;top:35px}.landing-site .access-float.bottom{right:-5px;bottom:32px}}
 
-/* Compact phone previews: keep the essential screen without a tall device. */
-.landing-site .access-scene:not([data-kind='web']) { min-height:0;padding:20px 0; }
-.access-scene:not([data-kind='web']) .device-main { padding-top:6px; }
-.access-scene:not([data-kind='web']) .device-welcome { margin:13px 0 12px; }
-.access-scene:not([data-kind='web']) .device-welcome > small,
-.access-scene:not([data-kind='web']) .device-welcome p,
-.access-scene:not([data-kind='web']) .device-search,
-.access-scene:not([data-kind='web']) .device-people button > p { display:none; }
-.access-scene:not([data-kind='web']) .device-welcome h3 { font-size:25px;margin:0; }
-.access-scene:not([data-kind='web']) .device-category-row { padding:0 0 10px; }
-.access-scene:not([data-kind='web']) .device-people button { padding:10px; }
-.access-scene:not([data-kind='web']) .device-person-bottom { border:0;padding-top:5px;padding-left:48px; }
-.access-scene:not([data-kind='web']) .device-person-select { width:18px;height:18px; }
-.access-scene:not([data-kind='web']) .device-bottom-tabs { margin-top:10px;padding-top:8px; }
-.access-scene:not([data-kind='web']) .device-home-indicator { margin-top:8px; }
+/* Compact previews keep the device choices within the same visual scale. */
+.landing-site .access-scene { min-height:0;padding:20px 0; }
+.access-scene .device-main { padding-top:6px; }
+.access-scene .device-welcome { margin:13px 0 12px; }
+.access-scene .device-welcome > small,
+.access-scene .device-welcome p,
+.access-scene .device-search,
+.access-scene .device-people button > p { display:none; }
+.access-scene .device-welcome h3 { font-size:25px;margin:0; }
+.access-scene .device-category-row { padding:0 0 10px; }
+.access-scene .device-people button { padding:10px; }
+.access-scene .device-person-bottom { border:0;padding-top:5px;padding-left:48px; }
+.access-scene .device-person-select { width:18px;height:18px; }
+.access-scene .device-bottom-tabs { margin-top:10px;padding-top:8px; }
+.access-scene .device-home-indicator { margin-top:8px; }
+
+.landing-site .open-studio { padding:32px clamp(20px,3.5vw,46px); }
+.landing-site .open-heading h2 { font-size:clamp(32px,3.5vw,46px);max-width:19ch; }
+.landing-site .open-heading > p { font-size:14px; }
+.landing-site .open-layout { margin-top:24px;gap:32px; }
+.landing-site .open-copy { gap:22px; }
+.landing-site .open-studio .open-switch button { min-height:67px;padding:9px 10px;gap:5px; }
+.landing-site .access-benefits { margin-top:22px;padding-top:20px;gap:20px; }
+.landing-site .access-scene[data-kind='web'] .access-device { width:min(380px,94%); }
+.access-scene[data-kind='web'] .device-main { padding:12px 14px 16px; }
+.access-scene[data-kind='web'] .device-sidebar { flex-basis:62px;padding:16px 7px;gap:17px; }
+.access-scene[data-kind='web'] .device-welcome { margin:13px 0 12px; }
+.access-scene[data-kind='web'] .device-welcome h3 { font-size:25px; }
+.access-scene[data-kind='web'] .device-welcome br { display:initial; }
+@media(max-width:620px){
+ .landing-site .open-studio { padding:24px 18px; }
+ .landing-site .open-heading { gap:12px; }
+ .landing-site .open-layout { margin-top:22px;gap:12px; }
+ .landing-site .access-scene { padding:12px 0; }
+ .landing-site .access-benefits { gap:14px;margin-top:14px;padding-top:18px; }
+ .landing-site .access-scene[data-kind='web'] .access-device { width:90%;max-width:320px; }
+}
