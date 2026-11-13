@@ -25,7 +25,7 @@ export default function ClientTabs() {
       screenOptions={{ headerShown: false, animation: 'shift', sceneStyle: { backgroundColor: colors.bg } }}
     >
       <Tabs.Screen name="index" options={{ title: 'Специалисты' }} />
-      <Tabs.Screen name="wallet" options={{ title: 'Кошелёк' }} />
+      <Tabs.Screen name="wallet" options={{ title: 'Баланс' }} />
       <Tabs.Screen name="lessons" options={{ title: 'Уроки' }} />
       <Tabs.Screen name="profile" options={{ title: 'Профиль' }} />
     </Tabs>

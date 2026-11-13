@@ -1,17 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
-import { PermissionsAndroid, Platform } from 'react-native';
+import { NativeModules, PermissionsAndroid, Platform } from 'react-native';
 
 import type { Join } from '../types';
-import { sendSignal, useRealtime } from './realtime';
+import { sendSignal, subscribeSignals, type Signal } from './realtime';
 
 export type MediaStatus = 'idle' | 'joining' | 'joined' | 'error';
-
-type Signal = {
-  callId: string;
-  kind: 'offer' | 'answer' | 'ice';
-  sdp?: string;
-  candidate?: { candidate: string; sdpMid?: string | null; sdpMLineIndex?: number | null };
-};
 
 type NativeWebRTC = {
   RTCPeerConnection: new (config: object) => RTCPeerConnection;
@@ -72,6 +65,9 @@ export function useWebRTCCall(join: Join | null, video: boolean, offerer: boolea
   const queue = useRef<Signal[]>([]);
   const iceQueue = useRef<Signal['candidate'][]>([]);
   const offered = useRef(false);
+  const serial = useRef<Promise<void>>(Promise.resolve());
+  const peerReady = useRef(false);
+  const webMedia = useRef<HTMLMediaElement | null>(null);
 
   const [status, setStatus] = useState<MediaStatus>('idle');
   const [error, setError] = useState<string>();
@@ -91,19 +87,19 @@ export function useWebRTCCall(join: Join | null, video: boolean, offerer: boolea
       const answer = await pc.createAnswer();
       await pc.setLocalDescription(answer);
       sendSignal({ type: 'signal', callId: data.callId, kind: 'answer', sdp: answer.sdp });
-      flushIce(pc);
+      await flushIce(pc);
     } else if (data.kind === 'answer' && data.sdp) {
-      if (!pc.currentRemoteDescription) await pc.setRemoteDescription({ type: 'answer', sdp: data.sdp });
-      flushIce(pc);
+      if (!pc.remoteDescription) await pc.setRemoteDescription({ type: 'answer', sdp: data.sdp });
+      await flushIce(pc);
     } else if (data.kind === 'ice' && data.candidate) {
       if (!pc.remoteDescription) iceQueue.current.push(data.candidate);
       else await pc.addIceCandidate(data.candidate);
     }
   };
 
-  const flushIce = (pc: RTCPeerConnection) => {
+  const flushIce = async (pc: RTCPeerConnection) => {
     const queued = iceQueue.current.splice(0);
-    queued.forEach((c) => c && pc.addIceCandidate(c).catch(() => {}));
+    for (const candidate of queued) if (candidate) await pc.addIceCandidate(candidate);
   };
 
   useEffect(() => {
@@ -117,6 +113,10 @@ export function useWebRTCCall(join: Join | null, video: boolean, offerer: boolea
 
     (async () => {
       setStatus('joining');
+      setError(undefined);
+      setRemoteUid(null);
+      offered.current = false;
+      peerReady.current = false;
       if (!(await requestPermissions(video))) {
         setError('Нет доступа к микрофону или камере');
         setStatus('error');
@@ -133,6 +133,8 @@ export function useWebRTCCall(join: Join | null, video: boolean, offerer: boolea
         return;
       }
       localRef.current = stream;
+      if (Platform.OS === 'android') await NativeModules.CallAudio?.start(video);
+      if (cancelled) { stream.getTracks().forEach(t => t.stop()); void NativeModules.CallAudio?.stop().catch(() => {}); return; }
       setLocalURL(streamURL(stream));
       const Ctor = Platform.OS === 'web' ? RTCPeerConnection : native!.RTCPeerConnection;
       const pc = new Ctor({ iceServers });
@@ -143,6 +145,12 @@ export function useWebRTCCall(join: Join | null, video: boolean, offerer: boolea
         const json = e.candidate.toJSON?.() ?? { candidate: e.candidate.candidate, sdpMid: e.candidate.sdpMid, sdpMLineIndex: e.candidate.sdpMLineIndex };
         sendSignal({ type: 'signal', callId, kind: 'ice', candidate: json });
       };
+      pc.onconnectionstatechange = () => {
+        if (cancelled) return;
+        if (pc.connectionState === 'connected') setStatus('joined');
+        else if (pc.connectionState === 'failed') { setError('Не удалось соединиться. Проверьте сеть и повторите звонок.'); setStatus('error'); }
+        else if (pc.connectionState === 'disconnected') setStatus('joining');
+      };
       pc.ontrack = (e) => {
         const remote = e.streams[0];
         if (!remote) return;
@@ -150,16 +158,18 @@ export function useWebRTCCall(join: Join | null, video: boolean, offerer: boolea
         setRemoteURL(streamURL(remote));
         if (Platform.OS === 'web') {
           const el = document.createElement(video ? 'video' : 'audio');
+          webMedia.current?.pause();
+          webMedia.current = el;
           el.autoplay = true;
           el.srcObject = remote;
           el.play().catch(() => {});
         }
-        setStatus('joined');
       };
       const pending = queue.current.splice(0);
-      for (const item of pending) await apply(pc, item);
-      setReady(true);
-      setStatus((s) => (s === 'error' ? s : 'joined'));
+      for (const item of pending) serial.current = serial.current.then(() => { if (!cancelled) return apply(pc, item); });
+      peerReady.current = true;
+      await serial.current;
+      if (!cancelled) setReady(true);
     })().catch((e: Error) => {
       if (!cancelled) {
         setError(e.message || 'Не удалось открыть камеру или микрофон');
@@ -170,6 +180,12 @@ export function useWebRTCCall(join: Join | null, video: boolean, offerer: boolea
     return () => {
       cancelled = true;
       setReady(false);
+      peerReady.current = false;
+      queue.current = [];
+      iceQueue.current = [];
+      webMedia.current?.pause();
+      webMedia.current = null;
+      void NativeModules.CallAudio?.stop().catch(() => {});
       offered.current = false;
       pcRef.current?.close();
       pcRef.current = null;
@@ -189,23 +205,26 @@ export function useWebRTCCall(join: Join | null, video: boolean, offerer: boolea
         await pc.setLocalDescription(offer);
         sendSignal({ type: 'signal', callId, kind: 'offer', sdp: offer.sdp });
       })
-      .catch((e: Error) => setError(e.message));
+      .catch((e: Error) => { setError(e.message); setStatus('error'); });
   }, [active, offerer, ready, callId]);
 
-  useRealtime('signal', (data: Signal) => {
-    if (!data || data.callId !== callId) return;
-    const pc = pcRef.current;
-    if (!pc) {
-      queue.current.push(data);
-      return;
-    }
-    apply(pc, data).catch((e: Error) => setError(e.message));
-  });
+  useEffect(() => {
+    if (!callId) return;
+    return subscribeSignals(callId, (data) => {
+      const pc = pcRef.current;
+      if (!pc || !peerReady.current) { queue.current.push(data); return; }
+      serial.current = serial.current.then(() => { if (pcRef.current === pc) return apply(pc, data); }).catch((e: Error) => {setError(e.message);setStatus('error');});
+    });
+    // A subscription belongs to one call, not to individual render callbacks.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [callId]);
 
   const View = native?.RTCView;
   const leave = useCallback(() => {
     pcRef.current?.close();
     localRef.current?.getTracks().forEach((t) => t.stop());
+    webMedia.current?.pause();
+    void NativeModules.CallAudio?.stop().catch(() => {});
   }, []);
   const RemoteView = useMemo<ComponentType<{ style?: object }> | null>(() => {
     if (!remoteURL || !View) return null;
@@ -243,7 +262,11 @@ export function useWebRTCCall(join: Join | null, video: boolean, offerer: boolea
       const track = localRef.current?.getVideoTracks()[0] as (MediaStreamTrack & { _switchCamera?: () => void }) | undefined;
       track?._switchCamera?.();
     },
-    toggleSpeaker: () => setSpeakerOn((v) => !v),
+    toggleSpeaker: () => {
+      const next = !speakerOn;
+      if (Platform.OS !== 'android') {setSpeakerOn(next);return;}
+      void NativeModules.CallAudio?.setSpeaker(next).then(() => setSpeakerOn(next)).catch((e: Error) => setError(e.message));
+    },
     leave,
     RemoteView,
     LocalView,

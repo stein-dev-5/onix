@@ -40,7 +40,7 @@ export default function Register() {
   };
 
   return (
-    <Screen back title="Регистрация" subtitle="Выберите, как вы будете пользоваться Фениксом">
+    <Screen back title="Давайте знакомиться" subtitle="Выберите, как вы будете пользоваться Фениксом">
       <View style={styles.roles}>
         {ROLES.map((r) => {
           const active = r.id === role;

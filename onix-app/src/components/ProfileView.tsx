@@ -51,7 +51,7 @@ export function ProfileView() {
             : 'Доступно в установленном APK';
 
   return (
-    <Screen tabs title="Профиль">
+    <Screen tabs title="Мой профиль" subtitle="Ваши данные и личные настройки">
       <GlassCard strong radius={28} padding={22}>
         <View style={{ alignItems: 'center', gap: 10 }}>
           <Avatar name={user.name} uri={user.avatarUri} size={96} online={isOp ? user.online : undefined} />

@@ -85,7 +85,7 @@ module.exports = function withApkUpdater(config) {
         'apkupdater',
       );
       fs.mkdirSync(javaDir, { recursive: true });
-      for (const file of ['ApkUpdaterModule.kt', 'ApkUpdaterPackage.kt']) {
+      for (const file of ['ApkUpdaterModule.kt', 'ApkUpdaterPackage.kt', 'CallAudioModule.kt']) {
         fs.copyFileSync(path.join(sourceDir, file), path.join(javaDir, file));
       }
 

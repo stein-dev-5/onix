@@ -1,3 +1,4 @@
+import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -12,7 +13,7 @@ import { GlassCard } from '../../components/GlassCard';
 import * as api from '../../services/api';
 import { stashJoin } from '../../services/callJoin';
 import { useRealtime } from '../../services/realtime';
-import { type } from '../../theme';
+import { colors, type } from '../../theme';
 import type { CallSession } from '../../types';
 import { formatRub } from '../../utils/format';
 
@@ -67,11 +68,12 @@ export default function Incoming() {
 
   return (
     <View style={[styles.root, { paddingTop: insets.top + 60, paddingBottom: insets.bottom + 48 }]}>
+      <StatusBar style="light" />
       <GlassBackground variant="call" />
       <View style={{ alignItems: 'center', gap: 10 }}>
-        <Text style={type.callout}>{call?.kind === 'video' ? 'Входящий видеозвонок' : 'Входящий звонок'}</Text>
+        <Text style={[type.callout,{color:colors.callMuted}]}>{call?.kind === 'video' ? 'Входящий видеозвонок' : 'Входящий звонок'}</Text>
         <Avatar name={call?.clientName ?? ''} uri={call?.clientAvatarUri} size={130} />
-        <Text style={[type.largeTitle, { textAlign: 'center' }]}>{call?.clientName ?? ' '}</Text>
+        <Text style={[type.largeTitle, { textAlign: 'center',color:colors.callText }]}>{call?.clientName ?? ' '}</Text>
         {call ? (
           <GlassCard padding={10} radius={20}>
             <Text style={type.callout}>Ваш тариф {formatRub(call.pricePerMinute)}/мин</Text>
@@ -83,22 +85,24 @@ export default function Incoming() {
 
       <View style={styles.actions}>
         <View style={styles.action}>
-          <GlassIconButton icon="close" tone="danger" size={76} onPress={busy ? undefined : decline} />
-          <Text style={type.callout}>Отклонить</Text>
+          <GlassIconButton accessibilityLabel="Отклонить звонок" icon="close" tone="danger" size={76} onPress={busy ? undefined : decline} />
+          <Text style={[type.callout,{color:colors.callMuted}]}>Отклонить</Text>
         </View>
         <View style={styles.action}>
           <GlassIconButton
+            accessibilityLabel="Принять звонок"
             icon={call?.kind === 'video' ? 'videocam' : 'call'}
             size={76}
+            tone="light"
             onPress={busy ? undefined : accept}
             style={styles.accept}
           />
-          <Text style={type.callout}>Принять</Text>
+          <Text style={[type.callout,{color:colors.callMuted}]}>Принять</Text>
         </View>
       </View>
       <View style={styles.hint}>
         <Ionicons name="shield-checkmark-outline" size={14} color="rgba(255,255,255,0.5)" />
-        <Text style={type.caption}>Оплата поминутная, списывается автоматически</Text>
+        <Text style={[type.caption,{color:colors.callMuted}]}>Начисления за секунды разговора</Text>
       </View>
     </View>
   );
@@ -108,6 +112,6 @@ const styles = StyleSheet.create({
   root: { flex: 1, paddingHorizontal: 24 },
   actions: { flexDirection: 'row', justifyContent: 'space-around' },
   action: { alignItems: 'center', gap: 10 },
-  accept: { backgroundColor: '#22C55E', borderColor: 'rgba(255,255,255,0.35)' },
+  accept: { backgroundColor: colors.success, borderColor: 'rgba(255,255,255,0.35)' },
   hint: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 28 },
 });

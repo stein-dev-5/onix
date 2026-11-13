@@ -87,8 +87,8 @@ export default function RootLayout() {
               <Stack.Screen name="client" options={{ animation: 'fade' }} />
               <Stack.Screen name="operator" options={{ animation: 'fade' }} />
               <Stack.Screen name="topup" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
-              <Stack.Screen name="incoming/[id]" options={{ animation: 'fade', gestureEnabled: false }} />
-              <Stack.Screen name="call/[id]" options={{ animation: 'fade', gestureEnabled: false }} />
+              <Stack.Screen name="incoming/[id]" options={{ animation: 'fade', gestureEnabled: false, statusBarStyle: 'light' }} />
+              <Stack.Screen name="call/[id]" options={{ animation: 'fade', gestureEnabled: false, statusBarStyle: 'light' }} />
               <Stack.Screen name="report/[id]" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
             </Stack>
             <Splash />

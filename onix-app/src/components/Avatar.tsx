@@ -4,11 +4,8 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 import { colors } from '../theme';
 
 const PALETTES: [string, string][] = [
-  ['#c45f3b', '#e8a06b'],
-  ['#66836b', '#a7b98c'],
-  ['#b66a52', '#d6a56f'],
-  ['#7a665e', '#b59a8c'],
-  ['#a9573f', '#66836b'],
+  ['#b5aa95', '#a69d88'], ['#9baa8c', '#859777'],
+  ['#c2b7a4', '#a79e8d'], ['#b1b3a2', '#969e88'],
 ];
 
 function initials(name: string): string {
@@ -37,7 +34,7 @@ export function Avatar({
   size?: number;
   online?: boolean;
 }) {
-  const dot = Math.max(12, size * 0.24);
+  const dot = Math.max(10, size * 0.18);
   return (
     <View style={{ width: size, height: size }}>
       <View style={[styles.ring, { width: size, height: size, borderRadius: size / 2 }]}>

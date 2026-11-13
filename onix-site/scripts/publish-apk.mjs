@@ -39,7 +39,7 @@ const manifest = {
   apkUrl: process.env.APK_PUBLIC_URL || 'https://45-67-193-199.sslip.io/download/android',
   size,
   sha256,
-  notes: 'Скачайте APK и установите поверх текущей версии — аккаунт и данные сохранятся.',
+  notes: process.env.APK_RELEASE_NOTES || 'Скачайте APK и установите поверх текущей версии — аккаунт и данные сохранятся.',
   publishedAt: new Date().toISOString(),
 };
 

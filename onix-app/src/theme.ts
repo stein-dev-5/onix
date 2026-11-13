@@ -1,39 +1,23 @@
-// Феникс: sunlit paper, flame terracotta and calm sage.
+import { Platform } from 'react-native';
+
+// Cream surfaces, graphite typography and restrained sage accents.
 
 export const colors = {
-  bg: '#f6f0e7',
-  bgElevated: '#fffcf7',
-  surfaceMuted: '#eee5da',
-
-  text: '#34251f',
-  textSecondary: '#806a5e',
-  textTertiary: '#a18d81',
-
-  glassFill: 'rgba(255,252,247,0.94)',
-  glassFillStrong: '#fffcf7',
-  glassBorder: 'rgba(76,49,38,0.11)',
-  glassHighlight: 'rgba(255,255,255,0.92)',
-
-  accent: '#c45f3b',
-  accent2: '#66836b',
-  accentSoft: '#f4dccb',
-  sageSoft: '#e3ece2',
-  accentGradient: ['#e59a62', '#c45f3b', '#9f432d'] as const,
-
-  success: '#347856',
-  danger: '#bd4743',
-  warning: '#a87513',
-
-  orbViolet: '#e9dfe8',
-  orbCyan: '#dfebdd',
-  orbPink: '#f3d3bc',
+  bg: '#f7f6f1', bgElevated: '#fffefb', surfaceMuted: '#eeece4',
+  text: '#373c36', textSecondary: '#7c8375', textTertiary: '#9bA18f',
+  glassFill: '#fffefb', glassFillStrong: '#fffefb', glassBorder: '#e3e5d9', glassHighlight: '#e3e5d9',
+  accent: '#345145', accent2: '#7d916b', accentSoft: '#eeece2', sageSoft: '#e8ecdf',
+  accentGradient: ['#345145', '#345145'] as const,
+  success: '#6d8e59', danger: '#bd6a59', warning: '#ac874d',
+  orbViolet: '#eeece4', orbCyan: '#e6eadf', orbPink: '#eee8dc',
+  callBg: '#343c36', callText: '#f3f4eb', callMuted: '#acb6a2',
 };
 
 export const radius = {
-  sm: 12,
-  md: 18,
-  lg: 24,
-  xl: 32,
+  sm: 10,
+  md: 14,
+  lg: 20,
+  xl: 28,
   pill: 999,
 };
 
@@ -43,11 +27,13 @@ export const spacing = {
   md: 12,
   lg: 16,
   xl: 24,
-  xxl: 32,
+  xxl: 28,
 };
 
 export const type = {
-  largeTitle: { fontSize: 32, fontWeight: '700' as const, letterSpacing: -0.6, color: colors.text },
+  editorial: {fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif', fontSize: 36, lineHeight: 41, color: colors.text, letterSpacing: -0.8},
+  eyebrow: {fontSize: 10, letterSpacing: 1.4, color: colors.textTertiary, fontWeight: '600' as const},
+  largeTitle: { fontSize: 30, fontWeight: '600' as const, letterSpacing: -0.6, color: colors.text },
   title: { fontSize: 22, fontWeight: '700' as const, letterSpacing: -0.3, color: colors.text },
   headline: { fontSize: 17, fontWeight: '600' as const, color: colors.text },
   body: { fontSize: 15, fontWeight: '400' as const, color: colors.text },

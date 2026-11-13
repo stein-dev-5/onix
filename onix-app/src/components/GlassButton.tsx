@@ -31,8 +31,8 @@ interface Props {
 const FILL: Record<Variant, readonly [string, string, ...string[]]> = {
   primary: colors.accentGradient,
   glass: [colors.bgElevated, colors.bg],
-  danger: ['#d86a5f', '#b33e3b'],
-  success: ['#6e9b78', '#347856'],
+  danger: [colors.danger, colors.danger],
+  success: [colors.success, colors.success],
 };
 
 export function GlassButton({
@@ -55,6 +55,8 @@ export function GlassButton({
   return (
     <Animated.View style={[{ transform: [{ scale }], opacity: disabled ? 0.45 : 1 }, style]}>
       <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={title}
         disabled={inactive}
         onPressIn={() => animate(0.97)}
         onPressOut={() => animate(1)}
@@ -62,15 +64,9 @@ export function GlassButton({
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
           onPress?.();
         }}
-        style={[styles.base, { height, borderRadius: radius.pill }]}
+        style={[styles.base, { height, borderRadius: radius.md }]}
       >
         <LinearGradient colors={FILL[variant]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-        <LinearGradient
-          colors={['rgba(255,255,255,0.35)', 'rgba(255,255,255,0)']}
-          start={{ x: 0.5, y: 0 }}
-          end={{ x: 0.5, y: 0.6 }}
-          style={[StyleSheet.absoluteFill, { opacity: variant === 'glass' ? 0.5 : 0.6 }]}
-        />
         {loading ? (
           <ActivityIndicator color={variant === 'glass' ? colors.text : '#fff'} />
         ) : (
@@ -94,6 +90,7 @@ export function GlassIconButton({
   onPress,
   size = 44,
   active,
+  accessibilityLabel,
   tone = 'glass',
   style,
 }: {
@@ -101,13 +98,16 @@ export function GlassIconButton({
   onPress?: () => void;
   size?: number;
   active?: boolean;
-  tone?: 'glass' | 'danger' | 'light';
+  accessibilityLabel?: string;
+  tone?: 'glass' | 'danger' | 'light' | 'call';
   style?: StyleProp<ViewStyle>;
 }) {
-  const bg = tone === 'danger' ? colors.danger : tone === 'light' || active ? colors.accent : colors.bgElevated;
-  const fg = tone === 'danger' || tone === 'light' || active ? '#fffaf6' : colors.text;
+  const bg = tone === 'danger' ? colors.danger : tone === 'call' && !active ? '#ffffff12' : tone === 'light' || active ? colors.accent : colors.bgElevated;
+  const fg = tone === 'danger' || tone === 'light' || tone === 'call' || active ? '#f3f4eb' : colors.text;
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel || icon}
       onPress={() => {
         Haptics.selectionAsync().catch(() => {});
         onPress?.();

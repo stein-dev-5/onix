@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
 import { colors, radius } from '../theme';
 
@@ -10,7 +10,8 @@ interface Props extends TextInputProps {
   suffix?: string;
 }
 
-export function GlassInput({ label, icon, suffix, style, multiline, ...rest }: Props) {
+export function GlassInput({ label, icon, suffix, style, multiline, secureTextEntry, ...rest }: Props) {
+  const [passwordVisible, setPasswordVisible] = useState(false);
   const [focused, setFocused] = useState(false);
   return (
     <View style={{ gap: 6 }}>
@@ -24,10 +25,12 @@ export function GlassInput({ label, icon, suffix, style, multiline, ...rest }: P
       >
         {icon ? <Ionicons name={icon} size={18} color={colors.textSecondary} /> : null}
         <TextInput
+          accessibilityLabel={label || rest.placeholder}
           placeholderTextColor={colors.textTertiary}
           selectionColor={colors.accent}
           cursorColor={colors.accent}
           multiline={multiline}
+          secureTextEntry={!!secureTextEntry && !passwordVisible}
           onFocus={(e) => {
             setFocused(true);
             rest.onFocus?.(e);
@@ -39,6 +42,7 @@ export function GlassInput({ label, icon, suffix, style, multiline, ...rest }: P
           style={[styles.input, multiline && { textAlignVertical: 'top' }, style]}
           {...rest}
         />
+        {secureTextEntry ? <Pressable accessibilityRole="button" accessibilityLabel={passwordVisible ? 'Скрыть пароль' : 'Показать пароль'} onPress={() => setPasswordVisible(v => !v)} hitSlop={10}><Ionicons name={passwordVisible ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.textTertiary} /></Pressable> : null}
         {suffix ? <Text style={styles.suffix}>{suffix}</Text> : null}
       </View>
     </View>
@@ -58,7 +62,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth * 2,
     borderColor: colors.glassBorder,
   },
-  focused: { borderColor: colors.accent, backgroundColor: '#fffaf6' },
-  input: { flex: 1, color: colors.text, fontSize: 16, paddingVertical: 0 },
+  focused: { borderColor: colors.accent, backgroundColor: colors.bgElevated },
+  input: { flex: 1, color: colors.text, fontSize: 15, paddingVertical: 0 },
   suffix: { color: colors.textSecondary, fontSize: 15, fontWeight: '500' },
 });

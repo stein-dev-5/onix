@@ -26,6 +26,17 @@ if (-not (Test-Path '.\android')) {
 $sdkPath = $env:ANDROID_HOME.Replace('\', '\\')
 Set-Content -Path '.\android\local.properties' -Value "sdk.dir=$sdkPath" -Encoding Ascii
 
+# A stale generated project must never publish a new manifest for an old APK.
+$config = Get-Content '.\app.json' -Raw -Encoding UTF8 | ConvertFrom-Json
+$gradleConfig = Get-Content '.\android\app\build.gradle' -Raw
+if ($gradleConfig -notmatch ('versionCode\s+' + $config.expo.android.versionCode + '\b') -or
+    $gradleConfig -notmatch ('versionName\s+"' + [regex]::Escape($config.expo.version) + '"')) {
+  throw 'Android version differs from app.json. Run: npx expo prebuild --platform android --no-install'
+}
+foreach ($key in @('ONIX_UPLOAD_STORE_FILE','ONIX_UPLOAD_STORE_PASSWORD','ONIX_UPLOAD_KEY_ALIAS','ONIX_UPLOAD_KEY_PASSWORD')) {
+  if (-not [Environment]::GetEnvironmentVariable("ORG_GRADLE_PROJECT_$key", 'Process')) { throw "Missing signing property: $key" }
+}
+
 Push-Location '.\android'
 try {
   & .\gradlew.bat assembleRelease --no-daemon

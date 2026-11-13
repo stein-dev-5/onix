@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import Cabinet from './cabinet/Cabinet'
-import { CATEGORIES, categoryTitle, getJSON, money, type Operator, type Stats } from './data'
+import { CATEGORIES, categoryTitle, DOWNLOAD_URL, getJSON, money, type Operator, type Stats } from './data'
 import { CatalogPhone, ProfilePhone } from './preview'
 import { OpenDesk } from './stage'
 import { Icon } from './icons'
@@ -8,19 +8,13 @@ import './landing.css'
 import './palette.css'
 
 const faq = [
-  {
-    q: 'Сколько будет стоить звонок?',
-    a: 'Столько, сколько проговорите. При ставке 60 ₽ в минуту 40 секунд стоят 40 ₽, полторы минуты — 90 ₽. Считаем по секундам, округляем до копейки и ничего не переносим на следующий звонок.',
-  },
-  {
-    q: 'Что, если деньги закончатся во время разговора?',
-    a: 'Разговор оборвётся сам — в долг не продолжаем. Чтобы начать новый, на балансе должна быть хотя бы стоимость минуты по ставке выбранного специалиста.',
-  },
-  {
-    q: 'Я специалист. Как начать принимать звонки?',
-    a: 'Зарегистрируйтесь с ролью специалиста, заполните карточку и выйдите на линию. Цену минуты назначаете сами, а доля с оплаченных секунд сразу появляется в кабинете.',
-  },
+  { q: 'А если я пока не знаю, с чего начать?', a: 'Не нужно готовить речь или точно формулировать запрос. Можно начать с того, что происходит сейчас: что тревожит, утомляет или не даёт принять решение. Вы сами выбираете, чем готовы поделиться.' },
+  { q: 'Как выбрать своего специалиста?', a: 'Начните с направления и описания в карточке. Посмотрите опыт, образование, отзывы и стоимость минуты. Выбирайте не только по рейтингу — важно, чтобы подход и темы работы были близки вашему запросу.' },
+  { q: 'Обязательно разговаривать по видео?', a: 'Нет. Можно выбрать обычный аудиозвонок и общаться без камеры. Если вам удобнее видеть собеседника, выберите видео. Разрешение на камеру нужно только для видеозвонка.' },
+  { q: 'Нужно ли договариваться о времени заранее?', a: 'Для звонка выбирайте специалиста со статусом «на линии». Когда он свободен, можно отправить вызов прямо из карточки. Если специалист занят или не в сети, выберите другого либо вернитесь позже.' },
+  { q: 'Можно завершить разговор, если мне не подходит?', a: 'Да, в любой момент — кнопкой завершения звонка. Не нужно продолжать разговор из вежливости. Оплачивается фактическое время, а после завершения можно оставить отзыв или отправить жалобу.' },
 ]
+
 
 export default function App() {
   if (window.location.pathname.startsWith('/app')) return <Cabinet />
@@ -197,28 +191,18 @@ function Site() {
           </section>
         )}
 
-        <section className="faq" id="faq">
-          <div className="section-head">
-            <p className="kicker">Вопросы</p>
-            <h2>Остались вопросы?</h2>
-          </div>
-          {faq.map((item) => (
-            <details key={item.q}>
-              <summary>{item.q}</summary>
-              <p>{item.a}</p>
-            </details>
-          ))}
+        <section className="faq conversation-faq" id="faq">
+          <div className="faq-intro"><p className="kicker">Перед первым разговором</p><h2>Начать бывает<br /><em>проще, чем кажется.</em></h2><p>Не нужно заранее знать все ответы. Собрали то, что поможет сделать первый шаг.</p><a href="/app">Посмотреть специалистов <Icon name="arrow" size={17} /></a></div>
+          <div className="faq-list">{faq.map((item, index) => <details key={item.q}><summary><span className="faq-number">0{index + 1}</span><span>{item.q}</span><span className="faq-plus" aria-hidden>+</span></summary><p>{item.a}</p></details>)}</div>
         </section>
         </>
         )}
       </main>
 
-      <footer>
-        <span className="brand">
-          <span className="mark" aria-hidden />
-          Феникс
-        </span>
-        <p>Поддержка рядом, когда она нужна.</p>
+      <footer className="site-footer">
+        <div className="footer-invitation"><div><p className="kicker">В своём темпе</p><h2>Ваш разговор<br /><em>может начаться здесь.</em></h2></div><div><p>Найдите человека, с которым хочется поговорить. Начните в браузере или возьмите Феникс с собой.</p><div className="footer-actions"><a className="btn solid" href="/app">Выбрать специалиста <Icon name="arrow" size={17} /></a><a className="footer-download" href={DOWNLOAD_URL} download><Icon name="download" size={17} />Скачать для Android</a></div></div></div>
+        <div className="footer-navigation"><div><a className="brand" href="#top"><span className="mark" aria-hidden />Феникс</a><p>Живой разговор.<br />Поддержка в вашем темпе.</p></div><nav aria-label="Разделы сайта"><a href="/app">Личный кабинет</a><a href="#people">Как проходит разговор</a><a href="#price">Условия оплаты</a></nav><nav aria-label="Для специалистов"><a href="#specialists">Специалистам</a><a href="/app?mode=register&role=operator">Создать профиль специалиста</a><a href={DOWNLOAD_URL} download>Приложение для Android</a></nav></div>
+        <div className="footer-bottom"><span>Феникс · Сервис живых консультаций</span><span>Голосом и по видео</span></div>
       </footer>
     </div>
   )

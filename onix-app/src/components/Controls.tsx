@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
     gap: 6,
     height: 38,
     paddingHorizontal: 14,
-    borderRadius: radius.pill,
+    borderRadius: radius.sm,
     overflow: 'hidden',
     backgroundColor: colors.bgElevated,
     borderWidth: StyleSheet.hairlineWidth * 2,
@@ -169,7 +169,7 @@ const styles = StyleSheet.create({
   segment: {
     flexDirection: 'row',
     padding: 4,
-    borderRadius: radius.pill,
+    borderRadius: radius.md,
     backgroundColor: colors.bgElevated,
     borderWidth: StyleSheet.hairlineWidth * 2,
     borderColor: colors.glassBorder,

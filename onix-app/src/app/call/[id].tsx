@@ -1,5 +1,6 @@
+import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
@@ -153,7 +154,9 @@ export default function CallScreen() {
     const wasTalk = call.billedSeconds > 0;
     return (
       <View style={styles.summaryRoot}>
-        <GlassBackground variant="call" />
+        <Stack.Screen options={{ statusBarStyle: 'dark' }} />
+        <StatusBar style="dark" />
+        <GlassBackground />
         {/* Scrolls when the rating form (and keyboard) makes the content taller than the screen;
             otherwise the spacer keeps "Готово" pinned to the bottom. */}
         <KeyboardAwareScrollView
@@ -203,10 +206,12 @@ export default function CallScreen() {
   const RemoteView = media.RemoteView;
   const LocalView = media.LocalView;
   const showRemoteVideo = isVideo && status === 'active' && RemoteView != null;
-  const statusText = status === 'ringing' ? (isClient ? 'Вызов…' : 'Подключение…') : formatDuration(seconds);
+  const statusText = status === 'ringing' ? (isClient ? 'Вызов…' : 'Подключение…') : media.status === 'joined' ? 'Вы на связи' : 'Соединяем с собеседником…';
 
   return (
     <View style={styles.root}>
+      <Stack.Screen options={{ statusBarStyle: 'light' }} />
+      <StatusBar style="light" />
       <GlassBackground variant="call" />
 
       {showRemoteVideo && RemoteView ? <RemoteView style={StyleSheet.absoluteFill} /> : null}
@@ -214,8 +219,9 @@ export default function CallScreen() {
       <View style={[styles.overlay, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 28 }]}>
         <View style={{ alignItems: 'center', gap: 6 }}>
           {!showRemoteVideo ? <Avatar name={params.peer ?? ''} size={120} /> : null}
-          <Text style={[type.title, { marginTop: 10 }]}>{params.peer}</Text>
+          <Text style={[type.title, { marginTop: 14, color:colors.callText }]}>{params.peer}</Text>
           <Text style={styles.status}>{statusText}</Text>
+          {status === 'active' && <Text style={styles.timer}>{formatDuration(seconds)}</Text>}
           {!media.available ? (
             <View style={styles.badge}>
               <Text style={type.caption}>Без звука и видео: соберите приложение с WebRTC</Text>
@@ -256,30 +262,34 @@ export default function CallScreen() {
           </View>
         ) : null}
 
-        <GlassCard strong radius={40} padding={14}>
+        <View style={styles.controlPanel}>
           <View style={styles.controls}>
-            <GlassIconButton icon={media.muted ? 'mic-off' : 'mic'} active={media.muted} size={56} onPress={media.toggleMute} />
+            <GlassIconButton tone="call" accessibilityLabel={media.muted ? 'Включить микрофон' : 'Выключить микрофон'} icon={media.muted ? 'mic-off' : 'mic'} active={media.muted} size={56} onPress={media.toggleMute} />
             {isVideo ? (
               <>
                 <GlassIconButton
+                  tone="call"
+                  accessibilityLabel={media.cameraOff ? 'Включить камеру' : 'Выключить камеру'}
                   icon={media.cameraOff ? 'videocam-off' : 'videocam'}
                   active={media.cameraOff}
                   size={56}
                   onPress={media.toggleCamera}
                 />
-                <GlassIconButton icon="camera-reverse" size={56} onPress={media.switchCamera} />
+                <GlassIconButton tone="call" accessibilityLabel="Переключить камеру" icon="camera-reverse" size={56} onPress={media.switchCamera} />
               </>
             ) : (
               <GlassIconButton
+                tone="call"
+                accessibilityLabel={media.speakerOn ? 'Выключить динамик' : 'Включить динамик'}
                 icon={media.speakerOn ? 'volume-high' : 'volume-medium'}
                 active={media.speakerOn}
                 size={56}
                 onPress={media.toggleSpeaker}
               />
             )}
-            <GlassIconButton icon="call" tone="danger" size={64} onPress={confirmHangup} style={styles.hangup} />
+            <GlassIconButton accessibilityLabel="Завершить звонок" icon="call" tone="danger" size={64} onPress={confirmHangup} style={styles.hangup} />
           </View>
-        </GlassCard>
+        </View>
       </View>
     </View>
   );
@@ -295,11 +305,11 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 20 },
+  root: { flex: 1, backgroundColor: colors.callBg },
   summaryRoot: { flex: 1, backgroundColor: colors.bg },
   summaryContent: { flexGrow: 1, paddingHorizontal: 20 },
-  overlay: { flex: 1 },
-  status: { color: colors.textSecondary, fontSize: 17, fontVariant: ['tabular-nums'] },
+  overlay: { flex: 1, paddingHorizontal:22 },
+  status: { color: colors.callMuted, fontSize: 12, fontVariant: ['tabular-nums'] },
   badge: {
     marginTop: 8,
     paddingHorizontal: 12,
@@ -318,6 +328,8 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.3)',
     backgroundColor: '#000',
   },
+  timer:{fontSize:46,fontWeight:'300',color:colors.callText,letterSpacing:-1,marginTop:14,fontVariant:['tabular-nums']},
+  controlPanel:{backgroundColor:'#ffffff0a',borderWidth:1,borderColor:'#ffffff12',borderRadius:24,padding:15},
   controls: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center' },
   hangup: { transform: [{ rotate: '135deg' }] },
   doneIcon: {

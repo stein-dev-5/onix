@@ -29,7 +29,7 @@ export default function Login() {
   };
 
   return (
-    <Screen back title="Вход" subtitle="Рады видеть вас снова">
+    <Screen back title="Рады видеть вас" subtitle="Войдите в своё пространство поддержки">
       <GlassCard padding={18}>
         <View style={{ gap: 14 }}>
           <GlassInput
@@ -54,7 +54,7 @@ export default function Login() {
           />
         </View>
       </GlassCard>
-      <GlassButton title="Войти" loading={loading} onPress={submit} />
+      <GlassButton title="Войти в кабинет" loading={loading} onPress={submit} />
       <Text style={[type.callout, { textAlign: 'center' }]}>
         Нет аккаунта?{' '}
         <Text style={{ color: colors.accent2, fontWeight: '600' }} onPress={() => router.replace('/register')}>

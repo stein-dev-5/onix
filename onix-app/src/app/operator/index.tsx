@@ -83,7 +83,7 @@ export default function OperatorHome() {
       <View style={styles.top}>
         <Avatar name={op.name} uri={op.avatarUri} size={50} online={op.online} />
         <View style={{ flex: 1 }}>
-          <Text style={type.callout}>Кабинет специалиста</Text>
+          <Text style={[type.eyebrow,{marginBottom:8}]}>ВАША ПРАКТИКА</Text>
           <Text style={type.title} numberOfLines={1}>
             {op.name}
           </Text>
@@ -91,7 +91,7 @@ export default function OperatorHome() {
       </View>
 
       {/* Online status */}
-      <GlassCard tinted={op.online} strong radius={28} padding={20}>
+      <GlassCard tinted={op.online} strong radius={22} padding={20}>
         <View style={styles.statusRow}>
           <View style={{ flex: 1, gap: 4 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

@@ -52,7 +52,7 @@ export function Screen({
       <View style={styles.header}>
         <View style={{ flex: 1, gap: 8 }}>
           {back ? <GlassIconButton icon="chevron-back" onPress={() => router.back()} /> : null}
-          {title ? <Text style={type.largeTitle}>{title}</Text> : null}
+          {title ? <Text style={[type.editorial,{fontSize:32,lineHeight:38}]}>{title}</Text> : null}
           {subtitle ? <Text style={type.callout}>{subtitle}</Text> : null}
         </View>
         {right}
@@ -79,7 +79,7 @@ export function Screen({
                 <RefreshControl
                   refreshing={!!refreshing}
                   onRefresh={onRefresh}
-                  tintColor="#fff"
+                  tintColor={colors.accent}
                   colors={[colors.accent]}
                   progressBackgroundColor={colors.bgElevated}
                 />
@@ -123,8 +123,8 @@ export function SectionTitle({ children, action }: { children: ReactNode; action
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  content: { paddingHorizontal: spacing.lg, gap: spacing.lg },
-  header: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.md, marginBottom: spacing.xs },
+  content: { paddingHorizontal: 22, gap: 20 },
+  header: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.md, marginBottom: 8 },
   section: {
     flexDirection: 'row',
     justifyContent: 'space-between',

@@ -7,7 +7,7 @@ import com.facebook.react.uimanager.ViewManager
 
 class ApkUpdaterPackage : ReactPackage {
   override fun createNativeModules(reactContext: ReactApplicationContext): List<NativeModule> =
-    listOf(ApkUpdaterModule(reactContext))
+    listOf(ApkUpdaterModule(reactContext), CallAudioModule(reactContext))
 
   override fun createViewManagers(reactContext: ReactApplicationContext): List<ViewManager<*, *>> =
     emptyList()

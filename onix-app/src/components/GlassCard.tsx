@@ -1,4 +1,3 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
@@ -34,20 +33,7 @@ export function GlassCard({
           { backgroundColor: strong ? colors.glassFillStrong : colors.glassFill },
         ]}
       />
-      {tinted ? (
-        <LinearGradient
-          colors={[colors.accentSoft, colors.sageSoft]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={StyleSheet.absoluteFill}
-        />
-      ) : null}
-      <LinearGradient
-        colors={['rgba(255,255,255,0.32)', 'rgba(255,255,255,0)']}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 0.8, y: 1 }}
-        style={StyleSheet.absoluteFill}
-      />
+      {tinted ? <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.sageSoft }]} /> : null}
       <View style={[{ padding }, contentStyle]}>{children}</View>
     </View>
   );
@@ -60,10 +46,10 @@ const styles = StyleSheet.create({
     borderColor: colors.glassBorder,
     borderTopColor: colors.glassHighlight,
     backgroundColor: colors.bgElevated,
-    elevation: 2,
-    shadowColor: '#4b2b20',
-    shadowOpacity: 0.07,
-    shadowRadius: 14,
+    elevation: 0,
+    shadowColor: '#30382b',
+    shadowOpacity: 0.025,
+    shadowRadius: 9,
     shadowOffset: { width: 0, height: 5 },
   },
 });

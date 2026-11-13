@@ -92,3 +92,35 @@
 .auth-intro h2 em { color:#9ba48b; }
 .auth-shell .auth-roles button { background:#fffefa; border-color:#e2e4d6; color:#909980; }
 .auth-shell .auth-roles button.on { background:#ecefe2; border-color:#aeb99a; color:#647750; }
+/* First-conversation guidance and a useful final navigation point. */
+.landing-site .conversation-faq { display:grid;grid-template-columns:.9fr 1.3fr;gap:80px;padding-top:65px;padding-bottom:75px;align-items:start; }
+.faq-intro { position:sticky;top:115px; }
+.landing-site .faq-intro h2 { font:400 clamp(32px,3.5vw,47px)/1.14 Georgia,serif;letter-spacing:-.035em;color:#3b4038; }
+.faq-intro h2 em { color:#a09e8f;font-weight:400; }
+.faq-intro > p:not(.kicker) { color:#858a7b;font-size:14px;line-height:1.85;max-width:31ch;margin-top:23px; }
+.faq-intro > a { display:inline-flex;align-items:center;gap:11px;color:#6f7d60;font-size:12px;font-weight:600;margin-top:26px;text-decoration:none; }
+.landing-site .faq-list details { margin:0;border:0;border-top:1px solid #dedfd3;border-radius:0;background:transparent;padding:0; }
+.landing-site .faq-list details:last-child { border-bottom:1px solid #dedfd3; }
+.landing-site .faq-list summary { display:flex;align-items:center;gap:15px;list-style:none;padding:24px 0;cursor:pointer;color:#555e49;font-size:14px;line-height:1.6;font-weight:600; }
+.faq-list summary::-webkit-details-marker { display:none; }
+.faq-number { color:#b1b59f;font-size:10px;font-weight:400;flex-shrink:0; }
+.faq-plus { margin-left:auto;color:#939e82;font-size:23px;font-weight:300;flex-shrink:0;transition:transform .2s; }
+.faq-list details[open] .faq-plus { transform:rotate(45deg); }
+.landing-site .faq-list details p { padding:0 23px 25px 32px;color:#808977;font-size:13px;line-height:1.9;max-width:none;margin:0; }
+.landing-site .site-footer { display:block;background:#eeede5;border-top:1px solid #e3e2d5;padding:0 7vw; }
+.footer-invitation { display:grid;grid-template-columns:1fr 1fr;gap:70px;align-items:center;padding:49px 0 43px;border-bottom:1px solid #ddded0; }
+.footer-invitation h2 { font:400 clamp(30px,3.3vw,44px)/1.16 Georgia,serif;letter-spacing:-.035em;color:#41483a; }
+.footer-invitation h2 em { color:#9eA18b;font-weight:400; }
+.landing-site .footer-invitation > div > p:not(.kicker) { font-size:13px;line-height:1.85;color:#878f7a;max-width:43ch;margin:0 0 22px; }
+.footer-actions { display:flex;align-items:center;gap:22px;flex-wrap:wrap; }
+.landing-site .footer-actions .btn { font-size:12px;min-height:47px;padding:0 17px; }
+.footer-download { display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:600;color:#7e8b6c;text-decoration:none; }
+.footer-navigation { display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:35px;padding:33px 0 28px; }
+.landing-site .footer-navigation .brand { font-size:18px; }
+.landing-site .footer-navigation p { color:#999f8b;line-height:1.8;font-size:11px;margin-top:12px; }
+.footer-navigation nav { display:flex;flex-direction:column;align-items:flex-start;gap:12px; }
+.footer-navigation nav a { font-size:11px;color:#8c967d;text-decoration:none; }
+.footer-navigation nav a:hover, .footer-download:hover { color:#345145; }
+.footer-bottom { display:flex;justify-content:space-between;gap:15px;border-top:1px solid #ddded0;padding:17px 0 21px;font-size:9px;color:#acb29c; }
+@media(max-width:900px){.landing-site .conversation-faq{gap:35px;grid-template-columns:1fr 1.2fr}.footer-invitation{gap:35px}.footer-actions{gap:17px}}
+@media(max-width:620px){.landing-site .conversation-faq{grid-template-columns:1fr;padding:38px 6vw 40px;gap:27px}.faq-intro{position:static}.faq-intro > p:not(.kicker){font-size:13px;margin-top:17px}.faq-intro > a{margin-top:17px}.landing-site .faq-list summary{font-size:13px;padding:20px 0;gap:11px}.landing-site .faq-list details p{font-size:12px;padding-left:25px;padding-right:8px}.landing-site .site-footer{padding:0 6vw}.footer-invitation{grid-template-columns:1fr;gap:25px;padding:34px 0}.footer-navigation{grid-template-columns:1fr 1fr;gap:25px 14px}.footer-navigation > div{grid-column:1 / -1}.footer-bottom{flex-direction:column;gap:5px}.footer-actions{gap:17px}}

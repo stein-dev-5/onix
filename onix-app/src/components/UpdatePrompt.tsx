@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
-    backgroundColor: 'rgba(38,27,22,0.56)',
+    backgroundColor: 'rgba(35,42,34,0.5)',
   },
   card: {
     width: '100%',
@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(196,98,62,0.12)',
+    backgroundColor: colors.sageSoft,
     marginBottom: 14,
   },
   title: { ...type.title, fontSize: 24 },
@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
     height: 10,
     borderRadius: radius.pill,
     overflow: 'hidden',
-    backgroundColor: 'rgba(58,43,36,0.10)',
+    backgroundColor: colors.surfaceMuted,
   },
   progressFill: {
     height: '100%',

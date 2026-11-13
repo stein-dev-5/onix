@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '../../components/Avatar';
 import { ChipRow, EmptyState } from '../../components/Controls';
@@ -26,15 +26,19 @@ export default function ClientHome() {
   const [onlineOnly, setOnlineOnly] = useState(false);
   const [query, setQuery] = useState('');
   const [refreshing, setRefreshing] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   const load = useCallback(async () => {
-    const [ops] = await Promise.all([api.listOperators(), refresh()]);
-    setOperators(ops);
+    setLoadError('');
+    try { const [ops] = await Promise.all([api.listOperators(), refresh()]); setOperators(ops); }
+    catch (error) { setLoadError((error as Error).message || 'Не удалось загрузить специалистов'); }
+    finally { setLoading(false); }
   }, [refresh]);
 
   useFocusEffect(
     useCallback(() => {
-      load();
+      void load().catch(() => {});
     }, [load]),
   );
 
@@ -62,15 +66,14 @@ export default function ClientHome() {
       refreshing={refreshing}
       onRefresh={async () => {
         setRefreshing(true);
-        await load();
-        setRefreshing(false);
+        try { await load(); } finally { setRefreshing(false); }
       }}
     >
       <View style={styles.top}>
         <View style={{ flex: 1 }}>
-          <Text style={type.callout}>Здравствуйте,</Text>
+          <Text style={[type.eyebrow,{marginBottom:8}]}>ВАШЕ ПРОСТРАНСТВО</Text>
           <Text style={type.title} numberOfLines={1}>
-            {client.name.split(' ')[0]}
+            Как вы сегодня, {client.name.split(' ')[0]}?
           </Text>
         </View>
         <Pressable onPress={() => router.push('/client/profile')}>
@@ -78,9 +81,15 @@ export default function ClientHome() {
         </Pressable>
       </View>
 
+      <GlassCard tinted padding={24} radius={22}>
+        <Text style={[type.eyebrow,{marginBottom:14}]}>ЖИВОЙ РАЗГОВОР</Text>
+        <Text style={[type.editorial,{fontSize:32,lineHeight:36}]}>Не обязательно справляться в одиночку.</Text>
+        <Text style={[type.callout,{marginTop:13,lineHeight:22}]}>Выберите того, с кем хочется поговорить. Голосом или по видео — как вам комфортнее.</Text>
+      </GlassCard>
+
       {/* Balance crystal */}
       <Pressable onPress={() => router.push('/client/wallet')}>
-        <GlassCard tinted strong radius={28} padding={20}>
+        <GlassCard tinted strong radius={20} padding={20}>
           <View style={styles.balanceRow}>
             <View style={styles.balanceText}>
               <Text style={type.callout}>Баланс</Text>
@@ -121,7 +130,7 @@ export default function ClientHome() {
 
       <GlassInput
         icon="search-outline"
-        placeholder="Имя или запрос: тревога, кран, развод…"
+        placeholder="Имя, направление или то, что волнует"
         value={query}
         onChangeText={setQuery}
         returnKeyType="search"
@@ -137,7 +146,7 @@ export default function ClientHome() {
         ]}
       />
 
-      {visible.length === 0 ? (
+      {loadError ? <GlassCard><Text style={[type.callout,{color:colors.danger}]}>{loadError}</Text><Pressable accessibilityRole="button" onPress={() => void load()} style={{paddingTop:15}}><Text style={{color:colors.accent,fontWeight:'600'}}>Попробовать снова</Text></Pressable></GlassCard> : loading ? <ActivityIndicator color={colors.accent} style={{padding:28}} /> : visible.length === 0 ? (
         <GlassCard>
           <EmptyState icon="search-outline" title="Никого не нашли" text={filter === 'favorites' ? 'Нажмите ♡ в профиле специалиста, чтобы добавить его сюда' : 'Попробуйте другой запрос или категорию'} />
         </GlassCard>

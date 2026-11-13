@@ -42,7 +42,7 @@ export default function Wallet() {
   const visible = txs.filter((t) => (filter === 'all' ? true : filter === 'in' ? t.amount > 0 : t.amount < 0));
 
   return (
-    <Screen tabs title="Кошелёк">
+    <Screen tabs title="Мой баланс" subtitle="Всё прозрачно, до последней секунды">
       <GlassCard tinted strong radius={28} padding={22}>
         <Text style={type.callout}>Доступно</Text>
         <Text style={styles.balance}>{formatRub(client.balance)}</Text>

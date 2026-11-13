@@ -66,7 +66,9 @@ export async function fetchManifest(): Promise<ApkManifest> {
   if (
     typeof data.versionCode !== 'number' ||
     typeof data.versionName !== 'string' ||
-    typeof data.apkUrl !== 'string'
+    typeof data.apkUrl !== 'string' || !data.apkUrl.startsWith('https://') ||
+    !Number.isSafeInteger(data.versionCode) || data.versionCode <= 0 ||
+    typeof data.sha256 !== 'string' || !/^[a-f0-9]{64}$/i.test(data.sha256)
   ) {
     throw new Error('Сервер вернул некорректный манифест обновления');
   }
