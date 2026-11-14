@@ -74,12 +74,8 @@ function Shell() {
     <div className="shell">
       <aside className="glass sidebar">
         <div className="brand">
-          <div className="brand-logo">
-            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
-              <circle cx="8" cy="8" r="5" fill="none" stroke="#fff" strokeWidth="2.5" />
-            </svg>
-          </div>
-          Феникс <small>админ</small>
+          <img className="brand-logo" src={import.meta.env.BASE_URL + 'fenix.png'} alt="" />
+          Феникс
         </div>
         <nav className="nav stack" style={{ gap: 2 }}>
           <NavItem to="/" end icon="◎">
@@ -173,16 +169,12 @@ function Login({ onLogin }: { onLogin: (u: User) => void }) {
     <div className="login">
       <form className="glass stack" onSubmit={submit}>
         <div className="brand" style={{ padding: 0 }}>
-          <div className="brand-logo">
-            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
-              <circle cx="8" cy="8" r="5" fill="none" stroke="#fff" strokeWidth="2.5" />
-            </svg>
-          </div>
-          Феникс <small>админ</small>
+          <img className="brand-logo" src={import.meta.env.BASE_URL + 'fenix.png'} alt="" />
+          Феникс
         </div>
         <div>
-          <h1>Вход</h1>
-          <div className="muted">Панель службы поддержки</div>
+          <h1>Вход в админку</h1>
+
         </div>
         <label className="field">
           <span>Почта</span>
