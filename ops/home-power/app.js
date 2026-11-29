@@ -18,6 +18,7 @@ function selectTab(name, focus = false) {
   });
   window.history.replaceState(null, '', '#'+selected.dataset.tab);
   window.scrollTo({top: 0, behavior: 'instant'});
+  selected.scrollIntoView({block: 'nearest', inline: 'nearest'});
   if (focus) selected.focus();
 }
 
@@ -87,6 +88,8 @@ async function refresh() {
       byId('onix-' + component + '-state').textContent = service.detail;
       byId('onix-' + component + '-start').disabled =
         busy || !online || ['active', 'activating', 'not-found', 'deactivating', 'unknown'].includes(service.state);
+      byId('onix-' + component + '-stop').disabled =
+        busy || !online || !['active', 'activating'].includes(service.state);
     }
     byId('checked').textContent = 'Проверено в ' + new Date().toLocaleTimeString('ru-RU');
     document.querySelectorAll('[data-live]').forEach(section => section.hidden = !status.metrics);
@@ -243,8 +246,8 @@ function renderEventList(id, events, emptyText) {
 
 async function refreshEvents() {
   const result = await request('/api/events');
-  const titles = {'onix-site-start': 'Запуск сайта Оникс', 'onix-backend-start': 'Запуск бэкенда Оникс', on: 'Включение', off: 'Выключение', restart: 'Перезагрузка', 'mc-on': 'Включение Minecraft', 'mc-off': 'Выключение Minecraft', login: 'Вход в панель', logout: 'Выход из панели', login_failed: 'Ошибка входа'};
-  renderEventList('panel-events', result.events.map(event => ({time: event.time, title: titles[event.action] || event.action, detail: event.detail + ' · IP ' + event.address})), 'Событий пока нет');
+  const titles = {'onix-site-start': 'Запуск сайта Феникс', 'onix-backend-start': 'Запуск бэкенда Феникс', 'onix-site-stop': 'Выключение сайта Феникс', 'onix-backend-stop': 'Выключение бэкенда Феникс', on: 'Включение', off: 'Выключение', restart: 'Перезагрузка', 'mc-on': 'Включение Minecraft', 'mc-off': 'Выключение Minecraft', login: 'Вход в панель', logout: 'Выход из панели', login_failed: 'Ошибка входа'};
+  renderEventList('panel-events', result.events.map(event => ({time: event.time, title: titles[event.action] || event.action, detail: event.detail.replaceAll('Оникс', 'Феникс') + ' · IP ' + event.address})), 'Событий пока нет');
 }
 
 byId('login-form').addEventListener('submit', async event => {

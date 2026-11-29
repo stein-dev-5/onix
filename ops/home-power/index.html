@@ -39,12 +39,13 @@
       </div>
       <div class="actions">
         <button id="on" class="primary" data-action="on">Включить сервер</button>
-        <div class="secondary-actions"><button id="restart" data-action="restart">Перезагрузить</button><button id="off" data-action="off">Выключить</button></div>
+        <div class="secondary-actions"><button id="restart" data-action="restart">Перезагрузить</button><button id="off" data-action="off">Выключить сервер</button></div>
       </div>
       </div>
       <p class="hint">Для включения оставь питание и сетевой кабель подключёнными.</p>
-      <section class="services">
-        <h2 class="tab-title">Сервисы</h2>
+      </section>
+      <section id="tab-minecraft" role="tabpanel" aria-labelledby="nav-minecraft" data-panel="minecraft" hidden>
+        <h2 class="tab-title">Майнкрафт</h2>
         <article class="metric-card service-card">
           <p class="eyebrow">MINECRAFT</p>
           <h2>Сервер 26.3</h2>
@@ -56,25 +57,30 @@
             <button id="mc-off" data-action="mc-off" type="button">Выключить</button>
           </div>
         </article>
-        <article class="metric-card service-card">
-          <p class="eyebrow">ОНИКС</p>
+      </section>
+      <section id="tab-fenix" role="tabpanel" aria-labelledby="nav-fenix" data-panel="fenix" hidden>
+        <h2 class="tab-title">Феникс</h2>
+        <div class="services">
+          <article class="metric-card service-card">
+
           <h2>Сайт</h2>
           <p id="onix-site-state" role="status">Проверяем сайт…</p>
           <div class="secondary-actions">
             <button id="onix-site-start" class="primary" data-action="onix-site-start" type="button" disabled>Запустить сайт</button>
+            <button id="onix-site-stop" data-action="onix-site-stop" type="button" disabled>Выключить сайт</button>
             <a class="service-link" href="https://45-67-193-199.sslip.io/" target="_blank" rel="noopener">Открыть сайт ↗</a>
           </div>
-        </article>
-        <article class="metric-card service-card">
-          <p class="eyebrow">ОНИКС</p>
+        </article><article class="metric-card service-card">
+
           <h2>Бэкенд</h2>
           <p id="onix-backend-state" role="status">Проверяем API…</p>
           <div class="secondary-actions">
             <button id="onix-backend-start" class="primary" data-action="onix-backend-start" type="button" disabled>Запустить бэкенд</button>
+            <button id="onix-backend-stop" data-action="onix-backend-stop" type="button" disabled>Выключить бэкенд</button>
             <a class="service-link" href="https://45-67-193-199.sslip.io/admin/" target="_blank" rel="noopener">Админка ↗</a>
           </div>
         </article>
-      </section>
+        </div>
       </section>
       <section id="tab-load" role="tabpanel" aria-labelledby="nav-load" data-panel="load" hidden>
       <h2 class="tab-title">Нагрузка</h2>
@@ -115,6 +121,8 @@
       </section>
       <nav id="bottom-nav" class="bottom-nav" role="tablist" aria-label="Разделы сервера">
         <button id="nav-home" role="tab" aria-selected="true" aria-controls="tab-home" data-tab="home" tabindex="0">Главная</button>
+        <button id="nav-minecraft" role="tab" aria-selected="false" aria-controls="tab-minecraft" data-tab="minecraft" tabindex="-1">Майнкрафт</button>
+        <button id="nav-fenix" role="tab" aria-selected="false" aria-controls="tab-fenix" data-tab="fenix" tabindex="-1">Феникс</button>
         <button id="nav-load" role="tab" aria-selected="false" aria-controls="tab-load" data-tab="load" tabindex="-1">Нагрузка</button>
         <button id="nav-disks" role="tab" aria-selected="false" aria-controls="tab-disks" data-tab="disks" tabindex="-1">Диски</button>
         <button id="nav-sessions" role="tab" aria-selected="false" aria-controls="tab-sessions" data-tab="sessions" tabindex="-1">Сеансы</button>

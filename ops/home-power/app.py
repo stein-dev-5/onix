@@ -52,22 +52,26 @@ def minecraft_call(command, timeout=20):
     return {'ok': True, 'message': message}
 
 
-def onix_call(component, start=False):
+def onix_call(component, operation="status"):
     if component not in ('site', 'backend'):
         raise ValueError('Unknown Onix component')
-    command = 'onix-' + component + ('-start' if start else '-status')
+    if operation not in ('status', 'start', 'stop'):
+        raise ValueError('Unknown service operation')
+    command = 'onix-' + component + '-' + operation
     result = remote(command)
     if result.returncode != 0:
-        if start:
-            return {'ok': False, 'error': 'Не удалось запустить службу Оникса'}
+        if operation != 'status':
+            return {'ok': False, 'error': 'Не удалось выполнить команду службы Феникса'}
         return {'state': 'unknown', 'detail': 'Нет связи со службой'}
-    if start:
-        return {'ok': True, 'message': 'Команда запуска ' + ('сайта' if component == 'site' else 'бэкенда') + ' Оникса принята.'}
+    if operation != 'status':
+        verb = 'запуска' if operation == 'start' else 'выключения'
+        return {'ok': True, 'message': 'Команда ' + verb + ' ' + ('сайта' if component == 'site' else 'бэкенда') + ' Феникса принята.'}
     state = result.stdout.strip()
     details = {
         'active': 'Работает',
         'activating': 'Запускается',
         'inactive': 'Остановлен',
+        'deactivating': 'Останавливается',
         'failed': 'Ошибка запуска — проверьте журнал службы',
         'not-found': 'Служба ещё не установлена',
     }
@@ -229,7 +233,7 @@ class Handler(BaseHTTPRequestHandler):
             audit_event('logout', self.client_address_text(), 'Выход из панели')
             self.reply(200, {'ok': True}, cookie='home_session=; Path=/power/; Secure; HttpOnly; SameSite=Strict; Max-Age=0')
             return
-        if self.path != '/api/action' or data.get('action') not in ('on', 'off', 'restart', 'mc-on', 'mc-off', 'onix-site-start', 'onix-backend-start'):
+        if self.path != '/api/action' or data.get('action') not in ('on', 'off', 'restart', 'mc-on', 'mc-off', 'onix-site-start', 'onix-backend-start', 'onix-site-stop', 'onix-backend-stop'):
             self.reply(400, {'error': 'Неизвестная команда'})
             return
         action = data['action']
@@ -239,9 +243,10 @@ class Handler(BaseHTTPRequestHandler):
                 return
             LAST_ACTION = time.monotonic()
             try:
-                if action in ('onix-site-start', 'onix-backend-start'):
-                    component = 'site' if action == 'onix-site-start' else 'backend'
-                    result = onix_call(component, start=True)
+                if action in ('onix-site-start', 'onix-backend-start', 'onix-site-stop', 'onix-backend-stop'):
+                    component = 'site' if action.startswith('onix-site-') else 'backend'
+                    operation = 'start' if action.endswith('-start') else 'stop'
+                    result = onix_call(component, operation)
                     if result.get('ok') is False:
                         audit_event(action, self.client_address_text(), result['error'])
                         self.reply(502, {'error': result['error']})
@@ -284,7 +289,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(200, {'message': message})
             except (OSError, subprocess.TimeoutExpired, ValueError):
                 if action.startswith('onix-'):
-                    audit_event(action, self.client_address_text(), 'Ошибка связи со службой Оникса')
+                    audit_event(action, self.client_address_text(), 'Ошибка связи со службой Феникса')
                     self.reply(502, {'error': 'Не удалось связаться с домашним сервером'})
                 elif action in ('mc-on', 'mc-off'):
                     audit_event(action, self.client_address_text(), 'Ошибка управления Minecraft')

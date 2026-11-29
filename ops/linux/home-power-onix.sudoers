@@ -1,0 +1,1 @@
+vendy ALL=(root) NOPASSWD: /usr/bin/systemctl start --no-block onix-site.service, /usr/bin/systemctl start --no-block onix-backend.service, /usr/bin/systemctl stop --no-block onix-site.service, /usr/bin/systemctl stop --no-block onix-backend.service

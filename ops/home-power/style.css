@@ -266,9 +266,10 @@ main {
   bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
-  width: min(600px, calc(100% - 24px));
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  width: min(800px, calc(100% - 24px));
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
   gap: 3px;
   padding: 6px;
   background: #1b2b22f5;
@@ -279,6 +280,7 @@ main {
 }
 
 .bottom-nav button {
+  flex: 1 0 90px;
   min-width: 0;
   min-height: 56px;
   padding: 10px 2px;
@@ -345,3 +347,6 @@ main {
 .service-card .secondary-actions { flex-wrap: wrap; }
 .service-card .secondary-actions > * { flex: 1; }
 .service-link:focus-visible { outline: 3px solid #b9ef91; outline-offset: 4px; }
+
+.services { display: grid; gap: 16px; }
+.service-card .service-link { flex-basis: 100%; }

@@ -11,5 +11,7 @@ case "$SSH_ORIGINAL_COMMAND" in
     onix-backend-status) /usr/local/libexec/home-power-onix-status backend ;;
     onix-site-start) /usr/bin/sudo -n /usr/bin/systemctl start --no-block onix-site.service ;;
     onix-backend-start) /usr/bin/sudo -n /usr/bin/systemctl start --no-block onix-backend.service ;;
+    onix-site-stop) /usr/bin/sudo -n /usr/bin/systemctl stop --no-block onix-site.service ;;
+    onix-backend-stop) /usr/bin/sudo -n /usr/bin/systemctl stop --no-block onix-backend.service ;;
     *) exit 126 ;;
 esac
