@@ -1,0 +1,15 @@
+#!/bin/sh
+case "$SSH_ORIGINAL_COMMAND" in
+    status) printf 'Время работы: '; /usr/bin/uptime -p ;;
+    metrics) /usr/bin/sudo -n /usr/local/libexec/home-power-metrics ;;
+    off) /usr/bin/sudo -n /usr/bin/systemctl poweroff ;;
+    restart) /usr/bin/sudo -n /usr/bin/systemctl reboot ;;
+    mc-status) /usr/bin/systemctl is-active minecraft.service ;;
+    mc-on) /usr/bin/sudo -n /usr/bin/systemctl enable --now minecraft.service ;;
+    mc-off) /usr/bin/sudo -n /usr/bin/systemctl disable --now minecraft.service ;;
+    onix-site-status) /usr/local/libexec/home-power-onix-status site ;;
+    onix-backend-status) /usr/local/libexec/home-power-onix-status backend ;;
+    onix-site-start) /usr/bin/sudo -n /usr/bin/systemctl start --no-block onix-site.service ;;
+    onix-backend-start) /usr/bin/sudo -n /usr/bin/systemctl start --no-block onix-backend.service ;;
+    *) exit 126 ;;
+esac

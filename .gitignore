@@ -33,3 +33,9 @@ Thumbs.db
 # Local runtime, test secrets and diagnostic output
 .runtime/
 *.log
+
+# Python cache and private power-panel configuration
+__pycache__/
+ops/home-power/config.json
+ops/home-power/mint_key
+ops/home-power/known_hosts

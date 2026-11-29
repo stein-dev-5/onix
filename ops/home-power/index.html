@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101815">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Сервер">
+  <link rel="manifest" href="/power/manifest.json">
+  <link rel="apple-touch-icon" href="/power/icon.png">
+  <link rel="icon" href="/power/icon.png">
+  <link rel="stylesheet" href="/power/style.css">
+  <script defer src="/power/app.js"></script>
+  <title>Домашний сервер</title>
+</head>
+<body>
+  <main>
+    <header><span class="brand">ДОМАШНИЙ СЕРВЕР</span><button id="logout" class="quiet" hidden>Выйти</button></header>
+    <section id="login" hidden>
+      <div class="power-symbol small" aria-hidden="true"></div>
+      <h1>Домашний сервер</h1>
+      <p class="subtle">Войди, чтобы управлять питанием сервера.</p>
+      <form id="login-form">
+        <label for="password">Пароль панели</label>
+        <input id="password" type="password" autocomplete="current-password" required>
+        <button class="primary" type="submit">Войти</button>
+      </form>
+    </section>
+    <section id="dashboard" hidden>
+      <div class="heading"><div><p class="eyebrow">LINUX MINT</p><h1>vendy-desktop</h1></div><button id="refresh" class="quiet">Обновить</button></div>
+      <p id="metrics-note" class="hint" role="status"></p>
+      <section id="tab-home" role="tabpanel" aria-labelledby="nav-home" data-panel="home">
+      <div class="server-overview">
+      <div class="status-card">
+        <div class="power-symbol" aria-hidden="true"></div>
+        <p id="state" role="status">Проверяем связь…</p>
+        <p id="detail" class="subtle">Подключаемся к домашнему серверу</p>
+        <p id="checked" class="timestamp"></p>
+      </div>
+      <div class="actions">
+        <button id="on" class="primary" data-action="on">Включить сервер</button>
+        <div class="secondary-actions"><button id="restart" data-action="restart">Перезагрузить</button><button id="off" data-action="off">Выключить</button></div>
+      </div>
+      </div>
+      <p class="hint">Для включения оставь питание и сетевой кабель подключёнными.</p>
+      <section class="services">
+        <h2 class="tab-title">Сервисы</h2>
+        <article class="metric-card service-card">
+          <p class="eyebrow">MINECRAFT</p>
+          <h2>Сервер 26.3</h2>
+          <p id="mc-state" role="status">Проверяем Minecraft…</p>
+          <p id="mc-detail" class="subtle">Без проверки лицензии. Клиент тоже должен быть 26.3.</p>
+          <p class="fine">Адрес: 45.67.193.199:25565</p>
+          <div class="secondary-actions">
+            <button id="mc-on" class="primary" data-action="mc-on" type="button">Включить</button>
+            <button id="mc-off" data-action="mc-off" type="button">Выключить</button>
+          </div>
+        </article>
+        <article class="metric-card service-card">
+          <p class="eyebrow">ОНИКС</p>
+          <h2>Сайт</h2>
+          <p id="onix-site-state" role="status">Проверяем сайт…</p>
+          <div class="secondary-actions">
+            <button id="onix-site-start" class="primary" data-action="onix-site-start" type="button" disabled>Запустить сайт</button>
+            <a class="service-link" href="https://45-67-193-199.sslip.io/" target="_blank" rel="noopener">Открыть сайт ↗</a>
+          </div>
+        </article>
+        <article class="metric-card service-card">
+          <p class="eyebrow">ОНИКС</p>
+          <h2>Бэкенд</h2>
+          <p id="onix-backend-state" role="status">Проверяем API…</p>
+          <div class="secondary-actions">
+            <button id="onix-backend-start" class="primary" data-action="onix-backend-start" type="button" disabled>Запустить бэкенд</button>
+            <a class="service-link" href="https://45-67-193-199.sslip.io/admin/" target="_blank" rel="noopener">Админка ↗</a>
+          </div>
+        </article>
+      </section>
+      </section>
+      <section id="tab-load" role="tabpanel" aria-labelledby="nav-load" data-panel="load" hidden>
+      <h2 class="tab-title">Нагрузка</h2>
+      <div data-live hidden>
+        <div class="metric-grid">
+          <article class="metric-card">
+            <h2>Процессор</h2><p id="cpu-value" class="metric-value">—</p>
+            <canvas id="cpu-chart" width="440" height="76" role="img" aria-label="Загрузка процессора за время открытия страницы"></canvas>
+            <p id="cpu-detail" class="subtle"></p><p id="cpu-model" class="fine"></p>
+          </article>
+          <article class="metric-card">
+            <h2>Память</h2><p id="memory-value" class="metric-value">—</p>
+            <canvas id="memory-chart" width="440" height="76" role="img" aria-label="Использование памяти за время открытия страницы"></canvas>
+            <p id="memory-detail" class="subtle"></p><p id="swap-detail" class="fine"></p>
+          </article>
+          <article class="metric-card"><h2>Температура</h2><div id="temperatures"></div></article>
+          <article class="metric-card"><h2>Сеть</h2><div id="network"></div></article>
+        </div>
+        <section class="data-section"><h2>Процессы</h2><p class="fine">CPU — доля одного логического ядра за короткий замер.</p><div class="table-scroll"><table><thead><tr><th>Процесс</th><th>PID</th><th>CPU</th><th>Память</th></tr></thead><tbody id="processes"></tbody></table></div></section>
+      </div>
+      </section>
+      <section id="tab-disks" role="tabpanel" aria-labelledby="nav-disks" data-panel="disks" hidden>
+        <h2 class="tab-title">Диски</h2>
+        <section class="data-section" data-live hidden><h2>Место и состояние SMART</h2><div id="filesystems"></div><div id="disks" class="disk-health"></div></section>
+      </section>
+      <section id="tab-sessions" role="tabpanel" aria-labelledby="nav-sessions" data-panel="sessions" hidden>
+        <h2 class="tab-title">Сеансы</h2>
+        <div data-live hidden>
+        <section class="data-section"><h2>Подключения к машине</h2><p class="fine">Подтверждённые сеансы ОС с именами пользователей. Ниже также показаны TCP-соединения к SSH, включая попытки до авторизации.</p><div id="sessions"></div><div id="ssh-connections"></div></section>
+        </div>
+      </section>
+      <section id="tab-logs" role="tabpanel" aria-labelledby="nav-logs" data-panel="logs" hidden>
+        <h2 class="tab-title">Журнал</h2>
+        <section class="data-section"><h2>Действия в панели</h2><p class="fine">Входы и команды питания, записанные с момента включения журнала.</p><div id="panel-events"></div></section>
+        <div data-live hidden>
+        <details class="data-section"><summary>Входы SSH и действия sudo за 24 часа</summary><p class="fine">События из системного журнала Linux. Автоматические опросы панели скрыты.</p><div id="linux-events"></div></details>
+        </div>
+      </section>
+      <nav id="bottom-nav" class="bottom-nav" role="tablist" aria-label="Разделы сервера">
+        <button id="nav-home" role="tab" aria-selected="true" aria-controls="tab-home" data-tab="home" tabindex="0">Главная</button>
+        <button id="nav-load" role="tab" aria-selected="false" aria-controls="tab-load" data-tab="load" tabindex="-1">Нагрузка</button>
+        <button id="nav-disks" role="tab" aria-selected="false" aria-controls="tab-disks" data-tab="disks" tabindex="-1">Диски</button>
+        <button id="nav-sessions" role="tab" aria-selected="false" aria-controls="tab-sessions" data-tab="sessions" tabindex="-1">Сеансы</button>
+        <button id="nav-logs" role="tab" aria-selected="false" aria-controls="tab-logs" data-tab="logs" tabindex="-1">Журнал</button>
+      </nav>
+    </section>
+    <p id="message" role="status" aria-live="polite"></p>
+    <footer>Управление через защищённое соединение</footer>
+  </main>
+</body>
+</html>

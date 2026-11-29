@@ -1,0 +1,23 @@
+[Unit]
+Description=Onix API and WebRTC
+After=network-online.target postgresql.service
+Wants=network-online.target
+Requires=postgresql.service
+
+[Service]
+User=onix
+Group=onix
+WorkingDirectory=/opt/onix
+EnvironmentFile=/opt/onix/.env
+ExecStart=/opt/onix/bin/onix-server
+Restart=on-failure
+RestartSec=3
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/onix/uploads /opt/onix/private
+
+[Install]
+WantedBy=multi-user.target

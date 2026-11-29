@@ -1,0 +1,16 @@
+[Unit]
+Description=Onix website
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStartPre=/usr/sbin/nginx -t -c /opt/onix/nginx.conf
+ExecStart=/usr/sbin/nginx -c /opt/onix/nginx.conf -g "daemon off;"
+ExecReload=/usr/sbin/nginx -c /opt/onix/nginx.conf -s reload
+Restart=on-failure
+RestartSec=3
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
