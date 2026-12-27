@@ -110,6 +110,8 @@ func (s *Server) Routes() http.Handler {
 			r.Group(func(r chi.Router) {
 				r.Use(requireRole("operator"))
 				r.Put("/me/online", s.setOnline)
+				r.Post("/me/voice", s.uploadVoice)
+				r.Delete("/me/voice", s.removeVoice)
 				r.Get("/me/verification", s.verification)
 				r.Post("/me/verification/submit", s.submitVerification)
 				r.Post("/me/verification/documents", s.uploadVerification)

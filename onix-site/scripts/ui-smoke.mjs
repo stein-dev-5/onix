@@ -11,7 +11,7 @@ try {
     for (const width of [1440, 390]) {
         const context = await browser.newContext({ viewport: { width, height: 1000 } });
         let user = { id: 'test', role: 'client', name: 'Александра', email: 'preview@example.test', balance: 145000, age: 28, gender: 'female', about: 'Хочу лучше понимать себя' };
-        const ops = [{ id: 'a', name: 'Анна Сергеева', category: 'psychology', about: 'Помогаю разобраться с тревогой, выгоранием и отношениями с собой.', experienceYears: 8, education: 'МГУ, клиническая психология', pricePerMinute: 4500, rating: 4.9 }, { id: 'b', name: 'Михаил Волков', category: 'coaching', about: 'Поддержу на пути к переменам. Карьера, цели и баланс в жизни.', experienceYears: 6, pricePerMinute: 6000, rating: 4.8 }, { id: 'c', name: 'Елена Миронова', category: 'psychology', about: 'Бережно работаю с самооценкой и отношениями. Помогу услышать себя.', experienceYears: 10, pricePerMinute: 5000, rating: 5 }].map(o => ({ ...o, online: true, role: 'operator', busy: false }));
+        const ops = [{ id: 'a', acceptsChat: true, pricePerMessage: 1000, name: 'Анна Сергеева', category: 'psychology', about: 'Помогаю разобраться с тревогой, выгоранием и отношениями с собой.', experienceYears: 8, education: 'МГУ, клиническая психология', pricePerMinute: 4500, rating: 4.9 }, { id: 'b', name: 'Михаил Волков', category: 'coaching', about: 'Поддержу на пути к переменам. Карьера, цели и баланс в жизни.', experienceYears: 6, pricePerMinute: 6000, rating: 4.8 }, { id: 'c', name: 'Елена Миронова', category: 'psychology', about: 'Бережно работаю с самооценкой и отношениями. Помогу услышать себя.', experienceYears: 10, pricePerMinute: 5000, rating: 5 }].map(o => ({ ...o, online: true, role: 'operator', busy: false }));
         let topup;
         const errors = [];
         await context.addInitScript(() => localStorage.setItem('fenix.token', 'isolated-ui'));
@@ -48,6 +48,10 @@ try {
         await page.getByRole('button', { name: 'О специалисте', exact: false }).click();
         await page.getByRole('dialog').waitFor();
         assert(await page.getByText('МГУ, клиническая психология').isVisible());
+        const buttons = await page.locator('.specialist-dialog .contact-actions button').evaluateAll(nodes =>
+            nodes.map(b => [b.offsetTop, b.offsetHeight, b.clientWidth >= b.scrollWidth]));
+        assert.equal(buttons.length, 3);
+        assert(buttons.every(([y, height, fits]) => y === buttons[0][0] && height === buttons[0][1] && fits));
         await page.getByLabel('Закрыть карточку').click();
         await page.getByLabel('Поиск специалиста').fill('');
         await page.getByRole('button', { name: 'Коучинг', exact: true }).click();

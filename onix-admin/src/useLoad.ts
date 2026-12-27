@@ -5,6 +5,11 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[], pollMs?: num
   const [tick, setTick] = useState(0);
   const run = useCallback(load, deps);
   useEffect(() => {
+    const refresh = () => setTick((n) => n + 1);
+    window.addEventListener('fenix:refresh', refresh);
+    return () => window.removeEventListener('fenix:refresh', refresh);
+  }, []);
+  useEffect(() => {
     let alive = true;
     run()
       .then((d) => {

@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
+import { VoicePlayer } from '../../components/VoiceIntro';
 import { Avatar } from '../../components/Avatar';
 import { GlassButton, GlassIconButton } from '../../components/GlassButton';
 import { GlassCard } from '../../components/GlassCard';
@@ -165,6 +166,7 @@ export default function Specialist() {
         <Fact label="Возраст" value={op.age ? pluralYears(op.age) : '—'} />
       </View>
 
+      {op.voiceUri && <VoicePlayer uri={op.voiceUri} />}
       {op.about ? (
         <GlassCard>
           <Text style={[type.caption, { marginBottom: 6 }]}>О СПЕЦИАЛИСТЕ</Text>

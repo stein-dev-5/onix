@@ -1,5 +1,5 @@
 import * as DocumentPicker from 'expo-document-picker';
-import { Redirect } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Text, View } from 'react-native';
 import { Screen } from '../components/Screen';
@@ -24,6 +24,12 @@ export default function Verification() {
   useRealtime('profile.reviewed', () => reload());
   if (!user || user.role !== 'operator') return <Redirect href="/" />;
   const op = data?.user || user;
+  const missing = [
+    !op.age && 'возраст',
+    !op.gender && 'пол',
+    !op.about?.trim() && 'о себе',
+    !op.education?.trim() && 'образование',
+  ].filter(Boolean);
   const takesCalls = calls ?? op.acceptsCalls !== false;
   const takesChat = chat ?? !!op.acceptsChat;
   async function action(run: () => Promise<unknown>) {
@@ -66,6 +72,16 @@ export default function Verification() {
           Перед появлением в каталоге администратор проверяет анкету и документы о квалификации. После
           изменения анкеты или документов нужна повторная проверка.
         </Text>
+        {missing.length > 0 && (
+          <Text style={[type.callout, { marginTop: 10 }]}>Заполните в профиле — {missing.join(', ')}.</Text>
+        )}
+        <GlassButton
+          title="Анкета, фото и голос"
+          size="md"
+          variant="glass"
+          style={{ marginTop: 14 }}
+          onPress={() => router.push('/edit-profile')}
+        />
         {op.verificationNote ? (
           <Text style={[type.body, { marginTop: 14 }]}>{op.verificationNote}</Text>
         ) : null}
@@ -128,6 +144,7 @@ export default function Verification() {
             busy ||
             op.verificationStatus === 'pending' ||
             op.verificationStatus === 'approved' ||
+            missing.length > 0 ||
             !data?.documents.length
           }
           style={{ marginTop: 12 }}

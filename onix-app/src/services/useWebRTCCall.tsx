@@ -88,8 +88,26 @@ export function useWebRTCCall(
   const [remoteURL, setRemoteURL] = useState<string | null>(null);
   const [localURL, setLocalURL] = useState<string | null>(null);
   const callId = join?.callId;
+  useEffect(() => {
+    if (!callId || !active || !offerer || !ready) return;
+    let attempts = 0;
+    const retry = setInterval(() => {
+      const pc = pcRef.current;
+      if (!pc || pc.remoteDescription || ++attempts > 5) {
+        clearInterval(retry);
+        return;
+      }
+      if (pc.localDescription?.type === 'offer')
+        sendSignal({ type: 'signal', callId, kind: 'offer', sdp: pc.localDescription.sdp });
+    }, 2500);
+    return () => clearInterval(retry);
+  }, [callId, active, offerer, ready]);
   const apply = async (pc: RTCPeerConnection, data: Signal) => {
     if (data.kind === 'offer' && data.sdp) {
+      if (pc.remoteDescription?.type === 'offer' && pc.localDescription?.type === 'answer') {
+        sendSignal({ type: 'signal', callId: data.callId, kind: 'answer', sdp: pc.localDescription.sdp });
+        return;
+      }
       await pc.setRemoteDescription({ type: 'offer', sdp: data.sdp });
       const answer = await pc.createAnswer();
       await pc.setLocalDescription(answer);
@@ -125,6 +143,10 @@ export function useWebRTCCall(
       setRemoteUid(null);
       offered.current = false;
       peerReady.current = false;
+      serial.current = Promise.resolve();
+      setCameraOff(!video);
+      setRemoteURL(null);
+      setLocalURL(null);
       if (!(await requestPermissions(video))) {
         setError('Нет доступа к микрофону или камере');
         setStatus('error');
@@ -139,7 +161,7 @@ export function useWebRTCCall(
       const devices = Platform.OS === 'web' ? navigator.mediaDevices : native!.mediaDevices;
       const stream = await devices.getUserMedia({
         audio: true,
-        video: video ? { facingMode: 'user' } : false,
+        video: video ? { facingMode: 'user', width: 640, height: 480, frameRate: 24 } : false,
       });
       if (cancelled) {
         stream.getTracks().forEach((t) => t.stop());
@@ -177,6 +199,7 @@ export function useWebRTCCall(
         if (state === 'disconnected') setStatus('joining');
       };
       pc.ontrack = (e) => {
+        if (cancelled) return;
         const remote = e.streams[0];
         if (!remote) return;
         setRemoteUid(1);

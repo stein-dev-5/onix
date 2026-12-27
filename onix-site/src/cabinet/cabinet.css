@@ -1970,3 +1970,251 @@ textarea:focus {
   margin-top: 20px;
   text-decoration: none;
 }
+.auth-shell .auth-layout {
+  display: block;
+  width: min(510px, calc(100% - 28px));
+  margin: 28px auto;
+  min-height: 0;
+}
+.auth-shell .auth-card {
+  width: 100%;
+  padding: clamp(20px, 5vw, 42px);
+}
+.sidebar-spacer {
+  flex: 1;
+}
+.open-profile {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.portrait-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  display: block;
+}
+.specialist-cover .specialist-initials:has(img) {
+  display: block;
+  width: 94px;
+  height: 94px;
+  border-radius: 50%;
+}
+.profile-media,
+.voice-intro {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  margin-bottom: 12px;
+}
+.profile-media audio,
+.voice-intro audio {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+}
+.profile-media small,
+.file-control,
+.voice-intro b {
+  font-size: 13px;
+  color: #516556;
+}
+.file-control {
+  position: relative;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.file-control input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+.file-control:focus-within {
+  outline: 2px solid #536748;
+}
+.workspace .specialist-dialog {
+  width: min(510px, 100%);
+  min-width: 0;
+  padding: clamp(20px, 4vw, 32px);
+  max-height: 90dvh;
+  overflow-wrap: anywhere;
+  color: #283930;
+}
+.cab .dialog-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #eef0e8;
+  right: 14px;
+  top: 14px;
+  color: #495c51;
+  line-height: 1;
+  font-size: 23px;
+}
+.expert-head {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding-right: 25px;
+}
+.expert-photo {
+  width: 80px;
+  height: 80px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 26px;
+  background: #efe4d7;
+  color: #9d583b;
+  font-size: 26px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.expert-role {
+  color: #77624f;
+  font-size: 13px;
+  font-weight: 600;
+}
+.cab .expert-head h2 {
+  margin: 4px 0 7px;
+  font-size: clamp(20px, 4vw, 26px);
+  line-height: 1.16;
+  letter-spacing: -0.03em;
+}
+.expert-meta {
+  display: flex;
+  gap: 14px;
+  color: #436652;
+  font-size: 12px;
+}
+.expert-meta span:first-child:before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  margin-right: 6px;
+}
+.voice-intro {
+  justify-items: start;
+  margin: 20px 0 0;
+  gap: 6px;
+}
+.expert-bio {
+  margin: 20px 0 0;
+  white-space: pre-line;
+  font-size: 15px;
+  line-height: 1.55;
+  color: #48534c;
+}
+.expert-info {
+  margin: 18px 0;
+}
+.expert-info > div,
+.expert-rates > div {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.expert-info > div {
+  border-top: 1px solid #e4e6dd;
+  padding: 11px 0;
+}
+.expert-info dd {
+  margin: 0;
+  font-weight: 600;
+}
+.expert-info dt {
+  color: #68736b;
+}
+.expert-rates {
+  background: #eff2e9;
+  border-radius: 16px;
+  padding: 15px;
+  display: grid;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.expert-rates span {
+  font-size: 13px;
+}
+.workspace .specialist-footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.contact-actions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+  container-type: inline-size;
+}
+.cab .contact-actions button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font: inherit;
+  font-weight: 650;
+  font-size: 14px;
+  padding: 0 6px;
+  margin: 0;
+  height: 46px;
+  color: #304e40;
+  border-radius: 14px;
+  border: 1px solid #d5ded2;
+  background: #fff;
+  cursor: pointer;
+}
+.cab .contact-actions button:first-child {
+  color: white;
+  background: #345347;
+  border-color: #345347;
+}
+.cab .contact-actions button:hover:not(:disabled) {
+  filter: brightness(0.93);
+}
+.cab .contact-actions button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.contact-actions svg {
+  flex: none;
+}
+@container (max-width:355px) {
+  .cab .contact-actions button {
+    flex-direction: column;
+    gap: 4px;
+    height: 62px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 600px) {
+  .sidebar-spacer {
+    display: none;
+  }
+  .dialog-backdrop {
+    padding: 10px;
+  }
+  .expert-photo {
+    width: 62px;
+    height: 62px;
+    border-radius: 20px;
+  }
+  .expert-head {
+    gap: 12px;
+  }
+}

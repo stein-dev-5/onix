@@ -12,6 +12,7 @@ import {
   type User,
 } from './api';
 import './cabinet.css';
+import { ProfileMedia, Portrait, Voice, ContactActions } from './ProfileMedia';
 import { ChatDesk, FinancePanel, SecurityPanel, SupportDesk, VerificationPanel } from './workflows';
 import { PeerCall, type Signal } from './peer';
 import { Icon } from '../icons';
@@ -73,6 +74,10 @@ export default function Cabinet() {
         const c = data as Call;
         setIncoming((cur) => (cur?.id === c.id ? null : cur));
       }
+      if (type === 'profile.reviewed')
+        void api<User>('GET', '/v1/me')
+          .then(setUser)
+          .catch(() => {});
       if (type === 'balance.updated') {
         const b = data as {
           balance?: number;
@@ -158,17 +163,13 @@ export default function Cabinet() {
             </button>
           ))}
         </nav>
-        <div className="sidebar-note">
-          <Icon name="psychology" size={26} />
-          <b>В своём темпе</b>
-          <p>Здесь можно остановиться, выдохнуть и поговорить.</p>
-        </div>
+        <div className="sidebar-spacer" />
         <button
           className="sidebar-user"
           disabled={navigatingCall}
           onClick={() => go('profile', '/app/profile')}
         >
-          <span className="avatar">{user.name.slice(0, 1)}</span>
+          <Portrait user={user} />
           <span>
             <b>{user.name}</b>
             <small>{user.role === 'operator' ? 'Специалист' : 'Личный аккаунт'}</small>
@@ -185,7 +186,7 @@ export default function Cabinet() {
           <a className="workspace-home" href="/" aria-label="Феникс — на главную">
             <span className="topbar-caption">
               <span className="topbar-dot" />
-              Ваше пространство поддержки
+              Феникс · На главную
             </span>
             <span className="topbar-brand">Феникс</span>
           </a>
@@ -206,7 +207,14 @@ export default function Cabinet() {
               <Icon name="wallet" size={18} />
               <span>{rub(user.role === 'operator' ? user.earned || 0 : user.balance || 0)}</span>
             </button>
-            <span className="topbar-avatar">{user.name.slice(0, 1)}</span>
+            <button
+              className="open-profile"
+              aria-label="Открыть профиль"
+              disabled={navigatingCall}
+              onClick={() => go('profile', '/app/profile')}
+            >
+              <Portrait user={user} className="topbar-avatar" />
+            </button>
           </div>
         </header>
         <main className="cab-main">
@@ -251,7 +259,6 @@ export default function Cabinet() {
           ) : null}
           {screen === 'home' && user.role !== 'operator' ? (
             <Catalog
-              user={user}
               onCall={(s) => {
                 setLive({ call: s.call, join: s.join, offerer: true });
                 go('call', `/app/call/${s.call.id}`);
@@ -339,7 +346,12 @@ function Auth({ onUser }: { onUser: (u: User) => void }) {
       }>('POST', path, body);
       setToken(res.token);
       onUser(res.user);
-      history.replaceState(null, '', '/app');
+      history.replaceState(
+        null,
+        '',
+        mode === 'register' && res.user.role === 'operator' ? '/app/profile' : '/app',
+      );
+      window.dispatchEvent(new PopStateEvent('popstate'));
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -355,47 +367,13 @@ function Auth({ onUser }: { onUser: (u: User) => void }) {
         </a>
       </header>
       <main className="auth-layout">
-        <section className="auth-intro">
-          <span className="auth-intro-tag">
-            <i />
-            МЕСТО ДЛЯ ВАШЕГО РАЗГОВОРА
-          </span>
-          <div>
-            <p className="auth-intro-caption">Побудьте на своей стороне.</p>
-            <h2>
-              Выдохните.
-              <br />
-              Вы уже
-              <br />
-              <em>не одни.</em>
-            </h2>
-            <p>
-              Иногда всё начинается с простого
-              <br />
-              «давайте поговорим».
-            </p>
-          </div>
-          <div className="auth-intro-art" aria-hidden>
-            <span />
-            <span />
-            <span />
-            <Icon name="psychology" size={75} />
-          </div>
-          <span className="auth-intro-bottom">Феникс · Поддержка в вашем темпе</span>
-        </section>
         <section className="auth-card">
           <a className="auth-back" href="/">
             <Icon name="arrow" size={16} />
             На главную
           </a>
           <div className="auth-form-heading">
-            <p className="eyebrow">ВАШЕ ЛИЧНОЕ ПРОСТРАНСТВО</p>
-            <h1>{mode === 'login' ? 'Рады видеть вас' : 'Давайте знакомиться'}</h1>
-            <p className="lead">
-              {mode === 'login'
-                ? 'Войдите, чтобы найти своего специалиста и продолжить с того места, где остановились.'
-                : 'Создайте аккаунт, чтобы начать первый разговор. Выберите, как хотите присоединиться.'}
-            </p>
+            <h1>{mode === 'login' ? 'Вход в кабинет' : 'Регистрация'}</h1>
           </div>
           <form
             className="form"
@@ -416,7 +394,7 @@ function Auth({ onUser }: { onUser: (u: User) => void }) {
                   >
                     <Icon name="psychology" size={20} />
                     <span>
-                      Ищу поддержку<small>Хочу поговорить</small>
+                      Я клиент<small>Найти специалиста</small>
                     </span>
                   </button>
                   <button
@@ -427,7 +405,7 @@ function Auth({ onUser }: { onUser: (u: User) => void }) {
                   >
                     <Icon name="user" size={20} />
                     <span>
-                      Я специалист<small>Хочу помогать</small>
+                      Я специалист<small>Консультировать</small>
                     </span>
                   </button>
                 </div>
@@ -440,6 +418,7 @@ function Auth({ onUser }: { onUser: (u: User) => void }) {
                     onChange={(e) => setName(e.target.value)}
                     required
                     minLength={2}
+                    maxLength={80}
                   />
                 </label>
               </>
@@ -490,7 +469,10 @@ function Auth({ onUser }: { onUser: (u: User) => void }) {
             <button
               type="button"
               className="link auth-switch"
-              onClick={() => setMode(mode === 'login' ? 'register' : 'login')}
+              onClick={() => {
+                setErr('');
+                setMode(mode === 'login' ? 'register' : 'login');
+              }}
             >
               {mode === 'login' ? 'Нет аккаунта — зарегистрироваться' : 'Уже есть аккаунт — войти'}
             </button>
@@ -500,22 +482,17 @@ function Auth({ onUser }: { onUser: (u: User) => void }) {
               Забыли пароль?
             </a>
           )}
-          <div className="auth-form-note">
-            <Icon name="psychology" size={16} />
-            <span>Не нужно готовить правильные слова. Просто начните с себя.</span>
-          </div>
         </section>
       </main>
     </div>
   );
 }
-function Catalog({ user, onCall }: { user: User; onCall: (s: Started) => void }) {
+function Catalog({ onCall }: { onCall: (s: Started) => void }) {
   const [ops, setOps] = useState<User[] | null>(null);
   const [err, setErr] = useState('');
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('all');
   const [sort, setSort] = useState('rating');
-  const [today] = useState(() => new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }));
   const [selected, setSelected] = useState<User | null>(null);
   const closeDetails = useCallback(() => setSelected(null), []);
   const [starting, setStarting] = useState<string | null>(null);
@@ -527,6 +504,7 @@ function Catalog({ user, onCall }: { user: User; onCall: (s: Started) => void })
   const call = async (id: string, kind: 'audio' | 'video') => {
     setErr('');
     setStarting(id);
+    document.querySelectorAll('audio').forEach((player) => player.pause());
     try {
       onCall(await api<Started>('POST', '/v1/calls', { operatorId: id, kind }));
     } catch (e) {
@@ -552,39 +530,9 @@ function Catalog({ user, onCall }: { user: User; onCall: (s: Started) => void })
     <>
       <div className="page-heading">
         <div>
-          <p className="eyebrow">РАДЫ ВАС ВИДЕТЬ</p>
-          <h1>Как вы сегодня, {user.name.split(' ')[0]}?</h1>
-          <p className="lead">Найдите человека, с которым станет немного легче.</p>
+          <h1>Специалисты</h1>
         </div>
-        <span className="today-label">{today}</span>
       </div>
-      <section className="welcome-panel">
-        <div>
-          <span className="welcome-tag">
-            <i />
-            Живой разговор
-          </span>
-          <h2>
-            Не обязательно
-            <br />
-            справляться в одиночку.
-          </h2>
-          <p>
-            Выберите специалиста, который подходит именно вам.
-            <br />
-            Голосом или по видео, без долгого ожидания.
-          </p>
-          <a href="#cab-specialists" className="welcome-link">
-            Найти своего специалиста <Icon name="arrow" size={18} />
-          </a>
-        </div>
-        <div className="welcome-art" aria-hidden>
-          <span />
-          <span />
-          <span />
-          <Icon name="psychology" size={94} />
-        </div>
-      </section>
       <div className="catalog-heading" id="cab-specialists">
         <div>
           <h2>Кто сейчас на линии</h2>
@@ -633,13 +581,7 @@ function Catalog({ user, onCall }: { user: User; onCall: (s: Started) => void })
         {filtered.map((op, i) => (
           <article className="specialist-card" key={op.id}>
             <div className={`specialist-cover tone-${i % 3}`}>
-              <span className="specialist-initials">
-                {op.name
-                  .split(' ')
-                  .slice(0, 2)
-                  .map((n) => n[0])
-                  .join('')}
-              </span>
+              <Portrait user={op} className="specialist-initials" />
               <span className={`availability ${op.busy ? 'busy' : ''}`}>
                 <i />
                 {op.busy ? 'На звонке' : 'На линии'}
@@ -655,12 +597,18 @@ function Catalog({ user, onCall }: { user: User; onCall: (s: Started) => void })
               </div>
               <p className="specialist-category">
                 {CATS[op.category || ''] || 'Специалист'}
-                {op.experienceYears ? ` · ${op.experienceYears} лет практики` : ''}
+                {op.experienceYears ? ` · ${yearsLabel(op.experienceYears)} практики` : ''}
               </p>
               <p className="specialist-about">
                 {op.about || 'Познакомьтесь со специалистом и расскажите, что вас волнует.'}
               </p>
-              <button className="details-link" onClick={() => setSelected(op)}>
+              <button
+                className="details-link"
+                onClick={() => {
+                  setErr('');
+                  setSelected(op);
+                }}
+              >
                 О специалисте <Icon name="arrow" size={15} />
               </button>
               <div className="specialist-footer">
@@ -668,34 +616,7 @@ function Catalog({ user, onCall }: { user: User; onCall: (s: Started) => void })
                   <b>{rub(op.acceptsCalls === false ? op.pricePerMessage || 0 : op.pricePerMinute || 0)}</b>
                   <small>{op.acceptsCalls === false ? 'за сообщение до 500 символов' : 'за минуту'}</small>
                 </div>
-                <div className="specialist-actions">
-                  <button
-                    className="voice-button"
-                    disabled={!op.online || op.busy || op.acceptsCalls === false || starting !== null}
-                    onClick={() => call(op.id, 'audio')}
-                  >
-                    <Icon name="phone" size={17} />
-                    {starting === op.id ? 'Вызов…' : 'Голос'}
-                  </button>
-                  <button
-                    className="video-button"
-                    aria-label={`Видео: ${op.name}`}
-                    title="Видеозвонок"
-                    disabled={!op.online || op.busy || op.acceptsCalls === false || starting !== null}
-                    onClick={() => call(op.id, 'video')}
-                  >
-                    <Icon name="video" size={19} />
-                  </button>
-                  {op.acceptsChat && (
-                    <button
-                      className="tiny"
-                      disabled={!op.online}
-                      onClick={() => location.assign('/app/chats?operator=' + op.id)}
-                    >
-                      Написать
-                    </button>
-                  )}
-                </div>
+                <ContactActions op={op} disabled={starting !== null} onCall={(kind) => call(op.id, kind)} />
               </div>
             </div>
           </article>
@@ -735,6 +656,7 @@ function Catalog({ user, onCall }: { user: User; onCall: (s: Started) => void })
       {selected && (
         <SpecialistDetails
           specialist={selected}
+          error={err}
           onClose={closeDetails}
           onCall={(kind) => call(selected.id, kind)}
           disabled={starting !== null}
@@ -743,13 +665,19 @@ function Catalog({ user, onCall }: { user: User; onCall: (s: Started) => void })
     </>
   );
 }
+function yearsLabel(n: number) {
+  const form = new Intl.PluralRules('ru').select(n);
+  return n + ' ' + (form === 'one' ? 'год' : form === 'few' ? 'года' : 'лет');
+}
 function SpecialistDetails({
   specialist: op,
+  error,
   onClose,
   onCall,
   disabled,
 }: {
   specialist: User;
+  error: string;
   onClose: () => void;
   onCall: (kind: 'audio' | 'video') => void;
   disabled: boolean;
@@ -762,7 +690,9 @@ function SpecialistDetails({
       if (event.key === 'Escape') onClose();
       if (event.key !== 'Tab') return;
       const buttons = Array.from(
-        document.querySelectorAll<HTMLButtonElement>('.specialist-dialog button:not(:disabled)'),
+        document.querySelectorAll<HTMLElement>(
+          '.specialist-dialog button:not(:disabled), .specialist-dialog audio[controls]',
+        ),
       );
       const first = buttons[0],
         last = buttons[buttons.length - 1];
@@ -792,52 +722,53 @@ function SpecialistDetails({
         <button ref={closeRef} className="dialog-close" onClick={onClose} aria-label="Закрыть карточку">
           ×
         </button>
-        <span className="avatar">{op.name[0]}</span>
-        <p className="eyebrow">{CATS[op.category || ''] || 'Специалист'}</p>
-        <h2 id="specialist-title">{op.name}</h2>
-        <p className="lead">{op.about || 'Специалист пока не добавил описание.'}</p>
-        {op.education && (
-          <div className="detail-section">
-            <h3>Образование</h3>
-            <p>{op.education}</p>
+        <div className="expert-head">
+          <Portrait user={op} className="expert-photo" />
+          <div>
+            <p className="expert-role">{CATS[op.category || ''] || 'Специалист'}</p>
+            <h2 id="specialist-title">{op.name}</h2>
+            <div className="expert-meta">
+              <span>{op.busy ? 'На звонке' : op.online ? 'На линии' : 'Не в сети'}</span>
+              {op.rating ? <span>★ {op.rating.toFixed(1)}</span> : null}
+            </div>
           </div>
-        )}
-        {!!op.experienceYears && <p className="detail-section">Практика: {op.experienceYears} лет</p>}
-        <div className="dialog-rate">
-          <b>
-            {op.acceptsCalls === false
-              ? `${rub(op.pricePerMessage || 0)} / сообщение`
-              : `${rub(op.pricePerMinute || 0)} / мин`}
-          </b>
-          <span>Оплата по секундам</span>
         </div>
-        <div className="row">
-          <button
-            className="btn solid sm"
-            disabled={op.busy || op.acceptsCalls === false || disabled}
-            onClick={() => onCall('audio')}
-          >
-            <Icon name="phone" size={18} />
-            Голос
-          </button>
-          <button
-            className="tiny"
-            disabled={op.busy || op.acceptsCalls === false || disabled}
-            onClick={() => onCall('video')}
-          >
-            <Icon name="video" size={18} />
-            Видео
-          </button>
+        {op.voiceUri && <Voice src={op.voiceUri} />}
+        {op.about && <p className="expert-bio">{op.about}</p>}
+        <dl className="expert-info">
+          {op.education && (
+            <div>
+              <dt>Образование</dt>
+              <dd>{op.education}</dd>
+            </div>
+          )}
+          {!!op.experienceYears && (
+            <div>
+              <dt>Стаж</dt>
+              <dd>{yearsLabel(op.experienceYears)}</dd>
+            </div>
+          )}
+        </dl>
+        <div className="expert-rates">
+          {op.acceptsCalls !== false && (
+            <div>
+              <span>Голос и видео</span>
+              <strong>{rub(op.pricePerMinute || 0)} / мин</strong>
+            </div>
+          )}
           {op.acceptsChat && (
-            <button
-              className="tiny"
-              disabled={!op.online}
-              onClick={() => location.assign('/app/chats?operator=' + op.id)}
-            >
-              Написать
-            </button>
+            <div>
+              <span>Чат · до 500 символов</span>
+              <strong>{rub(op.pricePerMessage || 0)} / сообщение</strong>
+            </div>
           )}
         </div>
+        {error && (
+          <p className="err" role="alert">
+            {error}
+          </p>
+        )}
+        <ContactActions op={op} disabled={disabled} onCall={onCall} />
       </section>
     </div>
   );
@@ -905,7 +836,7 @@ function CallHistory({ user }: { user: User }) {
 function OperatorHome({ user, onUser }: { user: User; onUser: (u: User) => void }) {
   const [price, setPrice] = useState(String(Math.round((user.pricePerMinute || 6000) / 100)));
   const [err, setErr] = useState('');
-  const complete = !!(user.age && user.gender && user.about);
+  const complete = !!(user.age && user.gender && user.about && user.education);
   const toggle = async () => {
     setErr('');
     try {
@@ -931,7 +862,7 @@ function OperatorHome({ user, onUser }: { user: User; onUser: (u: User) => void 
         Доход {rub(user.earned || 0)}.
       </p>
       {!complete ? (
-        <p className="err">Чтобы выйти на линию, заполните возраст, пол и текст о себе в профиле.</p>
+        <p className="err">Для проверки укажите возраст, пол, образование и информацию о себе.</p>
       ) : null}
       {err ? <p className="err">{err}</p> : null}
       <div
@@ -948,7 +879,7 @@ function OperatorHome({ user, onUser }: { user: User; onUser: (u: User) => void 
             className="btn solid sm"
             style={{ marginTop: 12 }}
             onClick={toggle}
-            disabled={!complete && !user.online}
+            disabled={(!complete || user.verificationStatus !== 'approved') && !user.online}
           >
             {user.online ? 'Уйти с линии' : 'Выйти на линию'}
           </button>
@@ -992,10 +923,7 @@ function Profile({
     setErr('');
     setOk(false);
     try {
-      const body: Record<string, unknown> = { name };
-      if (about) body.about = about;
-      if (gender) body.gender = gender;
-      if (age) body.age = Number(age);
+      const body: Record<string, unknown> = { name, age: Number(age), gender, about: about.trim() };
       if (user.role === 'operator') {
         body.category = category;
         body.education = education;
@@ -1030,7 +958,13 @@ function Profile({
           >
             <label>
               Имя
-              <input value={name} onChange={(e) => setName(e.target.value)} required minLength={2} />
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+                minLength={2}
+                maxLength={80}
+              />
             </label>
             <label>
               Возраст
@@ -1051,7 +985,7 @@ function Profile({
             </label>
             <label>
               О себе
-              <textarea value={about} onChange={(e) => setAbout(e.target.value)} />
+              <textarea maxLength={600} value={about} onChange={(e) => setAbout(e.target.value)} />
             </label>
             {user.role === 'operator' ? (
               <>
@@ -1067,7 +1001,7 @@ function Profile({
                 </label>
                 <label>
                   Образование
-                  <input value={education} onChange={(e) => setEducation(e.target.value)} />
+                  <input maxLength={200} value={education} onChange={(e) => setEducation(e.target.value)} />
                 </label>
                 <label>
                   Лет практики
@@ -1079,14 +1013,21 @@ function Profile({
               </>
             ) : null}
             {err ? <p className="err">{err}</p> : null}
-            {ok ? <p className="tag ok">Сохранено</p> : null}
+            {ok &&
+              (user.role === 'operator' ? (
+                <p className="tag ok">
+                  Сохранено. <a href="/app">Перейти к проверке анкеты</a>
+                </p>
+              ) : (
+                <p className="tag ok">Сохранено</p>
+              ))}
             <button className="btn solid" type="submit">
               Сохранить
             </button>
           </form>
         </section>
         <aside className="profile-summary panel">
-          <span className="profile-avatar">{name.slice(0, 1) || 'Ф'}</span>
+          <ProfileMedia user={user} onUser={onUser} />
           <h2>{name || 'Ваше имя'}</h2>
           <span className="subtle-badge">{user.role === 'operator' ? CATS[category] : 'Личный аккаунт'}</span>
           <div className="profile-completion">

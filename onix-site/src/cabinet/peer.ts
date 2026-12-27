@@ -25,6 +25,7 @@ export class PeerCall {
   private stopped = false;
   private signals: Promise<void> = Promise.resolve();
   private offered = false;
+  private retry = 0;
   private wantOffer = false;
   private queue: Signal[] = [];
   private ice: RTCIceCandidateInit[] = [];
@@ -61,7 +62,7 @@ export class PeerCall {
     }
     this.localEl.srcObject = this.local;
     this.localEl.muted = true;
-    await this.localEl.play().catch(() => {});
+    void this.localEl.play().catch(() => {});
     this.pc = new RTCPeerConnection({
       iceServers: this.servers.map((s) => ({
         urls: s.urls,
@@ -100,6 +101,15 @@ export class PeerCall {
     const offer = await this.pc.createOffer();
     await this.pc.setLocalDescription(offer);
     sendSignal({ type: 'signal', callId: this.callId, kind: 'offer', sdp: offer.sdp });
+    let count = 0;
+    this.retry = window.setInterval(() => {
+      if (!this.pc || this.pc.remoteDescription || ++count > 5) {
+        window.clearInterval(this.retry);
+        return;
+      }
+      if (this.pc.localDescription)
+        sendSignal({ type: 'signal', callId: this.callId, kind: 'offer', sdp: this.pc.localDescription.sdp });
+    }, 2500);
   }
   async onSignal(data: Signal) {
     if (this.stopped || data.callId !== this.callId) return;
@@ -114,6 +124,10 @@ export class PeerCall {
     const pc = this.pc;
     if (!pc) return;
     if (data.kind === 'offer' && data.sdp) {
+      if (pc.remoteDescription?.type === 'offer' && pc.localDescription?.type === 'answer') {
+        sendSignal({ type: 'signal', callId: this.callId, kind: 'answer', sdp: pc.localDescription.sdp });
+        return;
+      }
       await pc.setRemoteDescription({ type: 'offer', sdp: data.sdp });
       const answer = await pc.createAnswer();
       await pc.setLocalDescription(answer);
@@ -145,6 +159,7 @@ export class PeerCall {
   }
   stop() {
     this.stopped = true;
+    window.clearInterval(this.retry);
     this.queue = [];
     this.ice = [];
     this.pc?.close();

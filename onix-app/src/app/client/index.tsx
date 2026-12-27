@@ -71,25 +71,15 @@ export default function ClientHome() {
     >
       <View style={styles.top}>
         <View style={{ flex: 1 }}>
-          <Text style={[type.eyebrow, { marginBottom: 8 }]}>ВАШЕ ПРОСТРАНСТВО</Text>
+          <Text style={[type.eyebrow, { marginBottom: 8 }]}>ФЕНИКС</Text>
           <Text style={type.title} numberOfLines={1}>
-            Как вы сегодня, {client.name.split(' ')[0]}?
+            Консультации
           </Text>
         </View>
         <Pressable onPress={() => router.push('/client/profile')}>
           <Avatar name={client.name} uri={client.avatarUri} size={46} />
         </Pressable>
       </View>
-
-      <GlassCard tinted padding={24} radius={22}>
-        <Text style={[type.eyebrow, { marginBottom: 14 }]}>ЖИВОЙ РАЗГОВОР</Text>
-        <Text style={[type.editorial, { fontSize: 32, lineHeight: 36 }]}>
-          Не обязательно справляться в одиночку.
-        </Text>
-        <Text style={[type.callout, { marginTop: 13, lineHeight: 22 }]}>
-          Выберите того, с кем хочется поговорить. Голосом или по видео — как вам комфортнее.
-        </Text>
-      </GlassCard>
 
       <Pressable onPress={() => router.push('/client/wallet')}>
         <GlassCard tinted strong radius={20} padding={20}>

@@ -1,19 +1,19 @@
 import { StatusBar } from 'expo-status-bar';
-import { Ionicons } from '@expo/vector-icons';
+
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, PermissionsAndroid, Platform, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '../../components/Avatar';
-import { GlassBackground } from '../../components/GlassBackground';
+import { LinearGradient } from 'expo-linear-gradient';
 import { GlassIconButton } from '../../components/GlassButton';
-import { GlassCard } from '../../components/GlassCard';
+
 import * as api from '../../services/api';
 import { stashJoin } from '../../services/callJoin';
 import { nativeCalls } from '../../services/nativeCalls';
 import { useRealtime } from '../../services/realtime';
-import { colors, type } from '../../theme';
+import { type } from '../../theme';
 import type { CallSession } from '../../types';
 import { formatRub } from '../../utils/format';
 export default function Incoming() {
@@ -54,6 +54,19 @@ export default function Incoming() {
     if (!call) return;
     setBusy(true);
     try {
+      if (Platform.OS === 'android') {
+        const requested = [PermissionsAndroid.PERMISSIONS.RECORD_AUDIO];
+        if (call.kind === 'video') requested.push(PermissionsAndroid.PERMISSIONS.CAMERA);
+        const result = await PermissionsAndroid.requestMultiple(requested);
+        if (requested.some((key) => result[key] !== PermissionsAndroid.RESULTS.GRANTED)) {
+          setBusy(false);
+          Alert.alert(
+            'Разрешите доступ',
+            call.kind === 'video' ? 'Нужны камера и микрофон' : 'Нужен микрофон',
+          );
+          return;
+        }
+      }
       const { join } = await api.acceptCall(call.id);
       await nativeCalls?.dismiss(call.id);
       stashJoin(call.id, join);
@@ -80,60 +93,66 @@ export default function Incoming() {
     router.back();
   };
   return (
-    <View style={[styles.root, { paddingTop: insets.top + 60, paddingBottom: insets.bottom + 48 }]}>
+    <LinearGradient
+      colors={['#473b35', '#252421', '#18231f']}
+      style={[styles.root, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 36 }]}
+    >
       <StatusBar style="light" />
-      <GlassBackground variant="call" />
-      <View style={{ alignItems: 'center', gap: 10 }}>
-        <Text style={[type.callout, { color: colors.callMuted }]}>
+      <Text style={styles.brand}>Ф Е Н И К С</Text>
+      <View style={styles.person}>
+        <View style={styles.ring}>
+          <Avatar name={call?.clientName || 'Клиент'} uri={call?.clientAvatarUri} size={104} />
+        </View>
+        <Text numberOfLines={2} adjustsFontSizeToFit style={[type.largeTitle, styles.name]}>
+          {call?.clientName || 'Клиент'}
+        </Text>
+        <Text style={styles.hint}>
           {call?.kind === 'video' ? 'Входящий видеозвонок' : 'Входящий звонок'}
+          {call ? ' · ' + formatRub(call.pricePerMinute) + '/мин' : ''}
         </Text>
-        <Avatar name={call?.clientName ?? ''} uri={call?.clientAvatarUri} size={130} />
-        <Text style={[type.largeTitle, { textAlign: 'center', color: colors.callText }]}>
-          {call?.clientName ?? ' '}
-        </Text>
-        {call ? (
-          <GlassCard padding={10} radius={20}>
-            <Text style={type.callout}>Ваш тариф {formatRub(call.pricePerMinute)}/мин</Text>
-          </GlassCard>
-        ) : null}
       </View>
-
-      <View style={{ flex: 1 }} />
-
       <View style={styles.actions}>
         <View style={styles.action}>
           <GlassIconButton
             accessibilityLabel="Отклонить звонок"
-            icon="close"
+            icon="call"
             tone="danger"
-            size={76}
+            size={72}
+            style={{ backgroundColor: '#c55247', transform: [{ rotate: '135deg' }] }}
             onPress={busy ? undefined : decline}
           />
-          <Text style={[type.callout, { color: colors.callMuted }]}>Отклонить</Text>
+          <Text style={styles.caption}>Отклонить</Text>
         </View>
         <View style={styles.action}>
           <GlassIconButton
             accessibilityLabel="Принять звонок"
             icon={call?.kind === 'video' ? 'videocam' : 'call'}
-            size={76}
             tone="light"
+            size={72}
+            style={{ backgroundColor: '#408362' }}
             onPress={busy ? undefined : accept}
-            style={styles.accept}
           />
-          <Text style={[type.callout, { color: colors.callMuted }]}>Принять</Text>
+          <Text style={styles.caption}>{busy ? 'Подождите…' : 'Ответить'}</Text>
         </View>
       </View>
-      <View style={styles.hint}>
-        <Ionicons name="shield-checkmark-outline" size={14} color="rgba(255,255,255,0.5)" />
-        <Text style={[type.caption, { color: colors.callMuted }]}>Начисления за секунды разговора</Text>
-      </View>
-    </View>
+    </LinearGradient>
   );
 }
 const styles = StyleSheet.create({
-  root: { flex: 1, paddingHorizontal: 24 },
-  actions: { flexDirection: 'row', justifyContent: 'space-around' },
-  action: { alignItems: 'center', gap: 10 },
-  accept: { backgroundColor: colors.success, borderColor: 'rgba(255,255,255,0.35)' },
-  hint: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 28 },
+  root: { flex: 1, paddingHorizontal: 18, alignItems: 'center' },
+  brand: { color: '#e4cbb7', fontSize: 13, fontWeight: '600' },
+  person: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
+  ring: {
+    padding: 10,
+    borderRadius: 74,
+    backgroundColor: '#ffffff12',
+    borderWidth: 1,
+    borderColor: '#ffffff30',
+    marginBottom: 8,
+  },
+  name: { textAlign: 'center', color: '#fffaf3' },
+  hint: { color: '#d7d4cb', textAlign: 'center', fontSize: 15 },
+  actions: { flexDirection: 'row', justifyContent: 'space-around', width: '100%', maxWidth: 440 },
+  action: { alignItems: 'center', gap: 12 },
+  caption: { color: '#fffaf3', fontSize: 15 },
 });

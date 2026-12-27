@@ -45,8 +45,8 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request) {
 	case !validEmail(in.Email):
 		writeErr(w, r, errBadRequest("Проверьте почту"))
 		return
-	case len(in.Password) < 6 || len(in.Password) > 72:
-		writeErr(w, r, errBadRequest("Пароль — от 6 до 72 символов"))
+	case utf8.RuneCountInString(in.Password) < 6 || len(in.Password) > 72:
+		writeErr(w, r, errBadRequest("Пароль должен содержать минимум 6 символов и занимать не более 72 байт"))
 		return
 	}
 
@@ -194,9 +194,12 @@ func (s *Server) updateMe(w http.ResponseWriter, r *http.Request) {
 var avatarTypes = map[string]string{"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
 
 func (s *Server) uploadAvatar(w http.ResponseWriter, r *http.Request) {
-	r.Body = http.MaxBytesReader(w, r.Body, 5<<20)
-	file, _, err := r.FormFile("file")
-	if err != nil {
+	r.Body = http.MaxBytesReader(w, r.Body, (5<<20)+(64<<10))
+	file, header, err := r.FormFile("file")
+	if err != nil || header.Size > 5<<20 {
+		if file != nil {
+			file.Close()
+		}
 		writeErr(w, r, errBadRequest("Файл не получен или больше 5 МБ"))
 		return
 	}

@@ -26,7 +26,7 @@ function IncomingCalls() {
   const { refresh } = useAuth();
   useRealtime('call.incoming', (call: CallSession) => {
     if (!isOperator) return;
-    if (nativeCalls)
+    if (nativeCalls && AppState.currentState !== 'active')
       void nativeCalls
         .showIncoming(call.id, call.clientName || 'Клиент', call.kind, call.createdAt + 60000)
         .catch(() => {});

@@ -74,6 +74,12 @@ export function VerificationPanel({ user, onUser }: { user: User; onUser: (u: Us
   const [chat, setChat] = useState<boolean | null>(null);
   const [price, setPrice] = useState<string | null>(null);
   const op = data?.user || user;
+  const missing = [
+    !op.age && 'возраст',
+    !op.gender && 'пол',
+    !op.about?.trim() && 'о себе',
+    !op.education?.trim() && 'образование',
+  ].filter(Boolean);
   const takesCalls = calls ?? op.acceptsCalls !== false;
   const takesChat = chat ?? !!op.acceptsChat;
   async function action(run: () => Promise<unknown>) {
@@ -120,6 +126,7 @@ export function VerificationPanel({ user, onUser }: { user: User; onUser: (u: Us
         До появления в каталоге анкету и квалификацию проверяет администратор. Изменение анкеты или документов
         требует новой проверки.
       </p>
+      {missing.length > 0 && <p className="wf-note">Заполните в профиле — {missing.join(', ')}.</p>}
       {op.verificationNote && <p className="wf-note">Замечание: {op.verificationNote}</p>}
       <ErrorText text={failure || error} />
       <div className="wf-columns">
@@ -165,6 +172,7 @@ export function VerificationPanel({ user, onUser }: { user: User; onUser: (u: Us
             className="btn solid sm"
             disabled={
               busy ||
+              missing.length > 0 ||
               !data?.documents.length ||
               op.verificationStatus === 'pending' ||
               op.verificationStatus === 'approved'

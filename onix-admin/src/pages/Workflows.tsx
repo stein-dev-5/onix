@@ -123,6 +123,24 @@ function VerificationDetail({ id, onChange }: { id: string; onChange: () => void
       <p>
         {u.email} · {u.age || '—'} лет · {u.category}
       </p>
+      {u.avatarUri && (
+        <img
+          alt="Фото профиля"
+          width="72"
+          height="72"
+          style={{ borderRadius: 18, objectFit: 'cover' }}
+          src={u.avatarUri}
+        />
+      )}
+      {u.voiceUri && (
+        <audio
+          style={{ width: '100%' }}
+          controls
+          preload="metadata"
+          src={u.voiceUri}
+          aria-label="Голосовая визитка"
+        />
+      )}
       <p className="workflow-body">{u.about}</p>
       <h3>Квалификация</h3>
       <p className="workflow-body">{u.education || 'Не заполнено'}</p>

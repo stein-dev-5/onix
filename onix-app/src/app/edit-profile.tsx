@@ -1,4 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
+import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
+import { VoiceEditor } from '../components/VoiceIntro';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -19,7 +21,7 @@ export default function EditProfile() {
   const isOp = user?.role === 'operator';
   const [name, setName] = useState(user?.name ?? '');
   const [avatarUri, setAvatarUri] = useState(user?.avatarUri);
-  const [pickedMime, setPickedMime] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [age, setAge] = useState(user?.age ? String(user.age) : '');
   const [gender, setGender] = useState<Gender | undefined>(user?.gender);
   const [about, setAbout] = useState(user?.about ?? '');
@@ -31,18 +33,32 @@ export default function EditProfile() {
   const [saving, setSaving] = useState(false);
   if (!user) return null;
   const pickAvatar = async () => {
-    const res = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.8,
-    });
-    if (!res.canceled) {
-      setAvatarUri(res.assets[0].uri);
-      setPickedMime(res.assets[0].mimeType ?? 'image/jpeg');
+    if (uploading || saving) return;
+    setUploading(true);
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 1,
+      });
+      if (result.canceled) return;
+      const asset = result.assets[0];
+      const photo = await manipulateAsync(asset.uri, asset.width > 960 ? [{ resize: { width: 960 } }] : [], {
+        compress: 0.84,
+        format: SaveFormat.JPEG,
+      });
+      const next = await api.uploadAvatar(photo.uri);
+      setAvatarUri(next.avatarUri);
+      setUser(next);
+    } catch (e) {
+      Alert.alert('Не удалось загрузить фото', (e as Error).message);
+    } finally {
+      setUploading(false);
     }
   };
   const save = async () => {
+    if (uploading || saving) return;
     const ageNum = age ? Number(age) : undefined;
     if (ageNum !== undefined && (!Number.isInteger(ageNum) || ageNum < 16 || ageNum > 110)) {
       return Alert.alert('Проверьте возраст', 'Укажите возраст от 16 до 110 лет');
@@ -54,7 +70,7 @@ export default function EditProfile() {
     if (name.trim().length < 2) return Alert.alert('Укажите имя');
     setSaving(true);
     try {
-      let next = await api.updateProfile({
+      const next = await api.updateProfile({
         name: name.trim(),
         age: ageNum ?? 0,
         gender: gender ?? '',
@@ -67,7 +83,6 @@ export default function EditProfile() {
             }
           : {}),
       });
-      if (pickedMime && avatarUri) next = await api.uploadAvatar(avatarUri, pickedMime);
       setUser(next);
       if (router.canGoBack()) router.back();
       else router.replace('/');
@@ -94,9 +109,10 @@ export default function EditProfile() {
             <Ionicons name="camera" size={18} color="#111" />
           </View>
         </Pressable>
-        <Text style={[type.caption, { marginTop: 10 }]}>Нажмите, чтобы сменить фото</Text>
+        <Text style={[type.caption, { marginTop: 10 }]}>{uploading ? 'Загрузка…' : 'Изменить фото'}</Text>
       </View>
 
+      {user.role === 'operator' && <VoiceEditor user={user} onChange={setUser} />}
       <GlassCard padding={18}>
         <View style={{ gap: 14 }}>
           <GlassInput label="Имя" value={name} onChangeText={setName} placeholder="Имя и фамилия" />
@@ -134,10 +150,12 @@ export default function EditProfile() {
               icon: c.icon as keyof typeof Ionicons.glyphMap,
             }))}
           />
+
           <GlassCard padding={18}>
             <View style={{ gap: 14 }}>
               <GlassInput
-                label="Образование (необязательно)"
+                label="Образование или квалификация"
+                maxLength={200}
                 value={education}
                 onChangeText={setEducation}
                 placeholder="ВУЗ, курсы, сертификаты"
@@ -169,7 +187,7 @@ export default function EditProfile() {
         <Text style={[type.caption, { textAlign: 'right', marginTop: 6 }]}>{about.length}/600</Text>
       </GlassCard>
 
-      <GlassButton title="Сохранить" loading={saving} onPress={save} />
+      <GlassButton title="Сохранить" disabled={uploading} loading={saving} onPress={save} />
     </Screen>
   );
 }

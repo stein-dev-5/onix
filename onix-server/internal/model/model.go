@@ -16,6 +16,7 @@ var Categories = map[string]bool{
 var Genders = map[string]bool{"male": true, "female": true, "other": true}
 
 type OperatorProfile struct {
+	VoiceURL           *string `json:"voiceUri,omitempty"`
 	VerificationStatus string  `json:"verificationStatus"`
 	VerificationNote   string  `json:"verificationNote,omitempty"`
 	AcceptsCalls       bool    `json:"acceptsCalls"`

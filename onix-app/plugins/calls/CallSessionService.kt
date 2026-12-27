@@ -31,7 +31,12 @@ class CallSessionService:Service() {
   try {
    check(ContextCompat.checkSelfPermission(this,Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)
    val notification=CallNotifications.ongoing(this,id,peer)
-   if(Build.VERSION.SDK_INT>=29) startForeground(CallNotifications.ACTIVE_ID,notification,ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+   if(Build.VERSION.SDK_INT>=30) {
+    var types=ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+    if(intent.getStringExtra("kind")=="video" && ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED)
+     types=types or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
+    startForeground(CallNotifications.ACTIVE_ID,notification,types)
+   }
    else startForeground(CallNotifications.ACTIVE_ID,notification)
    callId=id
    getSharedPreferences("fenix.calls",MODE_PRIVATE).edit().putString("activePeer",peer).putString("activeKind",intent.getStringExtra("kind")?:"audio").apply()

@@ -26,12 +26,13 @@ export default function Register() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const submit = async () => {
-    if (name.trim().length < 2) return Alert.alert('Укажите имя');
+    if (Array.from(name.trim()).length < 2 || Array.from(name.trim()).length > 80)
+      return Alert.alert('Укажите имя от 2 до 80 символов');
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return Alert.alert('Проверьте почту');
-    if (password.length < 6) return Alert.alert('Пароль — минимум 6 символов');
+    if (Array.from(password).length < 6) return Alert.alert('Пароль — минимум 6 символов');
     setLoading(true);
     try {
-      await signUp({ role, name, email, password });
+      await signUp({ role, name: name.trim(), email: email.trim(), password });
       router.replace(role === 'operator' ? '/edit-profile' : '/');
     } catch (e) {
       Alert.alert('Ошибка', (e as Error).message);

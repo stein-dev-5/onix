@@ -125,6 +125,15 @@ function Shell() {
         </div>
       </aside>
       <main className="main">
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
+          <button
+            type="button"
+            className="btn small"
+            onClick={() => window.dispatchEvent(new Event('fenix:refresh'))}
+          >
+            ↻ Обновить данные
+          </button>
+        </div>
         <ErrorBoundary key={location.pathname}>
           <Outlet />
         </ErrorBoundary>

@@ -9,13 +9,13 @@ export function setToken(value: string | null) {
 export class ApiError extends Error {}
 export async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = {};
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (body !== undefined && !(body instanceof FormData)) headers['Content-Type'] = 'application/json';
   const t = token();
   if (t) headers.Authorization = `Bearer ${t}`;
   const res = await fetch(path, {
     method,
     headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    body: body instanceof FormData ? body : body !== undefined ? JSON.stringify(body) : undefined,
   });
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));
@@ -28,6 +28,8 @@ export type User = {
   id: string;
   role: 'client' | 'operator' | 'admin';
   email?: string;
+  avatarUri?: string;
+  voiceUri?: string;
   name: string;
   balance?: number;
   age?: number;

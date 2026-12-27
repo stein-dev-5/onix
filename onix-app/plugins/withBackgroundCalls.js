@@ -9,6 +9,7 @@ module.exports = (config) => {
     for (const name of [
       'FOREGROUND_SERVICE',
       'FOREGROUND_SERVICE_MICROPHONE',
+      'FOREGROUND_SERVICE_CAMERA',
       'WAKE_LOCK',
       'USE_FULL_SCREEN_INTENT',
     ]) {
@@ -41,7 +42,7 @@ module.exports = (config) => {
           'android:name': 'onix.ru.calls.CallSessionService',
           'android:exported': 'false',
           'android:stopWithTask': 'false',
-          'android:foregroundServiceType': 'microphone',
+          'android:foregroundServiceType': 'microphone|camera',
         },
       },
     ];

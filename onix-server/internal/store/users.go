@@ -17,7 +17,7 @@ const userColumns = `
 	u.blocked_at, u.blocked_reason, u.auth_version,
 	p.user_id IS NOT NULL, COALESCE(p.category, ''), p.education, p.experience_years,
 	COALESCE(p.online, false), COALESCE(p.price_per_minute, 0), COALESCE(p.rating, 0)::float8,
-	COALESCE(p.reviews_count, 0), COALESCE(p.earned, 0), COALESCE(p.verification_status,'draft'), COALESCE(p.verification_note,''), COALESCE(p.accepts_calls,true), COALESCE(p.accepts_chat,false), COALESCE(p.price_per_message,0)`
+	COALESCE(p.reviews_count, 0), COALESCE(p.earned, 0), COALESCE(p.verification_status,'draft'), COALESCE(p.verification_note,''), COALESCE(p.accepts_calls,true), COALESCE(p.accepts_chat,false), COALESCE(p.price_per_message,0),p.voice_url`
 
 const userFrom = ` FROM users u LEFT JOIN operator_profiles p ON p.user_id = u.id `
 
@@ -34,7 +34,7 @@ func scanUser(row pgx.Row) (*model.User, error) {
 	err := row.Scan(&u.ID, &u.Role, &u.Email, &u.Name, &u.AvatarURL, &u.Age, &u.Gender, &u.About, &balance, &created,
 		&blocked, &u.BlockedReason, &u.AuthVersion,
 		&isOp, &p.Category, &p.Education, &p.ExperienceYears, &p.Online, &p.PricePerMinute, &p.Rating,
-		&p.ReviewsCount, &earned, &p.VerificationStatus, &p.VerificationNote, &p.AcceptsCalls, &p.AcceptsChat, &p.PricePerMessage)
+		&p.ReviewsCount, &earned, &p.VerificationStatus, &p.VerificationNote, &p.AcceptsCalls, &p.AcceptsChat, &p.PricePerMessage, &p.VoiceURL)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -103,6 +103,7 @@ func (s *Store) Credentials(ctx context.Context, email string) (id, hash string,
 type ProfilePatch struct {
 	Name      *string
 	AvatarURL *string
+	VoiceURL  *string
 	Age       *int
 	Gender    *string
 	About     *string
@@ -161,6 +162,9 @@ func (s *Store) UpdateProfile(ctx context.Context, userID string, p ProfilePatch
 	}
 
 	sets, args = nil, nil
+	if p.VoiceURL != nil {
+		add("voice_url", nullString(*p.VoiceURL))
+	}
 	if p.Category != nil {
 		add("category", *p.Category)
 	}
