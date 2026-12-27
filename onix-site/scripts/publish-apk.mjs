@@ -29,7 +29,7 @@ if (typeof versionCode !== 'number' || typeof versionName !== 'string') {
 const manifest = {
     versionCode,
     versionName,
-    apkUrl: process.env.APK_PUBLIC_URL || 'https://45-67-193-199.sslip.io/download/android',
+    apkUrl: process.env.APK_PUBLIC_URL || 'https://fenix.80-71-224-68.sslip.io/download/android',
     size,
     sha256,
     notes: process.env.APK_RELEASE_NOTES || 'Скачайте APK и установите поверх текущей версии — аккаунт и данные сохранятся.',

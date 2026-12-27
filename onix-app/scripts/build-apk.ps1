@@ -8,8 +8,8 @@ if (-not $env:ANDROID_HOME) { $env:ANDROID_HOME = Join-Path $env:LOCALAPPDATA 'A
 $env:ANDROID_SDK_ROOT = $env:ANDROID_HOME
 if (-not $env:JAVA_HOME) { $env:JAVA_HOME = 'C:\Program Files\Microsoft\jdk-17.0.18.8-hotspot' }
 $env:NODE_ENV = 'production'
-$env:EXPO_PUBLIC_API_URL = if ($env:RELEASE_API_URL) { $env:RELEASE_API_URL } else { 'https://45-67-193-199.sslip.io' }
-$env:EXPO_PUBLIC_UPDATE_URL = if ($env:RELEASE_UPDATE_URL) { $env:RELEASE_UPDATE_URL } else { 'https://45-67-193-199.sslip.io/downloads/android.json' }
+$env:EXPO_PUBLIC_API_URL = if ($env:RELEASE_API_URL) { $env:RELEASE_API_URL } else { 'https://fenix.80-71-224-68.sslip.io' }
+$env:EXPO_PUBLIC_UPDATE_URL = if ($env:RELEASE_UPDATE_URL) { $env:RELEASE_UPDATE_URL } else { 'https://fenix.80-71-224-68.sslip.io/downloads/android.json' }
 
 if (-not (Test-Path "$env:ANDROID_HOME\platforms")) { throw "Android SDK not found: $env:ANDROID_HOME" }
 if (-not (Test-Path '.\credentials\release.properties')) { throw 'credentials/release.properties is missing' }

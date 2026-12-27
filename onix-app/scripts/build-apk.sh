@@ -10,8 +10,8 @@ export ANDROID_HOME JAVA_HOME
 
 # Never embed a developer's LAN .env value into a public release.
 export NODE_ENV=production
-export EXPO_PUBLIC_API_URL="${RELEASE_API_URL:-https://45-67-193-199.sslip.io}"
-export EXPO_PUBLIC_UPDATE_URL="${RELEASE_UPDATE_URL:-https://45-67-193-199.sslip.io/downloads/android.json}"
+export EXPO_PUBLIC_API_URL="${RELEASE_API_URL:-https://fenix.80-71-224-68.sslip.io}"
+export EXPO_PUBLIC_UPDATE_URL="${RELEASE_UPDATE_URL:-https://fenix.80-71-224-68.sslip.io/downloads/android.json}"
 
 # Expose signing values to Gradle as project properties without writing them into android/.
 while IFS='=' read -r key value; do

@@ -1,6 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
-export const API_URL = (process.env.EXPO_PUBLIC_API_URL || 'https://45-67-193-199.sslip.io').replace(
+export const API_URL = (process.env.EXPO_PUBLIC_API_URL || 'https://fenix.80-71-224-68.sslip.io').replace(
   /\/$/,
   '',
 );

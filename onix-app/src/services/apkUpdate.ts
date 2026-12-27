@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import { NativeModules, Platform } from 'react-native';
 export const UPDATE_MANIFEST_URL = (
-  process.env.EXPO_PUBLIC_UPDATE_URL || 'https://45-67-193-199.sslip.io/downloads/android.json'
+  process.env.EXPO_PUBLIC_UPDATE_URL || 'https://fenix.80-71-224-68.sslip.io/downloads/android.json'
 ).replace(/\/$/, '');
 export interface ApkManifest {
   versionCode: number;
