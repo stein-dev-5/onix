@@ -99,42 +99,72 @@ def recent_events():
         database.close()
 
 
+def collect_host_status(status):
+    result = remote('metrics')
+    if result.returncode == 0:
+        metrics = json.loads(result.stdout)
+        if not isinstance(metrics, dict) or 'uptime_seconds' not in metrics:
+            raise ValueError('Invalid metrics response')
+        minutes = metrics['uptime_seconds'] // 60
+        status.update(state='online', detail=f'Время работы: {minutes // 60} ч {minutes % 60} мин', metrics=metrics)
+    elif result.returncode != 255:
+        collect_fallback_status(status)
+
+
+def collect_fallback_status(status):
+    fallback = remote('status')
+    if fallback.returncode == 0:
+        status.update(state='online', detail=fallback.stdout.strip(),
+                      metrics_error='Не удалось прочитать метрики сервера')
+
+
+def component_status(component, online):
+    if not online:
+        return {'state': 'unknown', 'detail': 'Домашний сервер недоступен'}
+    try:
+        return onix_call(component)
+    except (OSError, subprocess.TimeoutExpired):
+        return {'state': 'unknown', 'detail': 'Нет связи с домашним сервером'}
+
+
+def collect_status():
+    status = {'state': 'unreachable', 'detail': 'Сервер выключен или недоступен по сети',
+              'wake_ready': CONFIG['wake_ready'], 'metrics': None}
+    try:
+        collect_host_status(status)
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        status['detail'] = 'Не удалось получить состояние сервера. Повторите обновление.'
+    try:
+        status['minecraft'] = minecraft_call('status', timeout=8)
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        status['minecraft'] = {'state': 'unknown', 'detail': 'Не удалось узнать состояние Minecraft'}
+    status['onix'] = {name: component_status(name, status['state'] == 'online') for name in ('site', 'backend')}
+    return status
+
+
 def status_snapshot():
     with STATUS_LOCK:
         if STATUS_CACHE['expires'] > time.monotonic():
             return STATUS_CACHE['data']
-        status = {'state': 'unreachable', 'detail': 'Сервер выключен или недоступен по сети',
-                  'wake_ready': CONFIG['wake_ready'], 'metrics': None}
-        try:
-            result = remote('metrics')
-            if result.returncode == 0:
-                metrics = json.loads(result.stdout)
-                if not isinstance(metrics, dict) or 'uptime_seconds' not in metrics:
-                    raise ValueError('Invalid metrics response')
-                minutes = metrics['uptime_seconds'] // 60
-                status.update(state='online', detail=f'Время работы: {minutes // 60} ч {minutes % 60} мин', metrics=metrics)
-            elif result.returncode != 255:
-                fallback = remote('status')
-                if fallback.returncode == 0:
-                    status.update(state='online', detail=fallback.stdout.strip(),
-                                  metrics_error='Не удалось прочитать метрики сервера')
-        except (OSError, ValueError, subprocess.TimeoutExpired):
-            status['detail'] = 'Не удалось получить состояние сервера. Повторите обновление.'
-        try:
-            status['minecraft'] = minecraft_call('status', timeout=8)
-        except (OSError, ValueError, json.JSONDecodeError, subprocess.TimeoutExpired):
-            status['minecraft'] = {'state': 'unknown', 'detail': 'Не удалось узнать состояние Minecraft'}
-        status['onix'] = {}
-        for component in ('site', 'backend'):
-            try:
-                if status['state'] != 'online':
-                    status['onix'][component] = {'state': 'unknown', 'detail': 'Домашний сервер недоступен'}
-                else:
-                    status['onix'][component] = onix_call(component)
-            except (OSError, subprocess.TimeoutExpired):
-                status['onix'][component] = {'state': 'unknown', 'detail': 'Нет связи с домашним сервером'}
+        status = collect_status()
         STATUS_CACHE.update(expires=time.monotonic() + 10, data=status)
         return status
+
+
+def clear_expired(now):
+    for key in list(ATTEMPTS):
+        if now - ATTEMPTS[key]['time'] > 900:
+            del ATTEMPTS[key]
+    for key in list(SESSIONS):
+        if SESSIONS[key]['expires'] < now:
+            del SESSIONS[key]
+
+
+def send_wake_packet():
+    packet = bytes([255]) * 6 + bytes.fromhex(CONFIG['mac'].replace(':', '')) * 16
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
+        for _ in range(3):
+            udp.sendto(packet, (CONFIG['home_address'], CONFIG['wake_port']))
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -243,71 +273,76 @@ class Handler(BaseHTTPRequestHandler):
                 return
             LAST_ACTION = time.monotonic()
             try:
-                if action in ('onix-site-start', 'onix-backend-start', 'onix-site-stop', 'onix-backend-stop'):
-                    component = 'site' if action.startswith('onix-site-') else 'backend'
-                    operation = 'start' if action.endswith('-start') else 'stop'
-                    result = onix_call(component, operation)
-                    if result.get('ok') is False:
-                        audit_event(action, self.client_address_text(), result['error'])
-                        self.reply(502, {'error': result['error']})
-                        return
-                    audit_event(action, self.client_address_text(), result['message'])
-                    STATUS_CACHE['expires'] = 0
-                    self.reply(200, {'message': result['message']})
-                    return
-                if action in ('mc-on', 'mc-off'):
-                    result = minecraft_call('start' if action == 'mc-on' else 'stop')
-                    if result.get('ok') is False:
-                        audit_event(action, self.client_address_text(), result.get('error') or 'Команда не выполнена')
-                        self.reply(502, {'error': result.get('error') or 'Не удалось выполнить команду Minecraft'})
-                        return
-                    message = result.get('message') or 'Команда Minecraft принята.'
-                    logging.info('Minecraft action: %s', action)
-                    audit_event(action, self.client_address_text(), message)
-                    STATUS_CACHE['expires'] = 0
-                    self.reply(200, {'message': message})
-                    return
-                if action == 'on':
-                    if not CONFIG['wake_ready']:
-                        self.reply(503, {'error': 'Включение через интернет ещё настраивается'})
-                        return
-                    packet = b'\xff' * 6 + bytes.fromhex(CONFIG['mac'].replace(':', '')) * 16
-                    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
-                        for _ in range(3):
-                            udp.sendto(packet, (CONFIG['home_address'], CONFIG['wake_port']))
-                    message = 'Команда включения отправлена. Загрузка обычно занимает около минуты.'
-                else:
-                    result = remote(action)
-                    if result.returncode != 0:
-                        audit_event(action, self.client_address_text(), 'Не удалось подтвердить команду')
-                        self.reply(502, {'error': 'Не удалось подтвердить команду. Обновите состояние сервера.'})
-                        return
-                    message = 'Команда выключения принята.' if action == 'off' else 'Команда перезагрузки принята.'
-                logging.info('Power action: %s', action)
-                audit_event(action, self.client_address_text(), message)
-                STATUS_CACHE['expires'] = 0
-                self.reply(200, {'message': message})
+                self.execute_action(action)
             except (OSError, subprocess.TimeoutExpired, ValueError):
-                if action.startswith('onix-'):
-                    audit_event(action, self.client_address_text(), 'Ошибка связи со службой Феникса')
-                    self.reply(502, {'error': 'Не удалось связаться с домашним сервером'})
-                elif action in ('mc-on', 'mc-off'):
-                    audit_event(action, self.client_address_text(), 'Ошибка управления Minecraft')
-                    self.reply(502, {'error': 'Не удалось связаться с управлением Minecraft'})
-                else:
-                    audit_event(action, self.client_address_text(), 'Ошибка связи с домашним сервером')
-                    self.reply(502, {'error': 'Ошибка связи с домашним сервером'})
+                self.action_error(action)
+
+    def execute_action(self, action):
+        if action.startswith('onix-'):
+            return self.fenix_action(action)
+        if action in ('mc-on', 'mc-off'):
+            return self.minecraft_action(action)
+        return self.power_action(action)
+
+    def fenix_action(self, action):
+        component = 'site' if action.startswith('onix-site-') else 'backend'
+        operation = 'start' if action.endswith('-start') else 'stop'
+        result = onix_call(component, operation)
+        if result.get('ok') is False:
+            audit_event(action, self.client_address_text(), result['error'])
+            self.reply(502, {'error': result['error']})
+            return
+        audit_event(action, self.client_address_text(), result['message'])
+        STATUS_CACHE['expires'] = 0
+        self.reply(200, {'message': result['message']})
+
+    def minecraft_action(self, action):
+        result = minecraft_call('start' if action == 'mc-on' else 'stop')
+        if result.get('ok') is False:
+            audit_event(action, self.client_address_text(), result.get('error') or 'Команда не выполнена')
+            self.reply(502, {'error': result.get('error') or 'Не удалось выполнить команду Minecraft'})
+            return
+        message = result.get('message') or 'Команда Minecraft принята.'
+        logging.info('Minecraft action: %s', action)
+        audit_event(action, self.client_address_text(), message)
+        STATUS_CACHE['expires'] = 0
+        self.reply(200, {'message': message})
+
+    def power_action(self, action):
+        if action == 'on':
+            if not CONFIG['wake_ready']:
+                self.reply(503, {'error': 'Включение через интернет ещё настраивается'})
+                return
+            send_wake_packet()
+            message = 'Команда включения отправлена. Загрузка обычно занимает около минуты.'
+        else:
+            result = remote(action)
+            if result.returncode != 0:
+                audit_event(action, self.client_address_text(), 'Не удалось подтвердить команду')
+                self.reply(502, {'error': 'Не удалось подтвердить команду. Обновите состояние сервера.'})
+                return
+            message = 'Команда выключения принята.' if action == 'off' else 'Команда перезагрузки принята.'
+        logging.info('Power action: %s', action)
+        audit_event(action, self.client_address_text(), message)
+        STATUS_CACHE['expires'] = 0
+        self.reply(200, {'message': message})
+
+    def action_error(self, action):
+        if action.startswith('onix-'):
+            audit_event(action, self.client_address_text(), 'Ошибка связи со службой Феникса')
+            self.reply(502, {'error': 'Не удалось связаться с домашним сервером'})
+        elif action in ('mc-on', 'mc-off'):
+            audit_event(action, self.client_address_text(), 'Ошибка управления Minecraft')
+            self.reply(502, {'error': 'Не удалось связаться с управлением Minecraft'})
+        else:
+            audit_event(action, self.client_address_text(), 'Ошибка связи с домашним сервером')
+            self.reply(502, {'error': 'Ошибка связи с домашним сервером'})
 
     def login(self, data):
         address = self.client_address_text()
         now = time.time()
         with LOCK:
-            for key in list(ATTEMPTS):
-                if now - ATTEMPTS[key]['time'] > 900:
-                    del ATTEMPTS[key]
-            for key in list(SESSIONS):
-                if SESSIONS[key]['expires'] < now:
-                    del SESSIONS[key]
+            clear_expired(now)
             entry = ATTEMPTS.get(address, {'count': 0, 'time': now})
             if entry['count'] >= 8 or len(ATTEMPTS) >= 4096:
                 self.reply(429, {'error': 'Слишком много попыток. Повторите через 15 минут.'})
@@ -333,9 +368,13 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(200, {'csrf': csrf}, cookie=f'home_session={token}; Path=/power/; Secure; HttpOnly; SameSite=Strict; Max-Age=2592000')
 
 
-if __name__ == '__main__':
+def serve_panel():
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(message)s')
     AUDIT_DB.parent.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(AUDIT_DB) as database:
         database.execute('CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY, time REAL NOT NULL, action TEXT NOT NULL, address TEXT NOT NULL, detail TEXT NOT NULL)')
     ThreadingHTTPServer(('172.18.0.1', 8766), Handler).serve_forever()
+
+
+if __name__ == '__main__':
+    serve_panel()

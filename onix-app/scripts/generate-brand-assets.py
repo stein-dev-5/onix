@@ -1,4 +1,3 @@
-"""Generate all Феникс PNG assets from the approved vector mark. Requires Pillow."""
 from pathlib import Path
 import re
 import shutil
@@ -10,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "assets"
 SVG = OUT / "phoenix-mark.svg"
 SITE_PUBLIC = ROOT.parent / "onix-site" / "public"
-SS = 4                                                              
+SS = 4
 PX = 512 * SS
 
 
@@ -26,34 +25,35 @@ def cubic(a, b, c, d, steps=40):
     return result
 
 
+def read_point(tokens):
+    return float(next(tokens)), float(next(tokens))
+
+
+def append_segment(command, tokens, points, current):
+    if command in ("M", "L"):
+        current = read_point(tokens)
+        points.append(current)
+    if command == "C":
+        control_start = read_point(tokens)
+        control_end = read_point(tokens)
+        destination = read_point(tokens)
+        points.extend(cubic(current, control_start, control_end, destination))
+        current = destination
+    if command == "Z" and points:
+        current = points[0]
+        if points[-1] != current:
+            points.append(current)
+    return current
+
+
 def parse_path(data):
-    tokens = re.findall(r"[MLCZ]|-?\d*\.?\d+", data)
-    paths, points, current, start = [], [], None, None
-    i = 0
-    while i < len(tokens):
-        command = tokens[i]
-        i += 1
-        if command in ("M", "L"):
-            point = (float(tokens[i]), float(tokens[i + 1]))
-            i += 2
-            if command == "M":
-                if points:
-                    paths.append(points)
-                points = [point]
-                start = point
-            else:
-                points.append(point)
-            current = point
-        elif command == "C":
-            values = list(map(float, tokens[i:i + 6]))
-            i += 6
-            b, c, d = (values[0], values[1]), (values[2], values[3]), (values[4], values[5])
-            points.extend(cubic(current, b, c, d))
-            current = d
-        elif command == "Z" and start:
-            if points[-1] != start:
-                points.append(start)
-            current = start
+    tokens = iter(re.findall(r"[MLCZ]|-?\d*\.?\d+", data))
+    paths, points, current = [], [], None
+    for command in tokens:
+        if command == "M" and points:
+            paths.append(points)
+            points = []
+        current = append_segment(command, tokens, points, current)
     if points:
         paths.append(points)
     return paths
@@ -90,29 +90,31 @@ def rgba(value, monochrome=False):
     return tuple(int(value[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
 
 
+def trace_outline(draw, points, width, color):
+    draw.line(points, fill=color, width=width)
+    radius = width / 2
+    for x, y in points:
+        draw.ellipse((x - radius, y - radius, x + radius, y + radius), fill=color)
+
+
+def draw_path(draw, item, path, scale, tx, ty, monochrome):
+    points = [
+        (((x + item["dx"]) * scale + tx) * SS, ((y + item["dy"]) * scale + ty) * SS)
+        for x, y in path
+    ]
+    if item["fill"] != "none":
+        draw.polygon(points, fill=rgba(item["fill"], monochrome))
+    if item["stroke"] != "none":
+        width = max(1, round(item["width"] * scale * SS))
+        trace_outline(draw, points, width, rgba(item["stroke"], monochrome))
+
+
 def mark(scale, tx, ty, monochrome=False):
     layer = Image.new("RGBA", (PX, PX), (0, 0, 0, 0))
     draw = ImageDraw.Draw(layer)
     for item in PATHS:
         for path in item["paths"]:
-            points = [
-                (((x + item["dx"]) * scale + tx) * SS, ((y + item["dy"]) * scale + ty) * SS)
-                for x, y in path
-            ]
-            if item["fill"] != "none":
-                draw.polygon(points, fill=rgba(item["fill"], monochrome))
-            if item["stroke"] != "none":
-                width = max(1, round(item["width"] * scale * SS))
-                color = rgba(item["stroke"], monochrome)
-                draw.line(points, fill=color, width=width)
-                                                                                          
-                radius = width / 2
-                for x, y in points:
-                    draw.ellipse((x - radius, y - radius, x + radius, y + radius), fill=color)
-                if points[0] != points[-1]:
-                    radius = width / 2
-                    for x, y in (points[0], points[-1]):
-                        draw.ellipse((x - radius, y - radius, x + radius, y + radius), fill=rgba(item["stroke"], monochrome))
+            draw_path(draw, item, path, scale, tx, ty, monochrome)
     return layer
 
 
@@ -129,7 +131,7 @@ def save(image, path):
     image.resize((1024, 1024), Image.Resampling.LANCZOS).save(path, optimize=True)
 
 
-def main():
+def generate_assets():
     OUT.mkdir(exist_ok=True)
     SITE_PUBLIC.mkdir(parents=True, exist_ok=True)
     base = background()
@@ -152,4 +154,4 @@ def print_generated_assets(source):
 
 
 if __name__ == "__main__":
-    main()
+    generate_assets()

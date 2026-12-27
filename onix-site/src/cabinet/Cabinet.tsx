@@ -760,19 +760,18 @@ function SpecialistDetails({
     closeRef.current?.focus();
     const key = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
-      if (event.key === 'Tab') {
-        const buttons = Array.from(
-          document.querySelectorAll<HTMLButtonElement>('.specialist-dialog button:not(:disabled)'),
-        );
-        const first = buttons[0],
-          last = buttons[buttons.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
-          event.preventDefault();
-          last?.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
-          event.preventDefault();
-          first?.focus();
-        }
+      if (event.key !== 'Tab') return;
+      const buttons = Array.from(
+        document.querySelectorAll<HTMLButtonElement>('.specialist-dialog button:not(:disabled)'),
+      );
+      const first = buttons[0],
+        last = buttons[buttons.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
       }
     };
     document.addEventListener('keydown', key);

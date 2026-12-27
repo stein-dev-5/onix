@@ -23,12 +23,14 @@ function selectTab(name, focus = false) {
 tabButtons.forEach((button, index) => {
   button.addEventListener('click', () => selectTab(button.dataset.tab));
   button.addEventListener('keydown', (event) => {
-    let next = index;
-    if (event.key === 'ArrowRight') next = (index + 1) % tabButtons.length;
-    else if (event.key === 'ArrowLeft') next = (index - 1 + tabButtons.length) % tabButtons.length;
-    else if (event.key === 'Home') next = 0;
-    else if (event.key === 'End') next = tabButtons.length - 1;
-    else return;
+    const positions = new Map([
+      ['ArrowRight', (index + 1) % tabButtons.length],
+      ['ArrowLeft', (index - 1 + tabButtons.length) % tabButtons.length],
+      ['Home', 0],
+      ['End', tabButtons.length - 1],
+    ]);
+    const next = positions.get(event.key);
+    if (next === undefined) return;
     event.preventDefault();
     selectTab(tabButtons[next].dataset.tab, true);
   });

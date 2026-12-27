@@ -119,10 +119,14 @@ export class PeerCall {
       await pc.setLocalDescription(answer);
       sendSignal({ type: 'signal', callId: this.callId, kind: 'answer', sdp: answer.sdp });
       await this.flushIce();
-    } else if (data.kind === 'answer' && data.sdp) {
+      return;
+    }
+    if (data.kind === 'answer' && data.sdp) {
       if (!pc.currentRemoteDescription) await pc.setRemoteDescription({ type: 'answer', sdp: data.sdp });
       await this.flushIce();
-    } else if (data.kind === 'ice' && data.candidate) {
+      return;
+    }
+    if (data.kind === 'ice' && data.candidate) {
       if (!pc.remoteDescription) this.ice.push(data.candidate);
       else await pc.addIceCandidate(data.candidate);
     }

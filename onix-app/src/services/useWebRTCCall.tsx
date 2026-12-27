@@ -95,10 +95,14 @@ export function useWebRTCCall(
       await pc.setLocalDescription(answer);
       sendSignal({ type: 'signal', callId: data.callId, kind: 'answer', sdp: answer.sdp });
       await flushIce(pc);
-    } else if (data.kind === 'answer' && data.sdp) {
+      return;
+    }
+    if (data.kind === 'answer' && data.sdp) {
       if (!pc.remoteDescription) await pc.setRemoteDescription({ type: 'answer', sdp: data.sdp });
       await flushIce(pc);
-    } else if (data.kind === 'ice' && data.candidate) {
+      return;
+    }
+    if (data.kind === 'ice' && data.candidate) {
       if (!pc.remoteDescription) iceQueue.current.push(data.candidate);
       else await pc.addIceCandidate(data.candidate);
     }
@@ -164,11 +168,13 @@ export function useWebRTCCall(
       };
       pc.onconnectionstatechange = () => {
         if (cancelled) return;
-        if (pc.connectionState === 'connected') setStatus('joined');
-        else if (pc.connectionState === 'failed') {
+        const state = pc.connectionState;
+        if (state === 'connected') setStatus('joined');
+        if (state === 'failed') {
           setError('Не удалось соединиться. Проверьте сеть и повторите звонок.');
           setStatus('error');
-        } else if (pc.connectionState === 'disconnected') setStatus('joining');
+        }
+        if (state === 'disconnected') setStatus('joining');
       };
       pc.ontrack = (e) => {
         const remote = e.streams[0];

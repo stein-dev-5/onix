@@ -43,6 +43,8 @@ try {
                 let body = {};
                 if (path === '/v1/me')
                     body = user;
+                else if (path === '/v1/me/verification')
+                    body = { user: { ...user, verificationStatus: 'approved' }, documents: [] };
                 else if (path === '/v1/operators')
                     body = [operator];
                 else if (path === '/v1/calls' && method === 'POST') {
