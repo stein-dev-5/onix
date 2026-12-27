@@ -38,7 +38,6 @@ func (s *Server) uploadVoice(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, r, errBadRequest("Запись больше 10 МБ"))
 		return
 	}
-	// A seekable input is needed for Android M4A files with a trailing index.
 	input, ok := file.(*os.File)
 	if !ok {
 		writeErr(w, r, errBadRequest("Отправьте один аудиофайл"))
