@@ -37,10 +37,26 @@ func Execute(arguments []string) {
 }
 
 func dispatch(arguments []string) error {
+	if len(arguments) == 1 && arguments[0] == "migrate" {
+		return migrateDatabase(os.Getenv("DATABASE_URL"))
+	}
 	if len(arguments) > 0 && arguments[0] == "create-admin" {
 		return createAdmin(arguments[1:])
 	}
 	return run()
+}
+
+func migrateDatabase(databaseURL string) error {
+	if databaseURL == "" {
+		return errors.New("DATABASE_URL is required for migrate")
+	}
+	ctx := context.Background()
+	pool, err := db.Open(ctx, databaseURL)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	return db.Migrate(ctx, pool)
 }
 
 func run() error {

@@ -1,5 +1,5 @@
 [Unit]
-Description=Onix API and WebRTC
+Description=Fenix API and WebRTC
 After=network-online.target postgresql.service
 Wants=network-online.target
 Requires=postgresql.service
@@ -17,7 +17,7 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/opt/onix/uploads /opt/onix/private
+ReadWritePaths=/opt/onix/uploads /opt/onix/private -/opt/onix/backups
 
 [Install]
 WantedBy=multi-user.target

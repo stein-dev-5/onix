@@ -38,8 +38,7 @@ func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
 	}
 	defer conn.Exec(context.Background(), `SELECT pg_advisory_unlock(727374)`)
 
-	if _, err := conn.Exec(ctx, `CREATE TABLE IF NOT EXISTS schema_migrations (
-		version text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())`); err != nil {
+	if err := ensureMigrationTable(ctx, conn); err != nil {
 		return err
 	}
 
@@ -55,6 +54,17 @@ func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
 		}
 	}
 	return nil
+}
+
+func ensureMigrationTable(ctx context.Context, connection *pgxpool.Conn) error {
+	var exists bool
+	err := connection.QueryRow(ctx, "SELECT to_regclass('schema_migrations') IS NOT NULL").Scan(&exists)
+	if err != nil || exists {
+		return err
+	}
+	_, err = connection.Exec(ctx, `CREATE TABLE schema_migrations (
+		version text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())`)
+	return err
 }
 
 func applyMigration(ctx context.Context, connection *pgxpool.Conn, name string) error {
