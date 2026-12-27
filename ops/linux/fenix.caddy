@@ -1,0 +1,9 @@
+fenix.80-71-224-68.sslip.io {
+    encode zstd gzip
+    reverse_proxy https://45.61.47.9 {
+        header_up Host {host}
+        transport http {
+            tls_trust_pool file /data/fenix-origin.crt
+        }
+    }
+}

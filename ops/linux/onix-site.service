@@ -1,5 +1,5 @@
 [Unit]
-Description=Onix website
+Description=Fenix website
 After=network-online.target
 Wants=network-online.target
 
