@@ -18,8 +18,6 @@ var (
 	ErrNegativeBalance = errors.New("balance would become negative")
 )
 
-// ─── Call timeline ───────────────────────────────────────────────────────────
-
 func (s *Store) AddCallEvent(ctx context.Context, callID, source, typ string, details map[string]any) error {
 	if details == nil {
 		details = map[string]any{}
@@ -33,7 +31,6 @@ func (s *Store) AddCallEvent(ctx context.Context, callID, source, typ string, de
 	return err
 }
 
-// CountCallEvents counts events a participant reported for a call (abuse guard).
 func (s *Store) CountCallEvents(ctx context.Context, callID, source string) (int, error) {
 	var n int
 	err := s.db.QueryRow(ctx, `SELECT count(*) FROM call_events WHERE call_id = $1 AND source = $2`, callID, source).Scan(&n)
@@ -62,9 +59,6 @@ func (s *Store) CallEvents(ctx context.Context, callID string) ([]model.CallEven
 	return out, rows.Err()
 }
 
-// ─── Reports ─────────────────────────────────────────────────────────────────
-
-// CreateReport files a complaint by a participant about the other side of a finished call.
 func (s *Store) CreateReport(ctx context.Context, reporterID, callID, reason, comment string) (string, error) {
 	var clientID, operatorID, status string
 	err := s.db.QueryRow(ctx, `SELECT client_id, operator_id, status FROM calls WHERE id = $1`, callID).
@@ -124,7 +118,7 @@ func (s *Store) Reports(ctx context.Context, status string, limit int) ([]model.
 		q += `WHERE r.status = $2 `
 		args = append(args, status)
 	}
-	// Open reports: oldest first (a queue). Others: newest first.
+
 	if status == "open" {
 		q += `ORDER BY r.created_at LIMIT $1`
 	} else {
@@ -167,9 +161,6 @@ func (s *Store) ReportsForCall(ctx context.Context, callID string) ([]model.Repo
 	return out, rows.Err()
 }
 
-// ResolveReport closes an open report. A refund (kopecks) is credited to the
-// call's client and taken from the operator's earnings in proportion to their
-// share, so the platform and the operator both give back their part.
 func (s *Store) ResolveReport(ctx context.Context, adminID, reportID, status, resolution string, refund int64) (*model.Report, error) {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
@@ -201,7 +192,6 @@ func (s *Store) ResolveReport(ctx context.Context, adminID, reportID, status, re
 	return s.ReportByID(ctx, reportID)
 }
 
-// RefundCall returns money for a call outside of a report (admin action).
 func (s *Store) RefundCall(ctx context.Context, callID string, amount int64, title string) error {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
@@ -240,9 +230,6 @@ func refundCall(ctx context.Context, tx pgx.Tx, callID string, amount int64, tit
 	return err
 }
 
-// ─── Audit log ───────────────────────────────────────────────────────────────
-
-// Audit records an admin action or automatic decision; actorID "" = the system.
 func (s *Store) Audit(ctx context.Context, actorID, action, targetID string, details map[string]any) error {
 	if details == nil {
 		details = map[string]any{}
@@ -285,8 +272,6 @@ func (s *Store) AuditLog(ctx context.Context, targetID string, limit int) ([]mod
 	return out, rows.Err()
 }
 
-// ─── Admin: users, calls, stats ──────────────────────────────────────────────
-
 type UserFilter struct {
 	Query   string
 	Role    string
@@ -325,12 +310,11 @@ func (s *Store) IsBlocked(ctx context.Context, userID string) (bool, error) {
 	var blocked bool
 	err := s.db.QueryRow(ctx, `SELECT blocked_at IS NOT NULL FROM users WHERE id = $1`, userID).Scan(&blocked)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return true, nil // deleted user: treat as blocked
+		return true, nil
 	}
 	return blocked, err
 }
 
-// SetBlocked blocks (reason != "") or unblocks a user. Blocking an operator also takes them offline.
 func (s *Store) SetBlocked(ctx context.Context, userID, reason string, blocked bool) error {
 	var err error
 	if blocked {
@@ -344,7 +328,6 @@ func (s *Store) SetBlocked(ctx context.Context, userID, reason string, blocked b
 	return err
 }
 
-// AdjustBalance adds a signed correction to a client's balance with a visible transaction.
 func (s *Store) AdjustBalance(ctx context.Context, clientID string, amount int64, title string) (int64, error) {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
@@ -398,7 +381,6 @@ func (s *Store) AdminCalls(ctx context.Context, f CallFilter) ([]model.Call, int
 	return out, total, rows.Err()
 }
 
-// LiveCallIDs returns ringing/active calls where the user takes part.
 func (s *Store) LiveCallIDs(ctx context.Context, userID string) ([]string, error) {
 	rows, err := s.db.Query(ctx,
 		`SELECT id FROM calls WHERE (client_id = $1 OR operator_id = $1) AND status IN ('ringing', 'active')`, userID)
@@ -437,8 +419,6 @@ func (s *Store) Stats(ctx context.Context) (*model.Stats, error) {
 	return &st, err
 }
 
-// ─── Presence helpers ────────────────────────────────────────────────────────
-
 func (s *Store) OnlineOperatorIDs(ctx context.Context) ([]string, error) {
 	rows, err := s.db.Query(ctx, `SELECT user_id FROM operator_profiles WHERE online`)
 	if err != nil {
@@ -456,7 +436,6 @@ func (s *Store) OnlineOperatorIDs(ctx context.Context) ([]string, error) {
 	return ids, rows.Err()
 }
 
-// TakeOffline sets an online operator offline; reports whether anything changed.
 func (s *Store) TakeOffline(ctx context.Context, operatorID string) (bool, error) {
 	tag, err := s.db.Exec(ctx, `UPDATE operator_profiles SET online = false, missed_in_row = 0 WHERE user_id = $1 AND online`, operatorID)
 	return tag.RowsAffected() > 0, err
@@ -475,21 +454,6 @@ func (s *Store) ResetMissed(ctx context.Context, operatorID string) error {
 	return err
 }
 
-// ─── Lessons (admin) ─────────────────────────────────────────────────────────
-
-func (s *Store) CreateLesson(ctx context.Context, l model.Lesson) error {
-	_, err := s.db.Exec(ctx,
-		`INSERT INTO lessons (id, title, author, category, duration_min, video_url, cover_from, cover_to, description, position)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, (SELECT COALESCE(max(position), 0) + 1 FROM lessons))`,
-		l.ID, l.Title, l.Author, l.Category, l.DurationMin, l.VideoURL, l.Cover[0], l.Cover[1], l.Description)
-	return err
-}
-
-func (s *Store) DeleteLesson(ctx context.Context, id string) error {
-	return s.execOne(ctx, `DELETE FROM lessons WHERE id = $1`, id)
-}
-
-// PublicStats is what the website shows: how many specialists are available and how they are rated.
 func (s *Store) PublicStats(ctx context.Context) (*model.PublicStats, error) {
 	var st model.PublicStats
 	err := s.db.QueryRow(ctx, `SELECT

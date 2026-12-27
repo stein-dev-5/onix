@@ -7,7 +7,6 @@ import (
 	"onix/server/internal/model"
 )
 
-// TopUp credits a client's balance and records the transaction atomically.
 func (s *Store) TopUp(ctx context.Context, clientID string, amount int64, title string) (balance int64, err error) {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
@@ -80,27 +79,6 @@ func (s *Store) DeviceTokens(ctx context.Context, userID string) ([]string, erro
 	return out, rows.Err()
 }
 
-func (s *Store) Lessons(ctx context.Context) ([]model.Lesson, error) {
-	rows, err := s.db.Query(ctx,
-		`SELECT id, title, author, category, duration_min, video_url, cover_from, cover_to, description
-		 FROM lessons ORDER BY position, id`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := []model.Lesson{}
-	for rows.Next() {
-		var l model.Lesson
-		if err := rows.Scan(&l.ID, &l.Title, &l.Author, &l.Category, &l.DurationMin, &l.VideoURL,
-			&l.Cover[0], &l.Cover[1], &l.Description); err != nil {
-			return nil, err
-		}
-		out = append(out, l)
-	}
-	return out, rows.Err()
-}
-
-// NativeCallDeviceTokens identifies APKs that can render incoming calls without JS.
 func (s *Store) NativeCallDeviceTokens(ctx context.Context, userID string) ([]string, error) {
 	rows, err := s.db.Query(ctx, `SELECT token FROM devices WHERE user_id = $1 AND native_calls AND updated_at > now() - interval '30 days'`, userID)
 	if err != nil {

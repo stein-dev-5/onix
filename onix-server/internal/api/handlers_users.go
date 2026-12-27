@@ -135,7 +135,7 @@ func (s *Server) updateMe(w http.ResponseWriter, r *http.Request) {
 		}
 		p.Name = &n
 	}
-	// Age 0 clears the field.
+
 	if in.Age != nil && *in.Age != 0 && (*in.Age < 16 || *in.Age > 110) {
 		writeErr(w, r, errBadRequest("Укажите возраст от 16 до 110 лет"))
 		return
@@ -182,7 +182,7 @@ func (s *Server) updateMe(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, r, err)
 		return
 	}
-	// An operator who clears required fields goes offline.
+
 	if user.OperatorProfile != nil && user.Online && !user.ProfileComplete() {
 		if err := s.store.SetOnline(r.Context(), user.ID, false); err == nil {
 			user.Online = false
@@ -324,7 +324,7 @@ func (s *Server) listOperators(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, r, errBadRequest("Некорректная категория"))
 		return
 	}
-	f := store.OperatorFilter{Category: category, OnlineOnly: r.URL.Query().Get("online") == "true"}
+	f := store.OperatorFilter{Query: strings.TrimSpace(r.URL.Query().Get("q")), Category: category, OnlineOnly: r.URL.Query().Get("online") == "true"}
 	if r.URL.Query().Get("favorites") == "true" {
 		f.FavoritesOf = who(r).UserID
 	}

@@ -1,0 +1,18 @@
+[Unit]
+Description=Резервное копирование базы Феникса
+After=postgresql.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=onix
+Group=onix
+EnvironmentFile=/opt/onix/.env
+ExecStart=/usr/bin/python3 /opt/onix/source/ops/database/backup.py
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/onix/backups
+

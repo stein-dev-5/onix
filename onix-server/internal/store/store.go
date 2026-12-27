@@ -1,4 +1,3 @@
-// Package store contains all SQL. Handlers and services never write SQL themselves.
 package store
 
 import (
@@ -6,6 +5,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jackc/pgx/v5/stdlib"
+	"github.com/uptrace/bun"
+	"github.com/uptrace/bun/dialect/pgdialect"
 )
 
 var (
@@ -17,10 +19,13 @@ var (
 )
 
 type Store struct {
-	db *pgxpool.Pool
+	db  *pgxpool.Pool
+	orm *bun.DB
 }
 
-func New(db *pgxpool.Pool) *Store { return &Store{db: db} }
+func New(pool *pgxpool.Pool) *Store {
+	return &Store{db: pool, orm: bun.NewDB(stdlib.OpenDBFromPool(pool), pgdialect.New())}
+}
 
 func isCheckViolation(err error) bool {
 	var pgErr *pgconn.PgError

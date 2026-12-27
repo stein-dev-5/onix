@@ -92,7 +92,6 @@ func (s *Store) UserByID(ctx context.Context, id string) (*model.User, error) {
 	return scanUser(s.db.QueryRow(ctx, `SELECT `+userColumns+userFrom+`WHERE u.id = $1`, id))
 }
 
-// Credentials returns the user id and password hash for an email.
 func (s *Store) Credentials(ctx context.Context, email string) (id, hash string, err error) {
 	err = s.db.QueryRow(ctx, `SELECT id, password_hash FROM users WHERE email = $1`, email).Scan(&id, &hash)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -101,7 +100,6 @@ func (s *Store) Credentials(ctx context.Context, email string) (id, hash string,
 	return id, hash, err
 }
 
-// ProfilePatch: nil = leave unchanged; pointer to "" (or 0 for ints where noted) = clear.
 type ProfilePatch struct {
 	Name      *string
 	AvatarURL *string
@@ -179,18 +177,9 @@ func (s *Store) UpdateProfile(ctx context.Context, userID string, p ProfilePatch
 		}
 	}
 
-	if old.Role == model.RoleOperator {
-		value := func(p *string) string {
-			if p == nil {
-				return ""
-			}
-			return *p
-		}
-		changed := (p.Name != nil && *p.Name != old.Name) || (p.Gender != nil && *p.Gender != value(old.Gender)) || (p.Age != nil && (old.Age == nil || *p.Age != *old.Age)) || (p.AvatarURL != nil && *p.AvatarURL != value(old.AvatarURL)) || (p.About != nil && *p.About != value(old.About)) || (p.Education != nil && *p.Education != value(old.Education)) || (p.Category != nil && *p.Category != old.Category) || (p.ExperienceYears != nil && (old.ExperienceYears == nil || *p.ExperienceYears != *old.ExperienceYears))
-		if changed {
-			if _, err = tx.Exec(ctx, `UPDATE operator_profiles SET verification_status='draft',verification_note='',online=false WHERE user_id=$1`, userID); err != nil {
-				return nil, err
-			}
+	if profileRequiresReverification(old, p) {
+		if _, err = tx.Exec(ctx, `UPDATE operator_profiles SET verification_status='draft',verification_note='',online=false WHERE user_id=$1`, userID); err != nil {
+			return nil, err
 		}
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -208,9 +197,10 @@ func (s *Store) SetPrice(ctx context.Context, operatorID string, price int64) er
 }
 
 type OperatorFilter struct {
+	Query      string
 	Category   string
 	OnlineOnly bool
-	// FavoritesOf limits the list to this client's favorites.
+
 	FavoritesOf string
 }
 
@@ -228,7 +218,13 @@ func (s *Store) ListOperators(ctx context.Context, f OperatorFilter) ([]model.Us
 		args = append(args, f.FavoritesOf)
 		q += fmt.Sprintf(" AND EXISTS (SELECT 1 FROM favorites f WHERE f.operator_id = u.id AND f.client_id = $%d)", len(args))
 	}
-	q += " ORDER BY p.online DESC, p.rating DESC, u.created_at LIMIT 200"
+	if f.Query != "" {
+		args = append(args, f.Query)
+		q += fmt.Sprintf(" AND u.search_document @@ websearch_to_tsquery('russian', $%d)", len(args))
+		q += fmt.Sprintf(" ORDER BY ts_rank_cd(u.search_document, websearch_to_tsquery('russian',$%d)) DESC, p.online DESC, p.rating DESC, u.id LIMIT 200", len(args))
+	} else {
+		q += " ORDER BY p.online DESC, p.rating DESC, u.created_at LIMIT 200"
+	}
 
 	rows, err := s.db.Query(ctx, q, args...)
 	if err != nil {
@@ -269,4 +265,25 @@ func nullInt(v int) *int {
 		return nil
 	}
 	return &v
+}
+
+func stringValue(value *string) string {
+	if value == nil {
+		return ""
+	}
+	return *value
+}
+
+func profileRequiresReverification(old *model.User, patch ProfilePatch) bool {
+	if old.Role != model.RoleOperator {
+		return false
+	}
+	return (patch.Name != nil && *patch.Name != old.Name) ||
+		(patch.Gender != nil && *patch.Gender != stringValue(old.Gender)) ||
+		(patch.Age != nil && (old.Age == nil || *patch.Age != *old.Age)) ||
+		(patch.AvatarURL != nil && *patch.AvatarURL != stringValue(old.AvatarURL)) ||
+		(patch.About != nil && *patch.About != stringValue(old.About)) ||
+		(patch.Education != nil && *patch.Education != stringValue(old.Education)) ||
+		(patch.Category != nil && *patch.Category != old.Category) ||
+		(patch.ExperienceYears != nil && (old.ExperienceYears == nil || *patch.ExperienceYears != *old.ExperienceYears))
 }

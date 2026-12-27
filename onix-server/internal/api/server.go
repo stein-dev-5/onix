@@ -1,4 +1,3 @@
-// Package api exposes the REST + WebSocket interface used by the apps.
 package api
 
 import (
@@ -72,7 +71,6 @@ func (s *Server) Routes() http.Handler {
 		r.Get("/public/operators", s.publicOperators)
 		r.Get("/public/stats", s.publicStats)
 
-		// WebSocket authenticates with ?token= because browsers can't set headers on it.
 		r.Get("/ws", s.websocket)
 
 		r.Group(func(r chi.Router) {
@@ -127,6 +125,11 @@ func (s *Server) Routes() http.Handler {
 			r.Route("/admin", func(r chi.Router) {
 				r.Use(requireRole("admin"))
 				r.Get("/stats", s.adminStats)
+				r.Get("/backups", s.adminBackups)
+				r.Post("/backups", s.adminCreateBackup)
+				r.Get("/analytics", s.adminAnalyticsList)
+				r.Get("/analytics/{kind}", s.adminAnalytics)
+				r.Post("/lessons/import", s.adminImportLessons)
 				r.Get("/chats/{id}/billing", s.adminChatBilling)
 				r.Post("/chat-messages/{id}/refund", s.adminRefundChat)
 				r.Post("/support/{id}/delete-account", s.adminDeleteRequestedAccount)
@@ -170,7 +173,7 @@ func (s *Server) Routes() http.Handler {
 			})
 		})
 	})
-	// The public website takes every remaining path (registered last).
+
 	if s.cfg.SiteDir != "" {
 		r.Handle("/*", siteSPA(s.cfg.SiteDir))
 	}
@@ -267,7 +270,6 @@ func noDirListing(h http.Handler) http.Handler {
 	})
 }
 
-// adminSPA serves the built admin panel (onix-admin/dist) with index.html fallback.
 func adminSPA(dir string) http.Handler {
 	files := http.StripPrefix("/admin", http.FileServer(http.Dir(dir)))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
