@@ -1,4 +1,4 @@
-import { router, Stack } from 'expo-router';
+import { router, Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Alert, AppState, StyleSheet } from 'react-native';
@@ -20,13 +20,18 @@ function openIncoming(callId: string) {
   router.push({ pathname: '/incoming/[id]', params: { id: callId } });
 }
 function IncomingCalls() {
+  const path = usePathname();
+  useEffect(() => {
+    const match = path.match(/^\/(?:incoming|call)\/([^/]+)$/);
+    if (match) shownIncoming = match[1];
+  }, [path]);
   const { user } = useAuth();
   const isOperator = user?.role === 'operator';
   const signedInId = user?.id;
   const { refresh } = useAuth();
   useRealtime('call.incoming', (call: CallSession) => {
     if (!isOperator) return;
-    if (nativeCalls && AppState.currentState !== 'active')
+    if (nativeCalls)
       void nativeCalls
         .showIncoming(call.id, call.clientName || 'Клиент', call.kind, call.createdAt + 60000)
         .catch(() => {});

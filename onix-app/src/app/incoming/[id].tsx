@@ -1,7 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 
 import * as Haptics from 'expo-haptics';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, PermissionsAndroid, Platform, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -29,19 +29,34 @@ export default function Incoming() {
     nativeCalls?.lockScreen(true);
     return () => nativeCalls?.lockScreen(false);
   }, []);
-  useEffect(() => {
-    api
-      .getCall(id)
-      .then((c) => (c.status === 'ringing' ? setCall(c) : router.back()))
-      .catch(() => router.back());
-  }, [id]);
-  useEffect(() => {
-    const t = setInterval(
-      () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {}),
-      1500,
-    );
-    return () => clearInterval(t);
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      let focused = true;
+      const close = () => {
+        if (!focused) return;
+        void nativeCalls?.dismiss(id).catch(() => {});
+        router.back();
+      };
+      api.getCall(id).then((c) => {
+        if (!focused) return;
+        if (c.status !== 'ringing') return close();
+        setCall(c);
+      }, close);
+      return () => {
+        focused = false;
+      };
+    }, [id]),
+  );
+  useFocusEffect(
+    useCallback(() => {
+      if (nativeCalls || busy || answer === '1' || call?.status !== 'ringing') return;
+      const t = setInterval(
+        () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {}),
+        1500,
+      );
+      return () => clearInterval(t);
+    }, [answer, busy, call]),
+  );
   const gone = (c: CallSession) => {
     if (c.id === id) {
       void nativeCalls?.dismiss(id).catch(() => {});
@@ -50,9 +65,11 @@ export default function Incoming() {
   };
   useRealtime('call.canceled', gone);
   useRealtime('call.missed', gone);
+  useRealtime('call.ended', gone);
   const accept = useCallback(async () => {
     if (!call) return;
     setBusy(true);
+    void nativeCalls?.dismiss(call.id).catch(() => {});
     try {
       if (Platform.OS === 'android') {
         const requested = [PermissionsAndroid.PERMISSIONS.RECORD_AUDIO];
@@ -68,7 +85,6 @@ export default function Incoming() {
         }
       }
       const { join } = await api.acceptCall(call.id);
-      await nativeCalls?.dismiss(call.id);
       stashJoin(call.id, join);
       router.replace({
         pathname: '/call/[id]',
@@ -88,8 +104,8 @@ export default function Incoming() {
   const decline = async () => {
     if (!call) return;
     setBusy(true);
+    void nativeCalls?.dismiss(call.id).catch(() => {});
     await api.declineCall(call.id).catch(() => {});
-    await nativeCalls?.dismiss(call.id);
     router.back();
   };
   return (

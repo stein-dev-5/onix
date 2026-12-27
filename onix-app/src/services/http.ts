@@ -63,11 +63,16 @@ export async function http<T>(method: Method, path: string, body?: unknown): Pro
   }
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => null);
-  if (!res.ok) {
-    const err = data?.error;
-    if (token && res.status === 401) onUnauthorized?.();
-    if (token && res.status === 403 && err?.code === 'blocked') onUnauthorized?.(err.message);
-    throw new ApiError(err?.message ?? 'Что-то пошло не так', err?.code ?? 'unknown', res.status);
+  return readResponse<T>(res.status, data);
+}
+export function readResponse<T>(status: number, data: unknown): T {
+  if (status < 200 || status >= 300) {
+    const response = data as { error?: { code?: string; message?: string } } | null;
+    const err = response?.error;
+    if (token && status === 401) onUnauthorized?.();
+    if (token && status === 403 && err?.code === 'blocked') onUnauthorized?.(err.message);
+    const fallback = status === 413 ? 'Файл слишком большой' : 'Что-то пошло не так';
+    throw new ApiError(err?.message ?? fallback, err?.code ?? 'unknown', status);
   }
   return data as T;
 }

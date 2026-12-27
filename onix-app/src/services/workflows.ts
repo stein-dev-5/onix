@@ -1,4 +1,5 @@
 import { http, saveToken } from './http';
+import { uploadFile } from './upload';
 import type { User, OperatorUser } from '../types';
 import type {
   Chat,
@@ -27,12 +28,10 @@ export const workflows = {
       documents: VerificationDocument[];
     }>('POST', '/me/verification/submit'),
   uploadDocument: (uri: string, name: string, type: string) => {
-    const data = new FormData();
-    data.append('file', { uri, name, type } as unknown as Blob);
-    return http<{
+    return uploadFile<{
       user: OperatorUser;
       documents: VerificationDocument[];
-    }>('POST', '/me/verification/documents', data);
+    }>('/me/verification/documents', uri, name, type);
   },
   contactModes: (acceptsCalls: boolean, acceptsChat: boolean, pricePerMessage: number) =>
     http<OperatorUser>('PUT', '/me/contact-modes', { acceptsCalls, acceptsChat, pricePerMessage }),

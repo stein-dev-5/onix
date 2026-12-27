@@ -60,4 +60,58 @@ for (const invalid of [{ ...valid, apkUrl: 'http://unsafe.test/a.apk' }, { ...va
 }
 print_log('PASS updater: version comparison, HTTPS enforcement, checksum and manifest validation');
 
+const http = await load('http.ts', [
+    ["import * as SecureStore from 'expo-secure-store';", "const SecureStore={setItemAsync:async()=>{}};"],
+    ["import { Platform } from 'react-native';", "const Platform={OS:'android'};"],
+]);
+await http.saveToken('qa-session');
+let request;
+let result = { status: 200, body: '{"id":"operator"}' };
+class NativeFile {
+    constructor(uri) {
+        this.uri = uri;
+        this.exists = uri !== 'missing';
+        this.size = uri === 'large' ? 11000000 : 1234;
+    }
+    async upload(url, options) {
+        request = { uri: this.uri, url, options };
+        return result;
+    }
+}
+globalThis.testMedia = { ...http, NativeFile };
+const { uploadFile } = await load('upload.ts', [
+    ["import { File, UploadType } from 'expo-file-system';", "const {NativeFile:File}=globalThis.testMedia; const UploadType={MULTIPART:1};"],
+    ["import { Platform } from 'react-native';", "const Platform={OS:'android'};"],
+    ["from './http';", "= globalThis.testMedia;"],
+    ["import { API_URL,", "const { API_URL,"],
+]);
+delete globalThis.testMedia;
+for (const [path, name, mime] of [
+    ['/me/avatar', 'photo.jpg', 'image/jpeg'],
+    ['/me/voice', 'voice.m4a', 'audio/mp4'],
+    ['/me/verification/documents', 'doc.pdf', 'application/pdf'],
+]) {
+    const uri = 'file:///cache/' + name;
+    assert.equal((await uploadFile(path, uri, name, mime)).id, 'operator');
+    assert.equal(request.uri, uri);
+    assert.equal(request.url, http.API_URL + '/v1' + path);
+    assert.equal(request.options.uploadType, 1);
+    assert.equal(request.options.fieldName, 'file');
+    assert.equal(request.options.mimeType, mime);
+    assert.deepEqual(request.options.headers, { Authorization: 'Bearer qa-session' });
+}
+const send = uri => uploadFile('/me/voice', uri, 'voice.m4a', 'audio/mp4');
+await assert.rejects(send('missing'), { code: 'file_unavailable' });
+await assert.rejects(send('large'), { code: 'file_too_large' });
+result = { status: 400, body: '{"error":{"code":"bad_request","message":"Неверный формат"}}' };
+await assert.rejects(send('voice'), { status: 400, message: 'Неверный формат' });
+result = { status: 413, body: '<html>Too large</html>' };
+await assert.rejects(send('voice'), { status: 413, message: 'Файл слишком большой' });
+let expired = false;
+http.setUnauthorizedHandler(() => { expired = true; });
+result = { status: 401, body: '' };
+await assert.rejects(send('voice'), { status: 401 });
+assert.equal(expired, true);
+print_log('PASS uploads: native multipart, authorization, file limits and API errors');
+
 function print_log(...values) { console.log(...values); }

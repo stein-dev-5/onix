@@ -7,27 +7,21 @@ import {
   useAudioRecorder,
   useAudioRecorderState,
 } from 'expo-audio';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Text, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
-import { useCallback } from 'react';
+import { useNavigation } from 'expo-router';
 import { GlassButton } from './GlassButton';
 import { GlassCard } from './GlassCard';
 import { type } from '../theme';
 import { http } from '../services/http';
+import { uploadFile } from '../services/upload';
 import type { OperatorUser } from '../types';
 
 export function VoicePlayer({ uri }: { uri: string }) {
   const player = useAudioPlayer(uri);
   const status = useAudioPlayerStatus(player);
-  useFocusEffect(
-    useCallback(
-      () => () => {
-        player.pause();
-      },
-      [player],
-    ),
-  );
+  const navigation = useNavigation();
+  useEffect(() => navigation.addListener('blur', () => player.pause()), [navigation, player]);
   return (
     <View style={{ gap: 6 }}>
       <GlassButton
@@ -59,15 +53,18 @@ export function VoiceEditor({ user, onChange }: { user: OperatorUser; onChange: 
     }
   });
   const state = useAudioRecorderState(recorder, 250);
-  useFocusEffect(
-    useCallback(
-      () => () => {
-        if (recorder.isRecording) void recorder.stop().catch(() => {});
-        void setAudioModeAsync({ allowsRecording: false }).catch(() => {});
-      },
-      [recorder],
-    ),
-  );
+  const navigation = useNavigation();
+  useEffect(() => {
+    const resetMode = () => void setAudioModeAsync({ allowsRecording: false }).catch(() => {});
+    const unsubscribe = navigation.addListener('blur', () => {
+      if (recorder.isRecording) void recorder.stop().catch(() => {});
+      resetMode();
+    });
+    return () => {
+      unsubscribe();
+      resetMode();
+    };
+  }, [navigation, recorder]);
   async function act(action: () => Promise<void>) {
     setBusy(true);
     try {
@@ -93,9 +90,7 @@ export function VoiceEditor({ user, onChange }: { user: OperatorUser; onChange: 
   const uri = draft;
   async function publish() {
     if (!uri) return;
-    const data = new FormData();
-    data.append('file', { uri, name: 'voice.m4a', type: 'audio/mp4' } as unknown as Blob);
-    onChange(await http<OperatorUser>('POST', '/me/voice', data));
+    onChange(await uploadFile<OperatorUser>('/me/voice', uri, 'voice.m4a', 'audio/mp4'));
     setDraft('');
   }
   return (

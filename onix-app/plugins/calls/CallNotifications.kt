@@ -26,7 +26,7 @@ object CallNotifications {
    setSound(android.provider.Settings.System.DEFAULT_RINGTONE_URI,AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).build())
    enableVibration(true);vibrationPattern=longArrayOf(0,700,500,700)
   })
-  nm.createNotificationChannel(NotificationChannel(ACTIVE_CHANNEL,"Текущий разговор",NotificationManager.IMPORTANCE_LOW).apply{setSound(null,null);lockscreenVisibility=Notification.VISIBILITY_PUBLIC})
+  nm.createNotificationChannel(NotificationChannel(ACTIVE_CHANNEL,"Текущий разговор",NotificationManager.IMPORTANCE_LOW).apply{setSound(null,null);enableVibration(false);lockscreenVisibility=Notification.VISIBILITY_PUBLIC})
  }
  private fun action(c:Context,id:String,action:String):PendingIntent = PendingIntent.getBroadcast(c,(id+action).hashCode(),Intent(c,CallActionReceiver::class.java).setAction(action).setData(Uri.parse("fenix-action://"+id+"/"+action)).putExtra("callId",id),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
  fun openIntent(c:Context,id:String,answer:Boolean=false,active:Boolean=false):PendingIntent {
@@ -35,7 +35,7 @@ object CallNotifications {
   return PendingIntent.getActivity(c,(id+answer+active).hashCode(),intent,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
  }
  @Synchronized fun show(c:Context,id:String,name:String,kind:String,expires:Long) {
-  if(expires<=System.currentTimeMillis() || prefs(c).getLong("dismissed_"+id,0)>0)return
+  if(expires<=System.currentTimeMillis() || CallSessionService.callId==id || prefs(c).getLong("dismissed_"+id,0)>0)return
   if(pending(c)==id)return
   if(pending(c)!=null)dismiss(c,null)
   channels(c)
@@ -54,7 +54,12 @@ object CallNotifications {
  }
  @Synchronized fun dismiss(c:Context,id:String?) {
   if(id!=null)prefs(c).edit().putLong("dismissed_"+id,System.currentTimeMillis()).apply()
-  if(id==null || pending(c)==id){prefs(c).edit().remove("pending").apply();c.getSystemService(NotificationManager::class.java).cancel(INCOMING_ID)}
+  val current=pending(c)
+  if(id==null || current==null || current==id){
+   prefs(c).edit().remove("pending").apply()
+   c.getSystemService(NotificationManager::class.java).cancel(INCOMING_ID)
+   if(current!=null)c.getSystemService(android.os.Vibrator::class.java)?.cancel()
+  }
   
   val cutoff=System.currentTimeMillis()-3600000
   val editor=prefs(c).edit();prefs(c).all.filter{it.key.startsWith("dismissed_") && (it.value as? Long ?:0)<cutoff}.forEach{editor.remove(it.key)};editor.apply()
@@ -62,7 +67,7 @@ object CallNotifications {
  fun ongoing(c:Context,id:String,name:String):Notification {
   channels(c)
   return NotificationCompat.Builder(c,ACTIVE_CHANNEL).setSmallIcon(android.R.drawable.sym_call_outgoing).setContentTitle(name.ifBlank{"Феникс"}).setContentText("Разговор продолжается · можно выключить экран")
-   .setCategory(NotificationCompat.CATEGORY_CALL).setVisibility(NotificationCompat.VISIBILITY_PUBLIC).setOngoing(true).setOnlyAlertOnce(true)
+   .setCategory(NotificationCompat.CATEGORY_CALL).setVisibility(NotificationCompat.VISIBILITY_PUBLIC).setOngoing(true).setOnlyAlertOnce(true).setSilent(true)
    .setStyle(NotificationCompat.CallStyle.forOngoingCall(Person.Builder().setName(name.ifBlank{"Феникс"}).build(),action(c,id,"end")))
    .setContentIntent(openIntent(c,id,active=true)).build()
  }

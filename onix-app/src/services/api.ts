@@ -12,6 +12,7 @@ import type {
   User,
 } from '../types';
 import { http, loadToken, saveToken } from './http';
+import { uploadFile } from './upload';
 export { ApiError } from './http';
 export interface RegisterInput {
   role: Role;
@@ -68,10 +69,8 @@ export function updateProfile(patch: ProfilePatch): Promise<User> {
   return http<User>('PATCH', '/me', patch);
 }
 export function uploadAvatar(uri: string, mimeType = 'image/jpeg'): Promise<User> {
-  const form = new FormData();
   const ext = mimeType.split('/')[1] ?? 'jpg';
-  form.append('file', { uri, name: `avatar.${ext}`, type: mimeType } as unknown as Blob);
-  return http<User>('POST', '/me/avatar', form);
+  return uploadFile<User>('/me/avatar', uri, `avatar.${ext}`, mimeType);
 }
 export function registerDevice(
   token: string,
