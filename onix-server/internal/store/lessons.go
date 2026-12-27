@@ -107,7 +107,7 @@ func validateImportedLesson(lesson model.Lesson) string {
 		return "Длительность должна быть от 1 до 600 минут"
 	case err != nil || video.Scheme != "https" || video.Host == "":
 		return "Нужна корректная HTTPS-ссылка на видео"
-	case !validLessonCategory(lesson.Category):
+	case !model.Categories[lesson.Category]:
 		return "Категория отсутствует в справочнике"
 	case !regexp.MustCompile(`^#[0-9a-fA-F]{6}$`).MatchString(lesson.Cover[0]) || !regexp.MustCompile(`^#[0-9a-fA-F]{6}$`).MatchString(lesson.Cover[1]):
 		return "Цвет обложки должен иметь формат #RRGGBB"
@@ -115,10 +115,6 @@ func validateImportedLesson(lesson model.Lesson) string {
 		return "Описание длиннее 10000 символов"
 	}
 	return ""
-}
-
-func validLessonCategory(category string) bool {
-	return strings.Contains("|psychology|coaching|plumbing|electrics|repair|law|", "|"+category+"|") && category != ""
 }
 
 func validateLessonImport(lessons []model.Lesson) []ImportRejection {

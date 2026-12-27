@@ -15,6 +15,14 @@ func importFixtureLesson(id string) model.Lesson {
 		VideoURL: "https://example.test/video.mp4", Cover: [2]string{"#123456", "#654321"}, Description: "Учебная запись"}
 }
 
+func TestImportRejectsJoinedCategories(t *testing.T) {
+	lesson := importFixtureLesson("joined")
+	lesson.Category = "psychology|coaching"
+	if len(validateLessonImport([]model.Lesson{lesson})) != 1 {
+		t.Fatal("joined categories must not be accepted as one entry")
+	}
+}
+
 func TestImportRejectsInvalidCategoryAndDuplicates(t *testing.T) {
 	lesson := importFixtureLesson("fixture")
 	lesson.Category = "unknown"

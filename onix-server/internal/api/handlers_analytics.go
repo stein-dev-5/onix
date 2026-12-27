@@ -34,7 +34,7 @@ func parseAnalyticsFilter(request *http.Request) (store.AnalyticsFilter, error) 
 	if fromErr != nil || untilErr != nil || !until.After(from) || until.Sub(from) > 366*24*time.Hour {
 		return filter, errBadRequest("Укажите период от 1 до 366 дней; конечная дата не включается")
 	}
-	if filter.Category != "" && !strings.Contains("|psychology|coaching|plumbing|electrics|repair|law|", "|"+filter.Category+"|") {
+	if filter.Category != "" && !model.Categories[filter.Category] {
 		return filter, errBadRequest("Неизвестная категория")
 	}
 	return filter, nil

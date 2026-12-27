@@ -16,6 +16,13 @@ import (
 	"onix/server/internal/store"
 )
 
+func TestAnalyticsRejectsJoinedCategories(t *testing.T) {
+	request := httptest.NewRequest("GET", "/?from=2026-01-01&until=2026-01-02&category=psychology%7Ccoaching", nil)
+	if _, err := parseAnalyticsFilter(request); err == nil {
+		t.Fatal("joined categories must not be accepted as one entry")
+	}
+}
+
 func TestAnalyticsDatesAndCSVFormulas(t *testing.T) {
 	request := httptest.NewRequest("GET", "/?from=2026-01-02&until=2026-01-01", nil)
 	if _, err := parseAnalyticsFilter(request); err == nil {
