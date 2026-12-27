@@ -7,7 +7,6 @@ import { AuditPage } from './pages/Audit';
 import { CallDetail } from './pages/CallDetail';
 import { CallsPage } from './pages/Calls';
 import { Dashboard } from './pages/Dashboard';
-import { LessonsPage } from './pages/Lessons';
 import { ReportsPage } from './pages/Reports';
 import { UserDetail } from './pages/UserDetail';
 import { VerificationsPage, PayoutsPage, SupportPage, SettingsPage } from './pages/Workflows';
@@ -50,7 +49,6 @@ export default function App() {
             <Route path="calls/:id" element={<CallDetail />} />
             <Route path="reports" element={<ReportsPage />} />
             <Route path="analytics" element={<AnalyticsPage />} />
-            <Route path="lessons" element={<LessonsPage />} />
             <Route path="audit" element={<AuditPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
@@ -109,9 +107,6 @@ function Shell() {
                 <Badge tone="danger">{stats.openReports}</Badge>
               </span>
             ) : null}
-          </NavItem>
-          <NavItem to="/lessons" icon="▶">
-            Видеоуроки
           </NavItem>
           <NavItem to="/audit" icon="≡">
             Журнал действий

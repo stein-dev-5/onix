@@ -67,7 +67,6 @@ func (s *Server) Routes() http.Handler {
 			r.With(s.recoveryLimiter.middleware).Post("/auth/password-reset", s.requestReset)
 			r.With(s.recoveryLimiter.middleware).Post("/auth/password-reset/confirm", s.resetPassword)
 		})
-		r.Get("/lessons", s.listLessons)
 		r.Get("/public/operators", s.publicOperators)
 		r.Get("/public/stats", s.publicStats)
 
@@ -131,7 +130,6 @@ func (s *Server) Routes() http.Handler {
 				r.Post("/backups", s.adminCreateBackup)
 				r.Get("/analytics", s.adminAnalyticsList)
 				r.Get("/analytics/{kind}", s.adminAnalytics)
-				r.Post("/lessons/import", s.adminImportLessons)
 				r.Get("/chats/{id}/billing", s.adminChatBilling)
 				r.Post("/chat-messages/{id}/refund", s.adminRefundChat)
 				r.Post("/support/{id}/delete-account", s.adminDeleteRequestedAccount)
@@ -158,9 +156,6 @@ func (s *Server) Routes() http.Handler {
 				r.Get("/reports", s.adminReports)
 				r.Post("/reports/{id}/resolve", s.adminResolveReport)
 				r.Get("/audit", s.adminAudit)
-				r.Post("/lessons", s.adminCreateLesson)
-				r.Put("/lessons/{id}", s.adminUpdateLesson)
-				r.Delete("/lessons/{id}", s.adminDeleteLesson)
 			})
 
 			r.Group(func(r chi.Router) {

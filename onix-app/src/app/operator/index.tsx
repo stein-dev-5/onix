@@ -111,7 +111,7 @@ export default function OperatorHome() {
         <Text style={type.headline}>{verificationLabels[op.verificationStatus || 'draft']}</Text>
         {op.verificationNote && <Text style={[type.callout, { marginTop: 8 }]}>{op.verificationNote}</Text>}
         <GlassButton
-          title="Моя практика: проверка и тариф чата"
+          title="Тарифы и проверка анкеты"
           icon="shield-checkmark-outline"
           variant="glass"
           style={{ marginTop: 14 }}

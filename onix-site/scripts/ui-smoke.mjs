@@ -5,13 +5,27 @@ import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 const preview = await startPreview();
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, headless: true });
+// Three seconds of silent 8 kHz mono PCM make playback and seeking deterministic.
+const wav = Buffer.alloc(24044, 128);
+wav.write('RIFF');
+wav.writeUInt32LE(wav.length - 8, 4);
+wav.write('WAVEfmt ', 8);
+wav.writeUInt32LE(16, 16);
+wav.writeUInt16LE(1, 20);
+wav.writeUInt16LE(1, 22);
+wav.writeUInt32LE(8000, 24);
+wav.writeUInt32LE(8000, 28);
+wav.writeUInt16LE(1, 32);
+wav.writeUInt16LE(8, 34);
+wav.write('data', 36);
+wav.writeUInt32LE(wav.length - 44, 40);
 const out = fileURLToPath(new URL('../../.runtime/cabinet-preview/', import.meta.url));
 await mkdir(out, { recursive: true });
 try {
     for (const width of [1440, 390]) {
         const context = await browser.newContext({ viewport: { width, height: 1000 } });
         let user = { id: 'test', role: 'client', name: 'Александра', email: 'preview@example.test', balance: 145000, age: 28, gender: 'female', about: 'Хочу лучше понимать себя' };
-        const ops = [{ id: 'a', acceptsChat: true, pricePerMessage: 1000, name: 'Анна Сергеева', category: 'psychology', about: 'Помогаю разобраться с тревогой, выгоранием и отношениями с собой.', experienceYears: 8, education: 'МГУ, клиническая психология', pricePerMinute: 4500, rating: 4.9 }, { id: 'b', name: 'Михаил Волков', category: 'coaching', about: 'Поддержу на пути к переменам. Карьера, цели и баланс в жизни.', experienceYears: 6, pricePerMinute: 6000, rating: 4.8 }, { id: 'c', name: 'Елена Миронова', category: 'psychology', about: 'Бережно работаю с самооценкой и отношениями. Помогу услышать себя.', experienceYears: 10, pricePerMinute: 5000, rating: 5 }].map(o => ({ ...o, online: true, role: 'operator', busy: false }));
+        const ops = [{ id: 'a', voiceUri: 'data:audio/wav;base64,' + wav.toString('base64'), acceptsChat: true, pricePerMessage: 1000, name: 'Анна Сергеева', category: 'psychology', about: 'Помогаю разобраться с тревогой, выгоранием и отношениями с собой.', experienceYears: 8, education: 'МГУ, клиническая психология', pricePerMinute: 4500, rating: 4.9 }, { id: 'b', name: 'Михаил Волков', category: 'coaching', about: 'Поддержу на пути к переменам. Карьера, цели и баланс в жизни.', experienceYears: 6, pricePerMinute: 6000, rating: 4.8 }, { id: 'c', name: 'Елена Миронова', category: 'psychology', about: 'Бережно работаю с самооценкой и отношениями. Помогу услышать себя.', experienceYears: 10, pricePerMinute: 5000, rating: 5 }].map(o => ({ ...o, online: true, role: 'operator', busy: false }));
         let topup;
         const errors = [];
         await context.addInitScript(() => localStorage.setItem('fenix.token', 'isolated-ui'));
@@ -48,6 +62,18 @@ try {
         await page.getByRole('button', { name: 'О специалисте', exact: false }).click();
         await page.getByRole('dialog').waitFor();
         assert(await page.getByText('МГУ, клиническая психология').isVisible());
+        const voice = page.locator('.specialist-dialog .voice-player');
+        await voice.locator('input:enabled').waitFor({ timeout: 5000 });
+        await page.locator('.specialist-dialog').screenshot({ path: out + `dialog-${width}.png` });
+        await voice.locator('.voice-play').click();
+        await page.waitForFunction(() => !document.querySelector('.specialist-dialog audio').paused);
+        await voice.locator('.voice-play').click();
+        await voice.locator('input').press('ArrowRight');
+        assert(await page.locator('.specialist-dialog audio').evaluate(a => a.paused && a.currentTime > 0));
+        if (await voice.locator('.voice-volume').isVisible()) {
+            await voice.locator('.voice-volume').click();
+            assert(await page.locator('.specialist-dialog audio').evaluate(a => a.muted));
+        }
         const buttons = await page.locator('.specialist-dialog .contact-actions button').evaluateAll(nodes =>
             nodes.map(b => [b.offsetTop, b.offsetHeight, b.clientWidth >= b.scrollWidth]));
         assert.equal(buttons.length, 3);

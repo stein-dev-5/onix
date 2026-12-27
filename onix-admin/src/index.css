@@ -306,34 +306,80 @@ h3 {
   font-weight: 600;
   color: var(--text-2);
 }
-.input,
-select.input,
-textarea.input {
-  height: 40px;
+input:not([type='checkbox'], [type='radio'], [type='file'], [type='range'], [type='hidden']),
+select,
+textarea {
+  min-width: 0;
+  width: 100%;
+  height: 44px;
   padding: 0 14px;
   border-radius: var(--r-md);
-  border: 1px solid var(--border);
-  background: #fffdf8;
-  outline: none;
+  border: 1px solid #cbd6c7;
+  background-color: #fffefa;
   transition:
     border-color 0.15s,
-    background 0.15s;
-  width: 100%;
+    box-shadow 0.15s;
 }
-textarea.input {
+textarea {
   height: auto;
-  min-height: 90px;
-  padding: 10px 14px;
+  min-height: 100px;
+  padding: 12px 14px;
   resize: vertical;
 }
-.input:focus {
+select {
+  appearance: none;
+  padding-right: 40px;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M3 6l5 5 5-5' stroke='%23345145' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-position: right 14px center;
+  background-repeat: no-repeat;
+}
+.page-head > select {
+  width: auto;
+  min-width: min(220px, 100%);
+  max-width: 100%;
+}
+:is(input, select, textarea):focus {
+  outline: 2px solid transparent;
   border-color: var(--accent);
-  background: #fff;
+  box-shadow: 0 0 0 3px #34514520;
 }
-select.input option {
-  background: #fffdf8;
+:is(input, select, textarea):disabled {
+  cursor: not-allowed;
+  background-color: var(--glass-strong);
 }
-
+input:is([type='checkbox'], [type='radio']) {
+  accent-color: var(--accent);
+}
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+  select::picker-icon {
+    display: none;
+  }
+  select {
+    align-items: center;
+  }
+  ::picker(select) {
+    padding: 5px;
+    background: var(--glass);
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    box-shadow: 0 8px 24px #263f341c;
+  }
+  option {
+    color: var(--text);
+    padding: 10px 12px;
+    border-radius: 9px;
+  }
+  option:hover,
+  option:focus,
+  option:checked {
+    background: var(--glass-hover);
+  }
+}
 .segmented {
   display: inline-flex;
   max-width: 100%;
@@ -707,14 +753,133 @@ tbody tr:last-child td {
 .workflow-message small {
   color: var(--text-3);
 }
-.workflow-settings {
-  max-width: 560px;
+.workflow-settings,
+.billing-card {
+  width: 100%;
+  max-width: 880px;
+}
+.workflow-settings fieldset {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  gap: 16px;
+}
+.fee-card {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
+.fee-card label,
+.billing-card label {
+  display: grid;
+  gap: 8px;
+  color: var(--text-2);
+  font-weight: 600;
+}
+.fee-control {
+  position: relative;
+}
+.fee-control input[type='number'] {
+  height: 58px;
+  padding-right: 48px;
+  font-size: 24px;
+  font-weight: 650;
+  color: var(--text);
+  appearance: textfield;
+}
+.fee-control input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.fee-control span {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 20px;
+}
+.fee-control input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+.fee-card [role='alert'] {
+  color: var(--danger);
+}
+.fee-example {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.fee-example > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.fee-example strong {
+  color: var(--text);
+  font-size: 15px;
+}
+.fee-bar {
+  background: #dce5d8;
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 4px;
+}
+.fee-bar div {
+  height: 8px;
+  background: var(--accent);
+}
+.fee-actions,
+.billing-card form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+.fee-actions {
+  margin-top: 16px;
+}
+.billing-card {
+  margin-top: 12px;
+}
+.billing-card form {
+  align-items: end;
+}
+.billing-card form label {
+  flex: 1 1 250px;
+}
+.billing-card form .btn,
+.fee-actions .btn {
+  min-height: 44px;
+}
+@media (max-width: 600px) {
+  .fee-card.pad,
+  .billing-card.pad {
+    padding: 18px;
+  }
+  .billing-card form .btn,
+  .fee-actions .btn,
+  .page-head > select {
+    width: 100%;
+  }
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
 }
 .workflow-columns label,
 .workflow-settings label,
 .workflow-cards label {
   display: grid;
   gap: 9px;
+}
+.workflow-columns label:has(input[type='checkbox']),
+.workflow-cards label:has(input[type='checkbox']) {
+  display: flex;
+  align-items: center;
 }
 .workflow-columns input[type='checkbox'],
 .workflow-cards input[type='checkbox'] {

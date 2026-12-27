@@ -4,7 +4,6 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
-	"regexp"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -336,56 +335,6 @@ func (s *Server) adminAudit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, list)
-}
-
-var lessonIDPattern = regexp.MustCompile(`^[a-z0-9-]{2,40}$`)
-
-func (s *Server) adminCreateLesson(w http.ResponseWriter, r *http.Request) {
-	var in model.Lesson
-	if err := decode(r, &in); err != nil {
-		writeErr(w, r, err)
-		return
-	}
-	if in.ID == "" {
-		in.ID = "l-" + uuid.NewString()[:8]
-	}
-	switch {
-	case !lessonIDPattern.MatchString(in.ID):
-		writeErr(w, r, errBadRequest("ID: латиница, цифры и дефис"))
-		return
-	case strings.TrimSpace(in.Title) == "", strings.TrimSpace(in.Author) == "", !model.Categories[in.Category]:
-		writeErr(w, r, errBadRequest("Заполните название, автора и категорию"))
-		return
-	case in.DurationMin <= 0 || in.DurationMin > 600:
-		writeErr(w, r, errBadRequest("Длительность — от 1 до 600 минут"))
-		return
-	case !strings.HasPrefix(in.VideoURL, "https://"):
-		writeErr(w, r, errBadRequest("Ссылка на видео должна начинаться с https://"))
-		return
-	}
-	if in.Cover[0] == "" || in.Cover[1] == "" {
-		in.Cover = [2]string{"#6D4BFF", "#1FB6E0"}
-	}
-	if err := s.store.CreateLesson(r.Context(), in); err != nil {
-		if strings.Contains(err.Error(), "duplicate") {
-			writeErr(w, r, &apiError{http.StatusConflict, "duplicate", "Урок с таким ID уже есть"})
-			return
-		}
-		writeErr(w, r, err)
-		return
-	}
-	s.audit(r, "lesson.create", "", map[string]any{"lessonId": in.ID, "title": in.Title})
-	writeJSON(w, http.StatusCreated, in)
-}
-
-func (s *Server) adminDeleteLesson(w http.ResponseWriter, r *http.Request) {
-	id := chi.URLParam(r, "id")
-	if err := s.store.DeleteLesson(r.Context(), id); err != nil {
-		writeErr(w, r, err)
-		return
-	}
-	s.audit(r, "lesson.delete", "", map[string]any{"lessonId": id})
-	w.WriteHeader(http.StatusNoContent)
 }
 
 func (s *Server) reportCall(w http.ResponseWriter, r *http.Request) {

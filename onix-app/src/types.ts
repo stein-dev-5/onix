@@ -93,13 +93,3 @@ export interface Join {
   callId: string;
   iceServers: ICEServer[];
 }
-export interface Lesson {
-  id: string;
-  title: string;
-  author: string;
-  category: CategoryId;
-  durationMin: number;
-  videoUrl: string;
-  cover: [string, string];
-  description: string;
-}

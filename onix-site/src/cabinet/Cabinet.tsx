@@ -691,7 +691,7 @@ function SpecialistDetails({
       if (event.key !== 'Tab') return;
       const buttons = Array.from(
         document.querySelectorAll<HTMLElement>(
-          '.specialist-dialog button:not(:disabled), .specialist-dialog audio[controls]',
+          '.specialist-dialog button:not(:disabled), .specialist-dialog input:not(:disabled)',
         ),
       );
       const first = buttons[0],
@@ -834,21 +834,12 @@ function CallHistory({ user }: { user: User }) {
   );
 }
 function OperatorHome({ user, onUser }: { user: User; onUser: (u: User) => void }) {
-  const [price, setPrice] = useState(String(Math.round((user.pricePerMinute || 6000) / 100)));
   const [err, setErr] = useState('');
   const complete = !!(user.age && user.gender && user.about && user.education);
   const toggle = async () => {
     setErr('');
     try {
       onUser(await api<User>('PUT', '/v1/me/online', { online: !user.online }));
-    } catch (e) {
-      setErr((e as Error).message);
-    }
-  };
-  const savePrice = async () => {
-    setErr('');
-    try {
-      onUser(await api<User>('PUT', '/v1/me/price', { pricePerMinute: Math.round(Number(price) * 100) }));
     } catch (e) {
       setErr((e as Error).message);
     }
@@ -888,14 +879,14 @@ function OperatorHome({ user, onUser }: { user: User; onUser: (u: User) => void 
           <span className="operator-icon">
             <Icon name="wallet" size={22} />
           </span>
-          <h2>Стоимость консультации</h2>
-          <label>
-            Рублей в минуту
-            <input value={price} onChange={(e) => setPrice(e.target.value.replace(/[^\d]/g, ''))} />
-          </label>
-          <button className="btn solid sm" style={{ marginTop: 12 }} onClick={savePrice}>
-            Сохранить
-          </button>
+          <h2>Ваши тарифы</h2>
+          {user.acceptsCalls !== false && (
+            <p className="lead">Звонки · {rub(user.pricePerMinute || 0)} / мин</p>
+          )}
+          {user.acceptsChat && <p className="lead">Чат · {rub(user.pricePerMessage || 0)} / сообщение</p>}
+          <a className="btn solid sm" style={{ marginTop: 12 }} href="#rates">
+            Изменить тарифы
+          </a>
         </section>
       </div>
     </>

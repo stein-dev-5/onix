@@ -21,6 +21,8 @@ export default function Verification() {
   const [calls, setCalls] = useState<boolean | null>(null);
   const [chat, setChat] = useState<boolean | null>(null);
   const [price, setPrice] = useState<string | null>(null);
+  const [minute, setMinute] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
   useRealtime('profile.reviewed', () => reload());
   if (!user || user.role !== 'operator') return <Redirect href="/" />;
   const op = data?.user || user;
@@ -157,48 +159,85 @@ export default function Verification() {
         />
       </GlassCard>
       <GlassCard padding={22}>
-        <Text style={type.headline}>Как вы консультируете</Text>
+        <Text style={type.headline}>Тарифы и форматы</Text>
         <Text style={[type.caption, { marginTop: 16, marginBottom: 8 }]}>Голосовые и видеозвонки</Text>
         <Segmented
           value={takesCalls ? 'yes' : 'no'}
-          onChange={(v) => setCalls(v === 'yes')}
+          onChange={(v) => {
+            setCalls(v === 'yes');
+            setSaved(false);
+          }}
           items={[
             { id: 'yes', label: 'Принимаю' },
             { id: 'no', label: 'Не принимаю' },
           ]}
         />
+        {takesCalls && (
+          <View style={{ marginTop: 16 }}>
+            <GlassInput
+              label="Цена минуты звонка, ₽"
+              keyboardType="decimal-pad"
+              value={minute ?? String(op.pricePerMinute / 100)}
+              onChangeText={(v) => {
+                setMinute(v);
+                setSaved(false);
+              }}
+            />
+            <Text style={[type.caption, { marginTop: 8 }]}>От 1 до 10 000 ₽. Оплата по секундам.</Text>
+          </View>
+        )}
         <Text style={[type.caption, { marginTop: 16, marginBottom: 8 }]}>Переписка</Text>
         <Segmented
           value={takesChat ? 'yes' : 'no'}
-          onChange={(v) => setChat(v === 'yes')}
+          onChange={(v) => {
+            setChat(v === 'yes');
+            setSaved(false);
+          }}
           items={[
             { id: 'yes', label: 'Принимаю' },
             { id: 'no', label: 'Не принимаю' },
           ]}
         />
-        <View style={{ marginTop: 18 }}>
-          <GlassInput
-            label="Цена сообщения клиента, ₽"
-            keyboardType="decimal-pad"
-            value={price ?? String((op.pricePerMessage || 0) / 100)}
-            onChangeText={setPrice}
-          />
-        </View>
-        <Text style={[type.callout, { marginTop: 10, lineHeight: 21 }]}>
-          До 500 символов — одна единица тарифа. 501–1000 — две. Ваши ответы бесплатны для клиента. Новый
-          тариф применяется к новым чатам.
-        </Text>
+        {takesChat && (
+          <View style={{ marginTop: 18 }}>
+            <GlassInput
+              label="Цена сообщения клиента, ₽"
+              keyboardType="decimal-pad"
+              value={price ?? String((op.pricePerMessage || 0) / 100)}
+              onChangeText={(v) => {
+                setPrice(v);
+                setSaved(false);
+              }}
+            />
+            <Text style={[type.callout, { marginTop: 10, lineHeight: 21 }]}>
+              До 500 символов — одна единица тарифа. 501–1000 — две. Ваши ответы бесплатны для клиента. Новый
+              тариф применяется к новым чатам.
+            </Text>
+          </View>
+        )}
+        {saved && <Text style={[type.caption, { marginTop: 12 }]}>Тарифы сохранены</Text>}
+        {!!failure && <Text style={{ color: colors.danger, marginTop: 12 }}>{failure}</Text>}
         <GlassButton
-          title="Сохранить форматы и тариф"
+          title="Сохранить тарифы"
           loading={busy}
           style={{ marginTop: 18 }}
           onPress={() =>
             void action(async () => {
-              const value = Math.round(
-                Number((price ?? String((op.pricePerMessage || 0) / 100)).replace(',', '.')) * 100,
-              );
-              if (!Number.isFinite(value)) throw Error('Проверьте стоимость сообщения');
-              setUser(await workflows.contactModes(takesCalls, takesChat, value));
+              setSaved(false);
+              const rate = (text: string, min: number) => {
+                const value = Math.round(Number(text.replace(',', '.')) * 100);
+                if (!/^\d+([.,]\d{1,2})?$/.test(text) || value < min || value > 1000000)
+                  throw Error(
+                    min === 100 ? 'Цена минуты от 1 до 10 000 ₽' : 'Цена сообщения от 0,01 до 10 000 ₽',
+                  );
+                return value;
+              };
+              const value = takesChat
+                ? rate(price ?? String((op.pricePerMessage || 0) / 100), 1)
+                : op.pricePerMessage || 0;
+              const perMinute = takesCalls ? rate(minute ?? String(op.pricePerMinute / 100), 100) : undefined;
+              setUser(await workflows.contactModes(takesCalls, takesChat, value, perMinute));
+              setSaved(true);
             })
           }
         />

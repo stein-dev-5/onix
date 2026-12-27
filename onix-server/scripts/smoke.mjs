@@ -75,8 +75,6 @@ check((await api('PUT', '/me/price', O, { pricePerMinute: 50 })).status === 400,
 const list = await api('GET', '/operators?category=psychology&online=true', C);
 const listed = list.body.find((o) => o.id === opId);
 check(list.status === 200 && listed && listed.email === undefined && listed.earned === undefined, 'operator listed without private fields', listed);
-const lessons = await api('GET', '/lessons');
-check(lessons.status === 200 && lessons.body.length >= 5, 'lessons');
 check((await api('POST', '/calls', C, { operatorId: opId, kind: 'audio' })).body.error?.code === 'insufficient_funds', 'call blocked with zero balance');
 check((await api('POST', '/wallet/topup', C, { amount: 5000 })).status === 400, 'top-up under 100 ₽ rejected');
 const top = await api('POST', '/wallet/topup', C, { amount: 100000 });

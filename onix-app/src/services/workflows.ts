@@ -33,8 +33,18 @@ export const workflows = {
       documents: VerificationDocument[];
     }>('/me/verification/documents', uri, name, type);
   },
-  contactModes: (acceptsCalls: boolean, acceptsChat: boolean, pricePerMessage: number) =>
-    http<OperatorUser>('PUT', '/me/contact-modes', { acceptsCalls, acceptsChat, pricePerMessage }),
+  contactModes: (
+    acceptsCalls: boolean,
+    acceptsChat: boolean,
+    pricePerMessage: number,
+    pricePerMinute?: number,
+  ) =>
+    http<OperatorUser>('PUT', '/me/contact-modes', {
+      acceptsCalls,
+      acceptsChat,
+      pricePerMessage,
+      pricePerMinute,
+    }),
   finance: () => http<FinanceInfo>('GET', '/me/finance'),
   payout: (data: { requestKey: string; amount: number; phone: string; bank: string; recipient: string }) =>
     http<Payout>('POST', '/me/payouts', data),

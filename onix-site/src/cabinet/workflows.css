@@ -28,6 +28,7 @@
   color: #929487;
 }
 .wf-stack {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 15px;
@@ -74,6 +75,8 @@
   gap: 10px;
 }
 .wf-checkbox input {
+  flex-shrink: 0;
+  padding: 0;
   width: 18px;
   height: 18px;
   accent-color: #345145;
@@ -113,8 +116,26 @@
   border: 1px dashed #c6cebd;
   border-radius: 10px;
 }
-.wf-upload input {
-  font-size: 11px;
+.wf-upload input[type='file'] {
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  color: #536653;
+  font-size: 12px;
+}
+.wf-upload input::file-selector-button {
+  background: #e6ecdf;
+  border: none;
+  border-radius: 12px;
+  padding: 11px;
+  margin-right: 8px;
+  color: #345145;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
 }
 .wf-note {
   padding: 15px;
@@ -401,5 +422,42 @@
   }
   .wf-chat-expert {
     gap: 12px;
+  }
+}
+
+.wf-card select {
+  appearance: none;
+  padding-right: 40px;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M3 6l5 5 5-5' stroke='%23345145' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-position: right 14px center;
+  background-repeat: no-repeat;
+}
+.wf-card :is(input, textarea, select):focus-visible {
+  outline: 3px solid #34514525;
+  border-color: #345145;
+}
+.wf-rates {
+  scroll-margin-top: 90px;
+  background: #f3f5ef;
+  padding: 20px;
+  border-radius: 18px;
+}
+.wf-rates label span {
+  font-size: 12px;
+  font-weight: 500;
+  color: #536653;
+}
+.wf-rates [role='status'] {
+  color: #345145;
+  font-weight: 700;
+}
+@media (max-width: 760px) {
+  .wf-rates {
+    order: -1;
+    padding: 16px;
+  }
+  .wf-card :is(input, textarea, select) {
+    font-size: 16px;
   }
 }

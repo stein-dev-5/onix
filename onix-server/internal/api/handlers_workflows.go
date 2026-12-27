@@ -187,15 +187,16 @@ func (s *Server) adminReviewVerification(w http.ResponseWriter, r *http.Request)
 }
 func (s *Server) contactModes(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Calls bool  `json:"acceptsCalls"`
-		Chat  bool  `json:"acceptsChat"`
-		Price int64 `json:"pricePerMessage"`
+		Calls  bool   `json:"acceptsCalls"`
+		Chat   bool   `json:"acceptsChat"`
+		Price  int64  `json:"pricePerMessage"`
+		Minute *int64 `json:"pricePerMinute"`
 	}
 	if err := decode(r, &in); err != nil {
 		writeErr(w, r, err)
 		return
 	}
-	if err := s.store.SetContactModes(r.Context(), who(r).UserID, in.Calls, in.Chat, in.Price); err != nil {
+	if err := s.store.SetContactModes(r.Context(), who(r).UserID, in.Calls, in.Chat, in.Price, in.Minute); err != nil {
 		writeErr(w, r, err)
 		return
 	}
@@ -289,14 +290,18 @@ func (s *Server) fees(w http.ResponseWriter, r *http.Request) {
 }
 func (s *Server) adminSaveFees(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Calls int64 `json:"calls"`
-		Chat  int64 `json:"chat"`
+		Calls *int64 `json:"calls"`
+		Chat  *int64 `json:"chat"`
 	}
 	if err := decode(r, &in); err != nil {
 		writeErr(w, r, err)
 		return
 	}
-	if err := s.store.SaveFeeSettings(r.Context(), who(r).UserID, in.Calls, in.Chat); err != nil {
+	if in.Calls == nil || in.Chat == nil {
+		writeErr(w, r, errBadRequest("Укажите обе комиссии"))
+		return
+	}
+	if err := s.store.SaveFeeSettings(r.Context(), who(r).UserID, *in.Calls, *in.Chat); err != nil {
 		writeErr(w, r, err)
 		return
 	}

@@ -54,13 +54,36 @@ func workflowFixture(t *testing.T) (*Store, *pgxpool.Pool, *model.User, *model.U
 	if e = s.SetOnline(ctx, op.ID, true); e != nil {
 		t.Fatal(e)
 	}
-	if e = s.SetContactModes(ctx, op.ID, true, true, 1000); e != nil {
+	if e = s.SetContactModes(ctx, op.ID, true, true, 1000, nil); e != nil {
 		t.Fatal(e)
 	}
 	if e = s.SaveFeeSettings(ctx, admin.ID, 20, 20); e != nil {
 		t.Fatal(e)
 	}
 	return s, pool, client, op, admin
+}
+func TestContactPrices(t *testing.T) {
+	s, _, _, op, _ := workflowFixture(t)
+	ctx := context.Background()
+	minute := int64(7550)
+	if err := s.SetContactModes(ctx, op.ID, true, true, 1500, &minute); err != nil {
+		t.Fatal(err)
+	}
+	invalid := int64(99)
+	if err := s.SetContactModes(ctx, op.ID, true, true, 300, &invalid); err == nil {
+		t.Fatal("invalid minute rate accepted")
+	}
+	got, err := s.UserByID(ctx, op.ID)
+	if err != nil || got.PricePerMinute != minute || got.PricePerMessage != 1500 {
+		t.Fatalf("prices changed after invalid update: %v", err)
+	}
+	if err = s.SetContactModes(ctx, op.ID, false, true, 1200, nil); err != nil {
+		t.Fatal(err)
+	}
+	got, err = s.UserByID(ctx, op.ID)
+	if err != nil || got.PricePerMinute != minute || got.PricePerMessage != 1200 {
+		t.Fatal("legacy update must preserve call rate")
+	}
 }
 func TestChatVisibleCharactersAnd500Boundary(t *testing.T) {
 	for _, test := range []struct {
@@ -158,7 +181,7 @@ func TestChatTariffAndCommissionAreFrozen(t *testing.T) {
 		t.Fatal(e)
 	}
 	s.SaveFeeSettings(ctx, admin.ID, 20, 30)
-	s.SetContactModes(ctx, op.ID, true, true, 2000)
+	s.SetContactModes(ctx, op.ID, true, true, 2000, nil)
 	m, old, e := s.SendChatMessage(ctx, c.ID, client.ID, uuid.NewString(), "Первое")
 	if e != nil || m.Cost != 1000 || old.OperatorShare != 800 {
 		t.Fatal("active chat repriced")

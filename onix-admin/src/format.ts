@@ -118,8 +118,6 @@ export const AUDIT: Record<string, string> = {
   'call.refund': 'Возврат за звонок',
   'report.resolved': 'Жалоба удовлетворена',
   'report.rejected': 'Жалоба отклонена',
-  'lesson.create': 'Добавлен урок',
-  'lesson.delete': 'Удалён урок',
 };
 export const AUTO_OFFLINE_REASON: Record<string, string> = {
   disconnected: 'приложение было недоступно',

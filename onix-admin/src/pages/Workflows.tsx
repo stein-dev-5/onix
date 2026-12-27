@@ -30,6 +30,7 @@ export function VerificationsPage() {
           <p className="muted">Документы доступны только владельцу анкеты и администратору.</p>
         </div>
         <select
+          aria-label="Статус проверки"
           value={filter}
           onChange={(e) => {
             setFilter(e.target.value);
@@ -196,7 +197,7 @@ export function PayoutsPage() {
             Перевод выполняется через банк. Кнопка «Выплачено» только фиксирует уже выполненный перевод.
           </p>
         </div>
-        <select value={status} onChange={(e) => setStatus(e.target.value)}>
+        <select aria-label="Статус выплаты" value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="pending">В обработке</option>
           <option value="paid">Выплачено</option>
           <option value="rejected">Отклонено</option>
@@ -308,6 +309,7 @@ export function SupportPage() {
           <p className="muted">Обращения по аккаунтам, оплате и работе приложения.</p>
         </div>
         <select
+          aria-label="Статус обращения"
           value={filter}
           onChange={(e) => {
             setFilter(e.target.value);
@@ -434,29 +436,88 @@ function TicketDetail({ id, onChange }: { id: string; onChange: () => void }) {
     </section>
   );
 }
-export function SettingsPage() {
-  const { data, error, reload } = useLoad(
-    () =>
-      http<{
-        calls: number;
-        chat: number;
-      }>('GET', '/admin/settings/fees'),
-    [],
+type Fees = { calls: number; chat: number };
+
+function FeeCard({
+  title,
+  value,
+  onChange,
+}: {
+  title: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const valid = validPercent(value);
+  return (
+    <div className="glass pad fee-card">
+      <h2>{title}</h2>
+      <label>
+        Комиссия сервиса
+        <span className="fee-control">
+          <input
+            type="number"
+            min="0"
+            max="100"
+            step="1"
+            required
+            aria-label={`Комиссия за ${title.toLowerCase()}, %`}
+            aria-invalid={!valid}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+          />
+          <span aria-hidden="true">%</span>
+        </span>
+      </label>
+      {valid ? (
+        <div className="fee-example">
+          <span>Из каждых 100 ₽ оплаты</span>
+          <div className="fee-bar" aria-hidden="true">
+            <div style={{ width: value + '%' }} />
+          </div>
+          <div>
+            <span>Сервису</span>
+            <strong>{Number(value)} ₽</strong>
+          </div>
+          <div>
+            <span>Специалисту</span>
+            <strong>{100 - Number(value)} ₽</strong>
+          </div>
+        </div>
+      ) : (
+        <p role="alert">Введите целое число от 0 до 100.</p>
+      )}
+    </div>
   );
-  const [calls, setCalls] = useState<string | null>(null);
-  const [chat, setChat] = useState<string | null>(null);
+}
+
+function validPercent(value: string) {
+  return /^\d{1,3}$/.test(value) && Number(value) <= 100;
+}
+
+export function SettingsPage() {
+  const { data, error, reload } = useLoad(() => http<Fees>('GET', '/admin/settings/fees'), []);
+  const [draft, setDraft] = useState<Partial<Record<keyof Fees, string>>>({});
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
+  const calls = draft.calls ?? String(data?.calls);
+  const chat = draft.chat ?? String(data?.chat);
+  const valid = validPercent(calls) && validPercent(chat);
+  const changed = Number(calls) !== data?.calls || Number(chat) !== data?.chat;
+
+  function edit(key: keyof Fees, value: string) {
+    setDraft((old) => ({ ...old, [key]: value }));
+    setSaved(false);
+    setFailure(null);
+  }
   async function save() {
+    if (!data || !valid || !changed || busy) return;
     setBusy(true);
     setFailure(null);
     try {
-      await http('PUT', '/admin/settings/fees', {
-        calls: Number(calls ?? data?.calls),
-        chat: Number(chat ?? data?.chat),
-      });
+      await http('PUT', '/admin/settings/fees', { calls: Number(calls), chat: Number(chat) });
       setSaved(true);
+      setDraft({});
       reload();
     } catch (e) {
       setFailure(reasonOf(e));
@@ -469,47 +530,29 @@ export function SettingsPage() {
       <div className="page-head">
         <div>
           <h1>Комиссии сервиса</h1>
-          <p className="muted">
-            Изменения применяются к новым звонкам и чатам. У открытых консультаций условия сохраняются.
-          </p>
+          <p className="muted">Новые ставки действуют только для новых звонков и чатов.</p>
         </div>
       </div>
       <ErrorBox error={error || failure} />
       {data && (
-        <section className="glass pad stack workflow-settings">
-          <label>
-            Комиссия за звонки, %
-            <input
-              type="number"
-              min="0"
-              max="100"
-              step="1"
-              value={calls ?? data.calls}
-              onChange={(e) => {
-                setCalls(e.target.value);
-                setSaved(false);
-              }}
-            />
-          </label>
-          <label>
-            Комиссия за чаты, %
-            <input
-              type="number"
-              min="0"
-              max="100"
-              step="1"
-              value={chat ?? data.chat}
-              onChange={(e) => {
-                setChat(e.target.value);
-                setSaved(false);
-              }}
-            />
-          </label>
-          <button className="btn primary" disabled={busy} onClick={() => void save()}>
-            Сохранить комиссии
-          </button>
-          {saved && <p>Комиссии сохранены. Изменение записано в журнал действий.</p>}
-        </section>
+        <form
+          className="workflow-settings"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void save();
+          }}
+        >
+          <fieldset disabled={busy}>
+            <FeeCard title="Звонки" value={calls} onChange={(v) => edit('calls', v)} />
+            <FeeCard title="Чаты" value={chat} onChange={(v) => edit('chat', v)} />
+          </fieldset>
+          <div className="fee-actions">
+            <button className="btn primary" disabled={busy || !valid || !changed || saved}>
+              {busy ? 'Сохраняем…' : 'Сохранить комиссии'}
+            </button>
+            {saved && <span role="status">Комиссии сохранены</span>}
+          </div>
+        </form>
       )}
       <ChatBilling />
     </>
@@ -528,7 +571,7 @@ function ChatBilling() {
     setBusy(true);
     setError(null);
     try {
-      setData(await http('GET', `/admin/chats/${id.trim()}/billing`));
+      setData(await http('GET', `/admin/chats/${encodeURIComponent(id.trim())}/billing`));
     } catch (e) {
       setError(reasonOf(e));
     } finally {
@@ -547,19 +590,30 @@ function ChatBilling() {
     }
   }
   return (
-    <section className="glass pad stack" style={{ marginTop: 24 }}>
+    <section className="glass pad stack billing-card">
       <h2>Проверка оплаты чата</h2>
-      <p className="muted">
-        Финансовые сведения без содержимого личной переписки. Идентификатор чата пользователь может указать в
-        обращении.
-      </p>
-      <label>
-        Идентификатор чата
-        <input value={id} onChange={(e) => setId(e.target.value)} />
-      </label>
-      <button className="btn" disabled={busy || !id.trim()} onClick={() => void load()}>
-        Открыть операции
-      </button>
+      <p className="muted">Показываем только операции по чату. Текст переписки остаётся закрытым.</p>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!busy && id.trim()) void load();
+        }}
+      >
+        <label>
+          Идентификатор чата
+          <input
+            placeholder="Вставьте ID из обращения"
+            value={id}
+            onChange={(e) => {
+              setId(e.target.value);
+              setData(null);
+            }}
+          />
+        </label>
+        <button className="btn" disabled={busy || !id.trim()}>
+          Открыть операции
+        </button>
+      </form>
       <ErrorBox error={error} />
       {data && (
         <>

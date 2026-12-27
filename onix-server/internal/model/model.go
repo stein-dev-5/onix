@@ -134,17 +134,6 @@ type Join struct {
 	IceServers []ICEServer `json:"iceServers"`
 }
 
-type Lesson struct {
-	ID          string    `json:"id"`
-	Title       string    `json:"title"`
-	Author      string    `json:"author"`
-	Category    string    `json:"category"`
-	DurationMin int       `json:"durationMin"`
-	VideoURL    string    `json:"videoUrl"`
-	Cover       [2]string `json:"cover"`
-	Description string    `json:"description"`
-}
-
 func Millis(t time.Time) int64 { return t.UnixMilli() }
 
 func MillisPtr(t *time.Time) *int64 {

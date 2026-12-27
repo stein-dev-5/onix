@@ -15,11 +15,140 @@ export function Portrait({ user, className = 'avatar' }: { user: User; className
     </span>
   );
 }
+const wave = [
+  5, 9, 15, 11, 7, 5, 12, 19, 24, 16, 10, 14, 9, 5, 7, 10, 16, 12, 20, 17, 10, 6, 4, 8, 14, 11, 6, 9, 16, 22,
+  18, 12, 15, 8, 5, 4, 7, 12, 18, 15, 9, 6, 10, 17, 23, 19, 14, 8, 5, 7, 11, 16, 12, 8, 5, 9, 14, 10, 6, 4,
+];
+function clock(seconds: number) {
+  const whole = Math.floor(seconds);
+  return Math.floor(whole / 60) + ':' + String(whole % 60).padStart(2, '0');
+}
 export function Voice({ src }: { src: string }) {
+  return <VoicePlayer key={src} src={src} />;
+}
+function VoicePlayer({ src }: { src: string }) {
+  const audio = useRef<HTMLAudioElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [duration, setDuration] = useState(0);
+  const [time, setTime] = useState(0);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const player = audio.current!;
+    return () => player.pause();
+  }, []);
+  async function toggle() {
+    const player = audio.current!;
+    if (!player.paused) return player.pause();
+    if (failed) {
+      setFailed(false);
+      player.load();
+    }
+    try {
+      await player.play();
+    } catch (e) {
+      if (!(e instanceof DOMException && e.name === 'AbortError')) setFailed(true);
+    }
+  }
+  const title = failed ? 'Повторить загрузку' : playing ? 'Пауза' : 'Послушать голос';
   return (
     <div className="voice-intro">
-      <b>Голосовая визитка</b>
-      <audio aria-label="Голосовая визитка" controls preload="metadata" src={src} />
+      <audio
+        ref={audio}
+        preload="metadata"
+        src={src}
+        onDurationChange={({ currentTarget: p }) => setDuration(Number.isFinite(p.duration) ? p.duration : 0)}
+        onTimeUpdate={({ currentTarget: p }) => setTime(p.ended ? 0 : p.currentTime)}
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onEnded={() => {
+          setPlaying(false);
+          setTime(0);
+        }}
+        onError={() => {
+          setFailed(true);
+          setPlaying(false);
+        }}
+      />
+      <div className="voice-player">
+        <button type="button" className="voice-play" aria-label={title} title={title} onClick={toggle}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            {playing ? (
+              <path d="M5 5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1zm9 0a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1z" />
+            ) : (
+              <path d="M6.5 5.3a1.6 1.6 0 0 1 2.4-1.4l11 6.7a1.65 1.65 0 0 1 0 2.8l-11 6.7a1.6 1.6 0 0 1-2.4-1.4z" />
+            )}
+          </svg>
+        </button>
+        <div className="voice-track">
+          <div className="voice-caption">
+            <b>Голосовая визитка</b>
+            <span>
+              {duration
+                ? clock(time > 0 ? time : Math.max(1, Math.round(duration)))
+                : time
+                  ? clock(time)
+                  : '–:––'}
+            </span>
+          </div>
+          {failed ? (
+            <span role="alert">Запись недоступна</span>
+          ) : (
+            <div className="voice-wave">
+              <div aria-hidden="true">
+                {wave.map((height, i) => (
+                  <i
+                    key={i}
+                    style={{ height }}
+                    className={duration && time / duration > i / wave.length ? 'played' : ''}
+                  />
+                ))}
+              </div>
+              <input
+                type="range"
+                min="0"
+                max={duration || 1}
+                step="0.05"
+                disabled={!duration}
+                value={duration ? time : 0}
+                aria-label="Перемотка голосовой визитки"
+                aria-valuetext={clock(time) + ' из ' + clock(duration)}
+                onChange={(e) => {
+                  audio.current!.currentTime = e.currentTarget.valueAsNumber;
+                  setTime(e.currentTarget.valueAsNumber);
+                }}
+              />
+            </div>
+          )}
+        </div>
+        <button
+          className="voice-volume"
+          type="button"
+          aria-label={muted ? 'Включить звук' : 'Выключить звук'}
+          onClick={() => {
+            audio.current!.muted = !muted;
+            setMuted(!muted);
+          }}
+        >
+          {muted ? (
+            <svg
+              width="19"
+              height="19"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path d="M11 4 5 9H2v6h3l6 5V4zm5 5 6 6m0-6-6 6" />
+            </svg>
+          ) : (
+            <Icon name="volume" size={19} />
+          )}
+        </button>
+      </div>
     </div>
   );
 }
@@ -207,11 +336,12 @@ export function ProfileMedia({ user, onUser }: { user: User; onUser: (u: User) =
       {user.role === 'operator' && (
         <>
           <small>После смены фото повторно отправьте анкету на проверку.</small>
-          <strong>Голосовая визитка</strong>
+          {recording || !(url || user.voiceUri) ? (
+            <strong>Голосовая визитка</strong>
+          ) : (
+            <Voice src={url || user.voiceUri!} />
+          )}
           <small>Клиенты услышат первую минуту записи.</small>
-          {recording ? null : url || user.voiceUri ? (
-            <audio controls preload="metadata" src={url || user.voiceUri} />
-          ) : null}
           {draft ? (
             <>
               <button className="tiny" disabled={busy} onClick={() => send('voice', draft)}>

@@ -101,33 +101,3 @@ func writeAnalyticsCSVRow(output *csv.Writer, columns []string, row map[string]a
 	}
 	output.Write(values)
 }
-
-func (s *Server) adminImportLessons(writer http.ResponseWriter, request *http.Request) {
-	var input struct {
-		Lessons []model.Lesson `json:"lessons"`
-	}
-	if err := decode(request, &input); err != nil {
-		writeErr(writer, request, err)
-		return
-	}
-	result, err := s.store.ImportLessons(request.Context(), input.Lessons)
-	if err != nil {
-		writeErr(writer, request, err)
-		return
-	}
-	writeJSON(writer, http.StatusOK, result)
-}
-
-func (s *Server) adminUpdateLesson(writer http.ResponseWriter, request *http.Request) {
-	var lesson model.Lesson
-	if err := decode(request, &lesson); err != nil {
-		writeErr(writer, request, err)
-		return
-	}
-	lesson.ID = chi.URLParam(request, "id")
-	if err := s.store.UpdateLesson(request.Context(), lesson); err != nil {
-		writeErr(writer, request, err)
-		return
-	}
-	writeJSON(writer, http.StatusOK, lesson)
-}

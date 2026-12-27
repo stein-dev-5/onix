@@ -2002,8 +2002,7 @@ textarea:focus {
   height: 94px;
   border-radius: 50%;
 }
-.profile-media,
-.voice-intro {
+.profile-media {
   display: grid;
   justify-items: center;
   gap: 12px;
@@ -2011,15 +2010,8 @@ textarea:focus {
   min-width: 0;
   margin-bottom: 12px;
 }
-.profile-media audio,
-.voice-intro audio {
-  width: 100%;
-  min-width: 0;
-  height: 40px;
-}
 .profile-media small,
-.file-control,
-.voice-intro b {
+.file-control {
   font-size: 13px;
   color: #516556;
 }
@@ -2104,9 +2096,120 @@ textarea:focus {
   margin-right: 6px;
 }
 .voice-intro {
-  justify-items: start;
-  margin: 20px 0 0;
+  container-type: inline-size;
+  width: 100%;
+  min-width: 0;
+}
+.specialist-dialog .voice-intro {
+  margin-top: 20px;
+}
+.voice-player {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: #edf2e9;
+  color: #304b3d;
+  border-radius: 18px;
+  text-align: left;
+}
+.voice-player button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.voice-player .voice-play {
+  width: 46px;
+  height: 46px;
+  color: white;
+  background: #345347;
+  transition: background 0.16s;
+}
+.voice-player .voice-play:hover {
+  background: #233e32;
+}
+.voice-player .voice-volume {
+  width: 34px;
+  height: 34px;
+  background: transparent;
+  color: #345347;
+}
+.voice-player .voice-volume:hover {
+  background: #dce5d8;
+}
+.voice-track {
+  flex: 1;
+  min-width: 0;
+}
+.voice-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
   gap: 6px;
+}
+.voice-caption span {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.voice-track [role='alert'] {
+  font-size: 12px;
+  color: #9c3e32;
+}
+.voice-wave {
+  position: relative;
+  margin-top: 3px;
+}
+.voice-wave > div {
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.voice-wave i {
+  width: 3px;
+  max-width: 1%;
+  border-radius: 2px;
+  background: #94aa96;
+}
+.voice-wave i.played {
+  background: #345347;
+}
+.voice-wave input[type='range'] {
+  position: absolute;
+  inset: -5px 0;
+  opacity: 0;
+  width: 100%;
+  height: 34px;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.voice-wave:focus-within,
+.voice-player button:focus-visible {
+  outline: 2px solid #345347;
+  outline-offset: 3px;
+}
+@container (max-width: 310px) {
+  .voice-player {
+    padding: 9px;
+    gap: 9px;
+  }
+  .voice-player .voice-play {
+    width: 40px;
+    height: 40px;
+  }
+  .voice-player .voice-volume {
+    display: none;
+  }
+  .voice-caption {
+    font-size: 12px;
+  }
 }
 .expert-bio {
   margin: 20px 0 0;

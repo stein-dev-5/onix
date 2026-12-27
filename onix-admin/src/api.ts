@@ -105,16 +105,6 @@ export interface Stats {
   openReports: number;
   blockedUsers: number;
 }
-export interface Lesson {
-  id: string;
-  title: string;
-  author: string;
-  category: string;
-  durationMin: number;
-  videoUrl: string;
-  cover: [string, string];
-  description: string;
-}
 export interface Page<T> {
   items: T[];
   total: number;
@@ -172,14 +162,11 @@ const qs = (params: Record<string, string | number | boolean | undefined>) => {
   return s ? `?${s}` : '';
 };
 export const api = {
-  updateLesson: (id: string, lesson: Omit<Lesson, 'id'>) =>
-    http<Lesson>('PUT', `/admin/lessons/${id}`, lesson),
   analyticsDefinitions: () => http<AnalyticsDefinition[]>('GET', '/admin/analytics'),
   analytics: (kind: string, parameters: AnalyticsParameters) =>
     http<AnalyticsDocument>('GET', `/admin/analytics/${kind}${qs(parameters)}`),
   backups: () => http<BackupStatus>('GET', '/admin/backups'),
   createBackup: () => http<BackupStatus>('POST', '/admin/backups', {}),
-  importLessons: (lessons: Lesson[]) => http<ImportResult>('POST', '/admin/lessons/import', { lessons }),
   login: (email: string, password: string) =>
     http<{
       token: string;
@@ -229,13 +216,6 @@ export const api = {
     },
   ) => http<Report>('POST', `/admin/reports/${id}/resolve`, body),
   audit: () => http<AuditEntry[]>('GET', '/admin/audit'),
-  lessons: () => http<Lesson[]>('GET', '/lessons'),
-  createLesson: (
-    l: Omit<Lesson, 'id'> & {
-      id?: string;
-    },
-  ) => http<Lesson>('POST', '/admin/lessons', l),
-  deleteLesson: (id: string) => http<void>('DELETE', `/admin/lessons/${id}`),
 };
 export { http as workflowHTTP };
 export interface AnalyticsDefinition {
@@ -268,13 +248,6 @@ export interface BackupEntry {
 export interface BackupStatus {
   enabled: boolean;
   entries: BackupEntry[];
-}
-export interface ImportResult {
-  imported: number;
-  rejected: {
-    row: number;
-    reason: string;
-  }[];
 }
 export async function downloadAnalytics(
   kind: string,

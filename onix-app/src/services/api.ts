@@ -4,7 +4,6 @@ import type {
   CategoryId,
   Gender,
   Join,
-  Lesson,
   OperatorUser,
   Review,
   Role,
@@ -134,12 +133,6 @@ export function getCall(id: string): Promise<CallSession> {
 }
 export function listCalls(): Promise<CallSession[]> {
   return http<CallSession[]>('GET', '/calls');
-}
-export function listLessons(): Promise<Lesson[]> {
-  return http<Lesson[]>('GET', '/lessons');
-}
-export async function getLesson(id: string): Promise<Lesson | null> {
-  return (await listLessons()).find((l) => l.id === id) ?? null;
 }
 export function reviewCall(id: string, rating: number, comment: string): Promise<void> {
   return http<void>('POST', `/calls/${id}/review`, { rating, comment });

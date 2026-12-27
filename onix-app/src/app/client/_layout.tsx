@@ -22,7 +22,6 @@ export default function ClientTabs() {
       <Tabs.Screen name="index" options={{ title: 'Специалисты' }} />
       <Tabs.Screen name="chats" options={{ title: 'Чаты' }} />
       <Tabs.Screen name="wallet" options={{ title: 'Баланс' }} />
-      <Tabs.Screen name="lessons" options={{ href: null }} />
       <Tabs.Screen name="profile" options={{ title: 'Профиль' }} />
     </Tabs>
   );

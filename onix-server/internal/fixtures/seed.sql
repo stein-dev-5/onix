@@ -90,10 +90,4 @@ INSERT INTO password_resets(token_hash,user_id,expires_at,consumed_at)
 SELECT md5('coursework-reset-'||sequence),md5('coursework-client-'||sequence)::uuid,
 now()-interval '2 days',now()-interval '3 days' FROM generate_series(1,1000) sequence;
 
-INSERT INTO service_settings(key,value) VALUES('call_fee_percent',20),('chat_fee_percent',20);
-
-TRUNCATE lessons;
-INSERT INTO lessons(id,title,author,category,duration_min,video_url,cover_from,cover_to,description,position)
-SELECT 'coursework-lesson-'||sequence,'Учебный материал '||sequence,'Учебный автор','psychology',5+sequence%25,
-'https://example.invalid/coursework/'||sequence||'.mp4','#866352','#F3EFE9','Синтетическая запись каталога для тестирования',sequence
-FROM generate_series(1,1000) sequence;
+INSERT INTO service_settings(key,value) VALUES('calls',20),('chat',20);

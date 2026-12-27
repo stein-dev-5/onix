@@ -73,6 +73,9 @@ export function VerificationPanel({ user, onUser }: { user: User; onUser: (u: Us
   const [calls, setCalls] = useState<boolean | null>(null);
   const [chat, setChat] = useState<boolean | null>(null);
   const [price, setPrice] = useState<string | null>(null);
+  const [rateError, setRateError] = useState('');
+  const [minute, setMinute] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
   const op = data?.user || user;
   const missing = [
     !op.age && 'возраст',
@@ -82,14 +85,14 @@ export function VerificationPanel({ user, onUser }: { user: User; onUser: (u: Us
   ].filter(Boolean);
   const takesCalls = calls ?? op.acceptsCalls !== false;
   const takesChat = chat ?? !!op.acceptsChat;
-  async function action(run: () => Promise<unknown>) {
+  async function action(run: () => Promise<unknown>, onError = setFailure) {
     setBusy(true);
     setFailure('');
     try {
       await run();
       reload();
     } catch (e) {
-      setFailure(failureOf(e));
+      onError(failureOf(e));
     } finally {
       setBusy(false);
     }
@@ -189,49 +192,87 @@ export function VerificationPanel({ user, onUser }: { user: User; onUser: (u: Us
             {op.verificationStatus === 'pending' ? 'Анкета на проверке' : 'Отправить на проверку'}
           </button>
         </div>
-        <div className="wf-stack">
-          <h3>Форматы консультаций</h3>
+        <div
+          className="wf-stack wf-rates"
+          id="rates"
+          onChange={() => {
+            setSaved(false);
+            setRateError('');
+          }}
+        >
+          <h3>Тарифы и форматы</h3>
           <label className="wf-checkbox">
             <input type="checkbox" checked={takesCalls} onChange={(e) => setCalls(e.target.checked)} />
             Принимаю голосовые и видеозвонки
           </label>
+          {takesCalls && (
+            <label>
+              Цена минуты звонка, ₽
+              <input
+                type="text"
+                inputMode="decimal"
+                value={minute ?? (op.pricePerMinute || 0) / 100}
+                onChange={(e) => setMinute(e.target.value)}
+              />
+              <span>От 1 до 10 000 ₽. Оплата по секундам.</span>
+            </label>
+          )}
           <label className="wf-checkbox">
             <input type="checkbox" checked={takesChat} onChange={(e) => setChat(e.target.checked)} />
             Консультирую в переписке
           </label>
-          <label>
-            Цена сообщения клиента, ₽
-            <input
-              type="number"
-              min="0.01"
-              step="0.01"
-              value={price ?? (op.pricePerMessage || 0) / 100}
-              onChange={(e) => setPrice(e.target.value)}
-            />
-          </label>
-          <p>
-            До 500 символов — одна единица тарифа; 501–1000 — две. Ваши ответы бесплатны. Новый тариф
-            действует для новых чатов.
-          </p>
+          {takesChat && (
+            <label>
+              Цена сообщения клиента, ₽
+              <input
+                type="text"
+                inputMode="decimal"
+                value={price ?? (op.pricePerMessage ? op.pricePerMessage / 100 : '')}
+                onChange={(e) => setPrice(e.target.value)}
+              />
+              <span>До 500 символов — одно сообщение, до 1000 — два. Ответы специалиста бесплатны.</span>
+            </label>
+          )}
+          <ErrorText text={rateError} />
+          {!takesCalls && !takesChat && <p role="alert">Выберите хотя бы один формат.</p>}
           <button
             className="btn solid sm"
-            disabled={busy}
+            disabled={busy || (!takesCalls && !takesChat)}
             onClick={() =>
               void action(async () => {
-                const value = Math.round(Number(price ?? (op.pricePerMessage || 0) / 100) * 100);
-                if (!Number.isFinite(value)) throw Error('Укажите стоимость сообщения');
+                setSaved(false);
+                const rate = (text: string, min: number) => {
+                  const value = Math.round(Number(text.replace(',', '.')) * 100);
+                  if (!/^\d+([.,]\d{1,2})?$/.test(text) || value < min || value > 1000000)
+                    throw Error(
+                      min === 100 ? 'Цена минуты от 1 до 10 000 ₽' : 'Цена сообщения от 0,01 до 10 000 ₽',
+                    );
+                  return value;
+                };
+                const value = takesChat
+                  ? rate(price ?? String((op.pricePerMessage || 0) / 100), 1)
+                  : op.pricePerMessage || 0;
+                const pricePerMinute = takesCalls
+                  ? rate(minute ?? String((op.pricePerMinute || 0) / 100), 100)
+                  : undefined;
                 onUser(
                   await request<User>('PUT', '/me/contact-modes', {
                     acceptsCalls: takesCalls,
                     acceptsChat: takesChat,
                     pricePerMessage: value,
+                    pricePerMinute,
                   }),
                 );
-              })
+                setRateError('');
+                setSaved(true);
+              }, setRateError)
             }
           >
-            Сохранить форматы и тариф
+            Сохранить тарифы
           </button>
+          {saved && (
+            <p role="status">Тарифы сохранены. Новые цены увидят клиенты перед началом консультации.</p>
+          )}
         </div>
       </div>
     </section>

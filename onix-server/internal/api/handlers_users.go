@@ -369,15 +369,6 @@ func (s *Server) getOperator(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, pub[0])
 }
 
-func (s *Server) listLessons(w http.ResponseWriter, r *http.Request) {
-	lessons, err := s.store.Lessons(r.Context())
-	if err != nil {
-		writeErr(w, r, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, lessons)
-}
-
 func (s *Server) websocket(w http.ResponseWriter, r *http.Request) {
 	token := r.URL.Query().Get("token")
 	if t, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok {

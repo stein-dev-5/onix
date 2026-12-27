@@ -166,14 +166,18 @@ func (s *Store) ReviewVerification(ctx context.Context, actor, id, status, note 
 	}
 	return tx.Commit(ctx)
 }
-func (s *Store) SetContactModes(ctx context.Context, id string, calls, chat bool, price int64) error {
+func (s *Store) SetContactModes(ctx context.Context, id string, calls, chat bool, price int64, minute *int64) error {
 	if !calls && !chat {
 		return workflow("Выберите хотя бы один формат консультаций")
 	}
-	if chat && (price < 1 || price > 1000000) {
+	if minute != nil && (*minute < 100 || *minute > 1000000) {
+		return workflow("Цена минуты от 1 до 10 000 ₽")
+	}
+	if price < 0 || price > 1000000 || (chat && price == 0) {
 		return workflow("Укажите стоимость сообщения от 0,01 до 10 000 ₽")
 	}
-	return s.execOne(ctx, `UPDATE operator_profiles SET accepts_calls=$2,accepts_chat=$3,price_per_message=$4 WHERE user_id=$1`, id, calls, chat, price)
+	return s.execOne(ctx, `UPDATE operator_profiles SET accepts_calls=$2,accepts_chat=$3,
+		price_per_message=$4,price_per_minute=COALESCE($5,price_per_minute) WHERE user_id=$1`, id, calls, chat, price, minute)
 }
 func (s *Store) Finance(ctx context.Context, id string) (*model.Finance, error) {
 	var f model.Finance
