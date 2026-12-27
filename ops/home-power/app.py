@@ -129,8 +129,8 @@ def status_snapshot():
             try:
                 if status['state'] != 'online':
                     status['onix'][component] = {'state': 'unknown', 'detail': 'Домашний сервер недоступен'}
-                    continue
-                status['onix'][component] = onix_call(component)
+                else:
+                    status['onix'][component] = onix_call(component)
             except (OSError, subprocess.TimeoutExpired):
                 status['onix'][component] = {'state': 'unknown', 'detail': 'Нет связи с домашним сервером'}
         STATUS_CACHE.update(expires=time.monotonic() + 10, data=status)

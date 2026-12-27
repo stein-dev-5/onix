@@ -1,13 +1,12 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image, StyleSheet, Text, View } from 'react-native';
-
 import { colors } from '../theme';
-
 const PALETTES: [string, string][] = [
-  ['#b5aa95', '#a69d88'], ['#b3aba1', '#9c948a'],
-  ['#c2b7a4', '#a79e8d'], ['#b8b1a7', '#a29a8f'],
+  ['#b5aa95', '#a69d88'],
+  ['#b3aba1', '#9c948a'],
+  ['#c2b7a4', '#a79e8d'],
+  ['#b8b1a7', '#a29a8f'],
 ];
-
 function initials(name: string): string {
   return name
     .split(/\s+/)
@@ -16,13 +15,11 @@ function initials(name: string): string {
     .map((p) => p[0]?.toUpperCase())
     .join('');
 }
-
 function paletteFor(seed: string): [string, string] {
   let h = 0;
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
   return PALETTES[h % PALETTES.length];
 }
-
 export function Avatar({
   name,
   uri,
@@ -47,7 +44,9 @@ export function Avatar({
             end={{ x: 1, y: 1 }}
             style={[StyleSheet.absoluteFill, styles.center]}
           >
-            <Text style={{ color: '#fff', fontWeight: '700', fontSize: size * 0.36 }}>{initials(name) || '•'}</Text>
+            <Text style={{ color: '#fff', fontWeight: '700', fontSize: size * 0.36 }}>
+              {initials(name) || '•'}
+            </Text>
           </LinearGradient>
         )}
       </View>
@@ -67,7 +66,6 @@ export function Avatar({
     </View>
   );
 }
-
 const styles = StyleSheet.create({
   ring: {
     overflow: 'hidden',

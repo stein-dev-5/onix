@@ -17,13 +17,13 @@ import com.facebook.react.bridge.ReactMethod
 import java.io.File
 import java.security.MessageDigest
 
-/**
- * Downloads a release APK and hands it to Android's package installer.
- *
- * DownloadManager keeps the transfer alive in the background, while the JS
- * layer polls getDownloadStatus() to render progress. The file is stored in
- * the app's external files directory, so no storage permission is needed.
- */
+
+
+
+
+
+
+
 class ApkUpdaterModule(private val reactContext: ReactApplicationContext) :
   ReactContextBaseJavaModule(reactContext) {
 
@@ -247,7 +247,7 @@ class ApkUpdaterModule(private val reactContext: ReactApplicationContext) :
     return if (externalDir != null) File(externalDir, name) else File(reactContext.filesDir, "updates/$name")
   }
 
-  /** Verifies SHA-256 once per download; the result is cached in preferences. */
+  
   private fun verify(file: File): Boolean {
     if (prefs.getBoolean(KEY_VERIFIED, false)) return true
 
@@ -268,10 +268,10 @@ class ApkUpdaterModule(private val reactContext: ReactApplicationContext) :
     val digest = MessageDigest.getInstance("SHA-256")
     file.inputStream().use { input ->
       val buffer = ByteArray(1024 * 1024)
-      while (true) {
-        val read = input.read(buffer)
-        if (read <= 0) break
+      var read = input.read(buffer)
+      while (read > 0) {
         digest.update(buffer, 0, read)
+        read = input.read(buffer)
       }
     }
     return digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }

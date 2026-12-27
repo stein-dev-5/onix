@@ -68,6 +68,22 @@ func (s *Store) DeleteLesson(ctx context.Context, id string) error {
 	return err
 }
 
+func (s *Store) UpdateLesson(ctx context.Context, lesson model.Lesson) error {
+	if reason := validateImportedLesson(lesson); reason != "" {
+		return workflow(reason)
+	}
+	record := lessonToRecord(lesson)
+	result, err := s.orm.NewUpdate().Model(&record).ExcludeColumn("id", "position").WherePK().Exec(ctx)
+	if err != nil {
+		return err
+	}
+	count, err := result.RowsAffected()
+	if count == 0 && err == nil {
+		err = ErrNotFound
+	}
+	return err
+}
+
 type ImportRejection struct {
 	Row    int    `json:"row"`
 	Reason string `json:"reason"`

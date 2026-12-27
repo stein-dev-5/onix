@@ -6,9 +6,6 @@ import (
 	"sync"
 )
 
-// Relay allocations on this host must be able to reach one another even when
-// the upstream router cannot hairpin packets sent to its own public IP.
-// Only active local allocations are mapped; other destinations are untouched.
 type localRoutes struct {
 	sync.RWMutex
 	publicIP net.IP

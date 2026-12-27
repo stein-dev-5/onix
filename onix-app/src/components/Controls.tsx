@@ -2,22 +2,25 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-
 import { colors, radius, type } from '../theme';
-
-/** Large glass toggle (used for operator online status). */
-export function GlassSwitch({ value, onChange, disabled }: { value: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+export function GlassSwitch({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: boolean;
+  onChange: (v: boolean) => void;
+  disabled?: boolean;
+}) {
   const [anim] = useState(() => new Animated.Value(value ? 1 : 0));
   useEffect(() => {
     Animated.timing(anim, { toValue: value ? 1 : 0, duration: 180, useNativeDriver: false }).start();
   }, [value, anim]);
-
   const W = 64;
   const H = 36;
   const K = 28;
   const left = anim.interpolate({ inputRange: [0, 1], outputRange: [4, W - K - 4] });
   const bg = anim.interpolate({ inputRange: [0, 1], outputRange: [colors.surfaceMuted, colors.success] });
-
   return (
     <Pressable
       disabled={disabled}
@@ -35,7 +38,6 @@ export function GlassSwitch({ value, onChange, disabled }: { value: boolean; onC
     </Pressable>
   );
 }
-
 export function Chip({
   label,
   icon,
@@ -58,20 +60,29 @@ export function Chip({
       accessibilityState={{ selected: !!active }}
       onHoverIn={() => setHovered(true)}
       onHoverOut={() => setHovered(false)}
-      style={({ pressed }) => [styles.chip, active && styles.chipActive, (pressed || hovered) && (active ? styles.chipActivePressed : styles.chipPressed)]}
+      style={({ pressed }) => [
+        styles.chip,
+        active && styles.chipActive,
+        (pressed || hovered) && (active ? styles.chipActivePressed : styles.chipPressed),
+      ]}
     >
-      {icon ? <Ionicons name={icon} size={15} color={active ? colors.bgElevated : colors.textSecondary} /> : null}
+      {icon ? (
+        <Ionicons name={icon} size={15} color={active ? colors.bgElevated : colors.textSecondary} />
+      ) : null}
       <Text style={[styles.chipText, active && { color: colors.bgElevated }]}>{label}</Text>
     </Pressable>
   );
 }
-
 export function ChipRow<T extends string>({
   items,
   value,
   onChange,
 }: {
-  items: { id: T; label: string; icon?: keyof typeof Ionicons.glyphMap }[];
+  items: {
+    id: T;
+    label: string;
+    icon?: keyof typeof Ionicons.glyphMap;
+  }[];
   value: T;
   onChange: (v: T) => void;
 }) {
@@ -83,18 +94,26 @@ export function ChipRow<T extends string>({
       style={{ marginHorizontal: -16 }}
     >
       {items.map((it) => (
-        <Chip key={it.id} label={it.label} icon={it.icon} active={it.id === value} onPress={() => onChange(it.id)} />
+        <Chip
+          key={it.id}
+          label={it.label}
+          icon={it.icon}
+          active={it.id === value}
+          onPress={() => onChange(it.id)}
+        />
       ))}
     </ScrollView>
   );
 }
-
 export function Segmented<T extends string>({
   items,
   value,
   onChange,
 }: {
-  items: { id: T; label: string }[];
+  items: {
+    id: T;
+    label: string;
+  }[];
   value: T;
   onChange: (v: T) => void;
 }) {
@@ -118,8 +137,15 @@ export function Segmented<T extends string>({
     </View>
   );
 }
-
-export function EmptyState({ icon, title, text }: { icon: keyof typeof Ionicons.glyphMap; title: string; text?: string }) {
+export function EmptyState({
+  icon,
+  title,
+  text,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  title: string;
+  text?: string;
+}) {
   return (
     <View style={styles.empty}>
       <View style={styles.emptyIcon}>
@@ -130,7 +156,6 @@ export function EmptyState({ icon, title, text }: { icon: keyof typeof Ionicons.
     </View>
   );
 }
-
 const styles = StyleSheet.create({
   track: {
     borderRadius: radius.pill,
@@ -172,7 +197,13 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth * 2,
     borderColor: colors.glassBorder,
   },
-  segmentItem: { flex: 1, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
+  segmentItem: {
+    flex: 1,
+    height: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.pill,
+  },
   segmentActive: { backgroundColor: colors.accent },
   segmentText: { color: colors.textSecondary, fontWeight: '600', fontSize: 14 },
   empty: { alignItems: 'center', gap: 8, paddingVertical: 32, paddingHorizontal: 24 },

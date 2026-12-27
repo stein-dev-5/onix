@@ -16,58 +16,58 @@ import { SessionContext, useSession } from './session';
 import { Badge, ErrorBox, Spinner } from './ui';
 import { useLoad } from './useLoad';
 export default function App() {
-    const [admin, setAdmin] = useState<User | null>(null);
-    const [checking, setChecking] = useState(() => !!getToken());
-    const logout = () => {
-        setToken(null);
-        setAdmin(null);
-    };
-    useEffect(() => {
-        setLogoutHandler(logout);
-        if (!getToken())
-            return;
-        api
-            .me()
-            .then((u) => (u.role === 'admin' ? setAdmin(u) : logout()))
-            .catch(logout)
-            .finally(() => setChecking(false));
-        return () => setLogoutHandler(null);
-    }, []);
-    if (checking)
-        return <Spinner />;
-    if (!admin)
-        return <Login onLogin={setAdmin}/>;
-    return (<SessionContext.Provider value={{ admin, logout }}>
+  const [admin, setAdmin] = useState<User | null>(null);
+  const [checking, setChecking] = useState(() => !!getToken());
+  const logout = () => {
+    setToken(null);
+    setAdmin(null);
+  };
+  useEffect(() => {
+    setLogoutHandler(logout);
+    if (!getToken()) return;
+    api
+      .me()
+      .then((u) => (u.role === 'admin' ? setAdmin(u) : logout()))
+      .catch(logout)
+      .finally(() => setChecking(false));
+    return () => setLogoutHandler(null);
+  }, []);
+  if (checking) return <Spinner />;
+  if (!admin) return <Login onLogin={setAdmin} />;
+  return (
+    <SessionContext.Provider value={{ admin, logout }}>
       <BrowserRouter basename="/admin">
         <Routes>
           <Route element={<Shell />}>
-            <Route index element={<Dashboard />}/>
-            <Route path="users" element={<UsersPage />}/>
-            <Route path="verifications" element={<VerificationsPage />}/>
-            <Route path="payouts" element={<PayoutsPage />}/>
-            <Route path="support" element={<SupportPage />}/>
-            <Route path="settings" element={<SettingsPage />}/>
-            <Route path="users/:id" element={<UserDetail />}/>
-            <Route path="calls" element={<CallsPage />}/>
-            <Route path="calls/:id" element={<CallDetail />}/>
-            <Route path="reports" element={<ReportsPage />}/>
-            <Route path="analytics" element={<AnalyticsPage />}/>
-            <Route path="lessons" element={<LessonsPage />}/>
-            <Route path="audit" element={<AuditPage />}/>
-            <Route path="*" element={<Navigate to="/" replace/>}/>
+            <Route index element={<Dashboard />} />
+            <Route path="users" element={<UsersPage />} />
+            <Route path="verifications" element={<VerificationsPage />} />
+            <Route path="payouts" element={<PayoutsPage />} />
+            <Route path="support" element={<SupportPage />} />
+            <Route path="settings" element={<SettingsPage />} />
+            <Route path="users/:id" element={<UserDetail />} />
+            <Route path="calls" element={<CallsPage />} />
+            <Route path="calls/:id" element={<CallDetail />} />
+            <Route path="reports" element={<ReportsPage />} />
+            <Route path="analytics" element={<AnalyticsPage />} />
+            <Route path="lessons" element={<LessonsPage />} />
+            <Route path="audit" element={<AuditPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>
       </BrowserRouter>
-    </SessionContext.Provider>);
+    </SessionContext.Provider>
+  );
 }
 function Shell() {
-    const { admin, logout } = useSession();
-    const location = useLocation();
-    const { data: stats } = useLoad(() => api.stats(), [], 30000);
-    return (<div className="shell">
+  const { admin, logout } = useSession();
+  const location = useLocation();
+  const { data: stats } = useLoad(() => api.stats(), [], 30000);
+  return (
+    <div className="shell">
       <aside className="glass sidebar">
         <div className="brand">
-          <img className="brand-logo" src={import.meta.env.BASE_URL + 'fenix.png'} alt=""/>
+          <img className="brand-logo" src={import.meta.env.BASE_URL + 'fenix.png'} alt="" />
           Феникс
         </div>
         <nav className="nav stack" style={{ gap: 2 }}>
@@ -77,24 +77,38 @@ function Shell() {
           <NavItem to="/users" icon="◉">
             Пользователи
           </NavItem>
-          <NavItem to="/verifications" icon="✓">Проверка анкет</NavItem>
-          <NavItem to="/payouts" icon="₽">Выплаты</NavItem>
-          <NavItem to="/support" icon="✉">Поддержка</NavItem>
-          <NavItem to="/analytics" icon="▤">Отчёты и резервные копии</NavItem>
-          <NavItem to="/settings" icon="⚙">Комиссии и возвраты</NavItem>
+          <NavItem to="/verifications" icon="✓">
+            Проверка анкет
+          </NavItem>
+          <NavItem to="/payouts" icon="₽">
+            Выплаты
+          </NavItem>
+          <NavItem to="/support" icon="✉">
+            Поддержка
+          </NavItem>
+          <NavItem to="/analytics" icon="▤">
+            Отчёты и резервные копии
+          </NavItem>
+          <NavItem to="/settings" icon="⚙">
+            Комиссии и возвраты
+          </NavItem>
           <NavItem to="/calls" icon="☏">
             Звонки
-            {stats?.callsLive ? (<span className="count">
+            {stats?.callsLive ? (
+              <span className="count">
                 <Badge tone="success" dot>
                   {stats.callsLive}
                 </Badge>
-              </span>) : null}
+              </span>
+            ) : null}
           </NavItem>
           <NavItem to="/reports" icon="⚑">
             Жалобы
-            {stats?.openReports ? (<span className="count">
+            {stats?.openReports ? (
+              <span className="count">
                 <Badge tone="danger">{stats.openReports}</Badge>
-              </span>) : null}
+              </span>
+            ) : null}
           </NavItem>
           <NavItem to="/lessons" icon="▶">
             Видеоуроки
@@ -115,70 +129,89 @@ function Shell() {
           <Outlet />
         </ErrorBoundary>
       </main>
-    </div>);
+    </div>
+  );
 }
-function NavItem({ to, icon, end, children }: {
-    to: string;
-    icon: string;
-    end?: boolean;
-    children: ReactNode;
+function NavItem({
+  to,
+  icon,
+  end,
+  children,
+}: {
+  to: string;
+  icon: string;
+  end?: boolean;
+  children: ReactNode;
 }) {
-    return (<NavLink to={to} end={end}>
+  return (
+    <NavLink to={to} end={end}>
       <span aria-hidden style={{ width: 18, textAlign: 'center', opacity: 0.8 }}>
         {icon}
       </span>
       {children}
-    </NavLink>);
+    </NavLink>
+  );
 }
-function Login({ onLogin }: {
-    onLogin: (u: User) => void;
-}) {
-    const [email, setEmail] = useState('');
-    const [password, setPassword] = useState('');
-    const [error, setError] = useState<string | null>(null);
-    const [busy, setBusy] = useState(false);
-    const submit = async (e: FormEvent) => {
-        e.preventDefault();
-        setBusy(true);
-        setError(null);
-        try {
-            const { token, user } = await api.login(email, password);
-            if (user.role !== 'admin') {
-                setError('Это не аккаунт администратора');
-                return;
-            }
-            setToken(token);
-            onLogin(user);
-        }
-        catch (err) {
-            setError((err as Error).message);
-        }
-        finally {
-            setBusy(false);
-        }
-    };
-    return (<div className="login">
+function Login({ onLogin }: { onLogin: (u: User) => void }) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const { token, user } = await api.login(email, password);
+      if (user.role !== 'admin') {
+        setError('Это не аккаунт администратора');
+        return;
+      }
+      setToken(token);
+      onLogin(user);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="login">
       <form className="glass stack" onSubmit={submit}>
         <div className="brand" style={{ padding: 0 }}>
-          <img className="brand-logo" src={import.meta.env.BASE_URL + 'fenix.png'} alt=""/>
+          <img className="brand-logo" src={import.meta.env.BASE_URL + 'fenix.png'} alt="" />
           Феникс
         </div>
         <div>
           <h1>Вход в админку</h1>
-
         </div>
         <label className="field">
           <span>Почта</span>
-          <input className="input" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required/>
+          <input
+            className="input"
+            type="email"
+            autoComplete="username"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
         </label>
         <label className="field">
           <span>Пароль</span>
-          <input className="input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required/>
+          <input
+            className="input"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
         </label>
-        <ErrorBox error={error}/>
+        <ErrorBox error={error} />
         <button className="btn primary" disabled={busy}>
           {busy ? 'Входим…' : 'Войти'}
         </button>
       </form>
-    </div>);
+    </div>
+  );
 }

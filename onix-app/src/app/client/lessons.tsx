@@ -3,7 +3,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-
 import { ChipRow } from '../../components/Controls';
 import { GlassCard } from '../../components/GlassCard';
 import { Screen } from '../../components/Screen';
@@ -11,20 +10,15 @@ import * as api from '../../services/api';
 import { CATEGORIES, categoryById } from '../../services/categories';
 import { type } from '../../theme';
 import type { CategoryId, Lesson } from '../../types';
-
 type Filter = 'all' | CategoryId;
-
 export default function Lessons() {
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [filter, setFilter] = useState<Filter>('all');
-
   useEffect(() => {
     api.listLessons().then(setLessons);
   }, []);
-
   const visible = lessons.filter((l) => filter === 'all' || l.category === filter);
   const usedCategories = CATEGORIES.filter((c) => lessons.some((l) => l.category === c.id));
-
   return (
     <Screen tabs title="Видеоуроки" subtitle="Полезное от наших специалистов">
       <ChipRow<Filter>
@@ -58,7 +52,6 @@ export default function Lessons() {
     </Screen>
   );
 }
-
 const styles = StyleSheet.create({
   cover: { height: 160, alignItems: 'center', justifyContent: 'center' },
   play: {

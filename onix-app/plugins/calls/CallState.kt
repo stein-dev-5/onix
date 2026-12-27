@@ -16,7 +16,7 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-/** Credentials are encrypted by the Android Keystore; never included in intents or logs. */
+
 object CallState {
  val executor = Executors.newCachedThreadPool()
  private const val KEY = "fenix.call.session"
@@ -63,7 +63,7 @@ object CallState {
    val call=request(c,id)
    if(call.optString("status")=="ringing" && call.optString("operatorId")==session(c)?.optString("user"))
     CallNotifications.show(c,id,call.optString("clientName","Клиент"),call.optString("kind","audio"),expires)
-  }catch(_:Exception){ /* Never show an unverified or expired call. */ }
+  }catch(_:Exception){  }
  }
  fun open(c:Context,id:String,answer:Boolean=false,active:Boolean=false) {
   val uri="onix://"+(if(active)"call/" else "incoming/")+Uri.encode(id)+(if(answer)"?answer=1" else if(active)"?kind="+prefs(c).getString("activeKind","audio")+"&peer="+Uri.encode(prefs(c).getString("activePeer","Феникс")) else "")

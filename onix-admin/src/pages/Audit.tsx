@@ -1,13 +1,10 @@
 import { Link } from 'react-router-dom';
-
 import { api } from '../api';
 import { AUDIT, AUTO_OFFLINE_REASON, dateTime, money } from '../format';
 import { Badge, ErrorBox, Spinner } from '../ui';
 import { useLoad } from '../useLoad';
-
 export function AuditPage() {
-  const { data, error } = useLoad(() => api.audit(), [], 30_000);
-
+  const { data, error } = useLoad(() => api.audit(), [], 30000);
   return (
     <>
       <div className="page-head">
@@ -53,8 +50,12 @@ export function AuditPage() {
                       <td>{AUDIT[a.action] ?? a.action}</td>
                       <td className="muted">{bits.join(' · ') || '—'}</td>
                       <td>
-                        {a.targetId && (kind === 'user' || kind === 'operator') ? <Link to={`/users/${a.targetId}`}>профиль</Link> : null}
-                        {a.targetId && kind === 'call' ? <Link to={`/calls/${a.targetId}`}>звонок</Link> : null}
+                        {a.targetId && (kind === 'user' || kind === 'operator') ? (
+                          <Link to={`/users/${a.targetId}`}>профиль</Link>
+                        ) : null}
+                        {a.targetId && kind === 'call' ? (
+                          <Link to={`/calls/${a.targetId}`}>звонок</Link>
+                        ) : null}
                       </td>
                     </tr>
                   );

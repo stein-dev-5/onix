@@ -1,14 +1,18 @@
 import { Component, type ReactNode } from 'react';
-
-/** Keeps the shell usable when a page crashes. Give it key={pathname} to reset on navigation. */
-export class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
-  state: { error: Error | null } = { error: null };
-
-  static getDerivedStateFromError(error: Error) {
-    return { error };
+export class ErrorBoundary extends Component<
+  {
+    children: ReactNode;
+  },
+  {
+    error: Error | null;
   }
-
-
+> {
+  state: {
+    error: Error | null;
+  } = { error: null };
+  componentDidCatch(error: Error) {
+    this.setState({ error });
+  }
   render() {
     if (!this.state.error) return this.props.children;
     return (

@@ -157,6 +157,7 @@ func (s *Server) Routes() http.Handler {
 				r.Post("/reports/{id}/resolve", s.adminResolveReport)
 				r.Get("/audit", s.adminAudit)
 				r.Post("/lessons", s.adminCreateLesson)
+				r.Put("/lessons/{id}", s.adminUpdateLesson)
 				r.Delete("/lessons/{id}", s.adminDeleteLesson)
 			})
 

@@ -2,30 +2,30 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-
 import * as api from '../services/api';
 import { colors, type } from '../theme';
 import { GlassButton } from './GlassButton';
 import { GlassCard } from './GlassCard';
 import { GlassInput } from './GlassInput';
-
 export function Stars({ value, size = 16 }: { value: number; size?: number }) {
   return (
     <View style={{ flexDirection: 'row', gap: 2 }}>
       {[1, 2, 3, 4, 5].map((i) => (
-        <Ionicons key={i} name={i <= Math.round(value) ? 'star' : 'star-outline'} size={size} color={colors.warning} />
+        <Ionicons
+          key={i}
+          name={i <= Math.round(value) ? 'star' : 'star-outline'}
+          size={size}
+          color={colors.warning}
+        />
       ))}
     </View>
   );
 }
-
-/** Post-call rating card for the client. */
 export function RateCall({ callId, peer }: { callId: string; peer: string }) {
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
   const [state, setState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle');
   const [error, setError] = useState('');
-
   if (state === 'done') {
     return (
       <GlassCard padding={16}>
@@ -36,7 +36,6 @@ export function RateCall({ callId, peer }: { callId: string; peer: string }) {
       </GlassCard>
     );
   }
-
   const send = async () => {
     setState('sending');
     try {
@@ -47,7 +46,6 @@ export function RateCall({ callId, peer }: { callId: string; peer: string }) {
       setState('error');
     }
   };
-
   return (
     <GlassCard padding={16}>
       <Text style={[type.headline, { textAlign: 'center' }]}>Как прошёл разговор с {peer}?</Text>
@@ -81,7 +79,6 @@ export function RateCall({ callId, peer }: { callId: string; peer: string }) {
     </GlassCard>
   );
 }
-
 const styles = StyleSheet.create({
   stars: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginVertical: 12 },
 });

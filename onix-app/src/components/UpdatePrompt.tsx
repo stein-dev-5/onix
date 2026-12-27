@@ -1,28 +1,27 @@
 import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Modal, StyleSheet, Text, View } from 'react-native';
-
 import { colors, radius, type } from '../theme';
 import type { ApkUpdateState } from './UpdateProvider';
 import { GlassButton } from './GlassButton';
 import { GlassCard } from './GlassCard';
-
 interface Props {
   state: ApkUpdateState;
   onStart: () => Promise<void>;
   onInstall: () => Promise<void>;
   onDismiss: () => void;
 }
-
 export function UpdatePrompt({ state, onStart, onInstall, onDismiss }: Props) {
   const { phase, manifest, progress, downloaded, total, error } = state;
-  const visible = phase === 'available' || phase === 'downloading' || phase === 'ready' ||
-    phase === 'installing' || phase === 'error';
+  const visible =
+    phase === 'available' ||
+    phase === 'downloading' ||
+    phase === 'ready' ||
+    phase === 'installing' ||
+    phase === 'error';
   if (!visible) return null;
-
   const percent = Math.round(Math.max(0, Math.min(1, progress)) * 100);
   const busy = phase === 'downloading' || phase === 'installing';
   const version = manifest?.versionName ? `Версия ${manifest.versionName}` : 'Новая версия';
-
   return (
     <Modal
       transparent
@@ -82,9 +81,7 @@ export function UpdatePrompt({ state, onStart, onInstall, onDismiss }: Props) {
             </Text>
           ) : null}
 
-          {phase === 'installing' ? (
-            <Text style={styles.body}>Открываем системный установщик…</Text>
-          ) : null}
+          {phase === 'installing' ? <Text style={styles.body}>Открываем системный установщик…</Text> : null}
 
           {phase === 'error' ? (
             <Text style={[styles.body, { color: colors.danger }]}>
@@ -94,11 +91,19 @@ export function UpdatePrompt({ state, onStart, onInstall, onDismiss }: Props) {
 
           <View style={styles.actions}>
             {phase === 'available' ? (
-              <GlassButton title="Скачать и установить" icon="download-outline" onPress={() => void onStart()} />
+              <GlassButton
+                title="Скачать и установить"
+                icon="download-outline"
+                onPress={() => void onStart()}
+              />
             ) : null}
             {phase === 'downloading' ? <GlassButton title="Скачиваем…" loading disabled /> : null}
             {phase === 'ready' ? (
-              <GlassButton title="Установить" icon="phone-portrait-outline" onPress={() => void onInstall()} />
+              <GlassButton
+                title="Установить"
+                icon="phone-portrait-outline"
+                onPress={() => void onInstall()}
+              />
             ) : null}
             {phase === 'installing' ? <GlassButton title="Открываем установщик…" loading disabled /> : null}
             {phase === 'error' ? (
@@ -111,7 +116,6 @@ export function UpdatePrompt({ state, onStart, onInstall, onDismiss }: Props) {
     </Modal>
   );
 }
-
 function titleFor(phase: ApkUpdateState['phase']): string {
   switch (phase) {
     case 'available':
@@ -126,14 +130,12 @@ function titleFor(phase: ApkUpdateState['phase']): string {
       return 'Не получилось обновить';
   }
 }
-
 function formatBytes(bytes?: number): string {
   if (!bytes || bytes <= 0) return 'размер уточняется';
   const mb = bytes / (1024 * 1024);
   if (mb < 1) return `${Math.round(bytes / 1024)} КБ`;
   return `${mb.toFixed(1).replace('.', ',')} МБ`;
 }
-
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
@@ -183,4 +185,3 @@ const styles = StyleSheet.create({
   progressText: { ...type.callout, flex: 1 },
   actions: { gap: 10, marginTop: 22 },
 });
-

@@ -1,26 +1,47 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-
 import { api, type CallEvent } from '../api';
-import { CALL_STATUS, dateTime, duration, END_REASON, EVENT, money, parseRub, REPORT_REASON, SOURCE, time } from '../format';
+import {
+  CALL_STATUS,
+  dateTime,
+  duration,
+  END_REASON,
+  EVENT,
+  money,
+  parseRub,
+  REPORT_REASON,
+  SOURCE,
+  time,
+} from '../format';
 import { Badge, ErrorBox, Modal, Spinner } from '../ui';
 import { useLoad } from '../useLoad';
 import { ReportCard } from './Reports';
-
-const BAD = new Set(['media_error', 'permission_denied', 'billing_error', 'insufficient_funds', 'server_restart', 'remote_left', 'missed']);
-
-/** Human-readable details of a timeline event. */
+const BAD = new Set([
+  'media_error',
+  'permission_denied',
+  'billing_error',
+  'insufficient_funds',
+  'server_restart',
+  'remote_left',
+  'missed',
+]);
 function describe(e: CallEvent): string {
   const d = e.details ?? {};
   const parts: string[] = [];
   if (typeof d.reason === 'string') {
-    parts.push(e.type === 'report_filed' ? (REPORT_REASON[d.reason] ?? d.reason) : (END_REASON[d.reason] ?? d.reason));
+    parts.push(
+      e.type === 'report_filed' ? (REPORT_REASON[d.reason] ?? d.reason) : (END_REASON[d.reason] ?? d.reason),
+    );
   }
   if (typeof d.billedSeconds === 'number') parts.push(`оплачено ${duration(d.billedSeconds)}`);
   if (typeof d.total === 'number') parts.push(money(d.total));
   if (typeof d.balance === 'number') parts.push(`баланс ${money(d.balance)}`);
-  if (typeof d.websockets === 'number') parts.push(d.websockets ? `открытых приложений: ${d.websockets}` : 'приложение специалиста не было подключено');
-  if (typeof d.devices === 'number') parts.push(d.pushEnabled === false ? 'push не настроен на сервере' : `устройств: ${d.devices}`);
+  if (typeof d.websockets === 'number')
+    parts.push(
+      d.websockets ? `открытых приложений: ${d.websockets}` : 'приложение специалиста не было подключено',
+    );
+  if (typeof d.devices === 'number')
+    parts.push(d.pushEnabled === false ? 'push не настроен на сервере' : `устройств: ${d.devices}`);
   if (typeof d.amount === 'number') parts.push(money(d.amount));
   if (typeof d.error === 'string' && d.error) parts.push(d.error);
   if (typeof d.platform === 'string') parts.push(d.platform);
@@ -29,20 +50,17 @@ function describe(e: CallEvent): string {
   if (typeof d.comment === 'string' && d.comment) parts.push(d.comment);
   return parts.join(' · ');
 }
-
 export function CallDetail() {
   const { id = '' } = useParams();
   const [dialog, setDialog] = useState<null | 'end' | 'refund'>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const load = useLoad(() => api.call(id), [id], 5000);
-
   if (load.error) return <ErrorBox error={load.error} />;
   if (!load.data) return <Spinner />;
   const { call: c, events, reports } = load.data;
   const live = c.status === 'active' || c.status === 'ringing';
   const refundable = c.total - c.refunded;
-
   const act = async (fn: () => Promise<unknown>) => {
     setBusy(true);
     setActionError(null);
@@ -56,7 +74,6 @@ export function CallDetail() {
       setBusy(false);
     }
   };
-
   return (
     <>
       <div>
@@ -66,7 +83,8 @@ export function CallDetail() {
         <div className="between wrap">
           <div>
             <h1 style={{ fontSize: 24 }}>
-              <Link to={`/users/${c.clientId}`}>{c.clientName}</Link> → <Link to={`/users/${c.operatorId}`}>{c.operatorName}</Link>
+              <Link to={`/users/${c.clientId}`}>{c.clientName}</Link> →{' '}
+              <Link to={`/users/${c.operatorId}`}>{c.operatorName}</Link>
             </h1>
             <div className="row wrap" style={{ marginTop: 6 }}>
               <Badge tone={CALL_STATUS[c.status].tone} dot={c.status === 'active'}>
@@ -153,7 +171,12 @@ export function CallDetail() {
       </div>
 
       {dialog === 'end' ? (
-        <EndDialog busy={busy} error={actionError} onClose={() => setDialog(null)} onSubmit={(note) => act(() => api.endCall(c.id, note))} />
+        <EndDialog
+          busy={busy}
+          error={actionError}
+          onClose={() => setDialog(null)}
+          onSubmit={(note) => act(() => api.endCall(c.id, note))}
+        />
       ) : null}
       {dialog === 'refund' ? (
         <RefundDialog
@@ -167,7 +190,6 @@ export function CallDetail() {
     </>
   );
 }
-
 function Mini({ label, value }: { label: string; value: string }) {
   return (
     <div className="glass stat" style={{ padding: '12px 14px' }}>
@@ -178,15 +200,24 @@ function Mini({ label, value }: { label: string; value: string }) {
     </div>
   );
 }
-
-function EndDialog(p: { busy: boolean; error: string | null; onClose: () => void; onSubmit: (note: string) => void }) {
+function EndDialog(p: {
+  busy: boolean;
+  error: string | null;
+  onClose: () => void;
+  onSubmit: (note: string) => void;
+}) {
   const [note, setNote] = useState('');
   return (
     <Modal title="Завершить звонок" onClose={p.onClose}>
       <div className="muted">Звонок прервётся у обеих сторон. Оплата будет посчитана до текущей секунды.</div>
       <label className="field">
         <span>Причина (для журнала)</span>
-        <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Жалоба в процессе звонка" />
+        <input
+          className="input"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder="Жалоба в процессе звонка"
+        />
       </label>
       <ErrorBox error={p.error} />
       <button className="btn danger" disabled={p.busy} onClick={() => p.onSubmit(note.trim())}>
@@ -195,7 +226,6 @@ function EndDialog(p: { busy: boolean; error: string | null; onClose: () => void
     </Modal>
   );
 }
-
 export function RefundDialog(p: {
   max: number;
   busy: boolean;
@@ -210,8 +240,8 @@ export function RefundDialog(p: {
   return (
     <Modal title="Возврат клиенту" onClose={p.onClose}>
       <div className="muted">
-        Доступно к возврату: <b className="num">{money(p.max)}</b>. Деньги вернутся на баланс клиента; доля специалиста уменьшится
-        пропорционально.
+        Доступно к возврату: <b className="num">{money(p.max)}</b>. Деньги вернутся на баланс клиента; доля
+        специалиста уменьшится пропорционально.
       </div>
       <label className="field">
         <span>Сумма, ₽</span>
@@ -219,10 +249,19 @@ export function RefundDialog(p: {
       </label>
       <label className="field">
         <span>Комментарий</span>
-        <input className="input" value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Плохая связь" />
+        <input
+          className="input"
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+          placeholder="Плохая связь"
+        />
       </label>
       <ErrorBox error={p.error} />
-      <button className="btn primary" disabled={p.busy || !valid} onClick={() => p.onSubmit(kop, comment.trim())}>
+      <button
+        className="btn primary"
+        disabled={p.busy || !valid}
+        onClick={() => p.onSubmit(kop, comment.trim())}
+      >
         Вернуть {valid ? money(kop) : ''}
       </button>
     </Modal>

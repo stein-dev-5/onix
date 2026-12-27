@@ -8,7 +8,7 @@ import android.view.Gravity
 import android.view.WindowManager
 import android.widget.*
 
-/** Native lock-screen entry: it works even when the React runtime is not running. */
+
 class IncomingCallActivity:Activity(){
  private val handler=Handler(Looper.getMainLooper())
  private var id=""

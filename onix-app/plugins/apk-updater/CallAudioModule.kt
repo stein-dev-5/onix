@@ -11,7 +11,7 @@ import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
 
-/** Audio routing is a real device operation, not just a UI toggle. */
+
 class CallAudioModule(private val context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
  private val audio get() = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
  private var originalMode: Int? = null

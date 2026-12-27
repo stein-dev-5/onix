@@ -5,7 +5,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 import { Avatar } from '../../components/Avatar';
 import { GlassBackground } from '../../components/GlassBackground';
 import { GlassIconButton } from '../../components/GlassButton';
@@ -17,36 +16,40 @@ import { useRealtime } from '../../services/realtime';
 import { colors, type } from '../../theme';
 import type { CallSession } from '../../types';
 import { formatRub } from '../../utils/format';
-
-/** Operator's full-screen incoming call. */
 export default function Incoming() {
-  const { id, answer } = useLocalSearchParams<{ id: string; answer?: string }>();
+  const { id, answer } = useLocalSearchParams<{
+    id: string;
+    answer?: string;
+  }>();
   const answered = useRef(false);
   const insets = useSafeAreaInsets();
   const [call, setCall] = useState<CallSession | null>(null);
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {nativeCalls?.lockScreen(true);return () => nativeCalls?.lockScreen(false);}, []);
-
+  useEffect(() => {
+    nativeCalls?.lockScreen(true);
+    return () => nativeCalls?.lockScreen(false);
+  }, []);
   useEffect(() => {
     api
       .getCall(id)
       .then((c) => (c.status === 'ringing' ? setCall(c) : router.back()))
       .catch(() => router.back());
   }, [id]);
-
-  // Buzz while ringing.
   useEffect(() => {
-    const t = setInterval(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {}), 1500);
+    const t = setInterval(
+      () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {}),
+      1500,
+    );
     return () => clearInterval(t);
   }, []);
-
   const gone = (c: CallSession) => {
-    if (c.id === id) {void nativeCalls?.dismiss(id).catch(() => {});router.back();}
+    if (c.id === id) {
+      void nativeCalls?.dismiss(id).catch(() => {});
+      router.back();
+    }
   };
   useRealtime('call.canceled', gone);
   useRealtime('call.missed', gone);
-
   const accept = useCallback(async () => {
     if (!call) return;
     setBusy(true);
@@ -63,11 +66,12 @@ export default function Incoming() {
       router.back();
     }
   }, [call]);
-
   useEffect(() => {
-    if (answer === '1' && call && !answered.current) {answered.current = true;void accept();}
+    if (answer === '1' && call && !answered.current) {
+      answered.current = true;
+      void accept();
+    }
   }, [answer, call, accept]);
-
   const decline = async () => {
     if (!call) return;
     setBusy(true);
@@ -75,15 +79,18 @@ export default function Incoming() {
     await nativeCalls?.dismiss(call.id);
     router.back();
   };
-
   return (
     <View style={[styles.root, { paddingTop: insets.top + 60, paddingBottom: insets.bottom + 48 }]}>
       <StatusBar style="light" />
       <GlassBackground variant="call" />
       <View style={{ alignItems: 'center', gap: 10 }}>
-        <Text style={[type.callout,{color:colors.callMuted}]}>{call?.kind === 'video' ? 'Входящий видеозвонок' : 'Входящий звонок'}</Text>
+        <Text style={[type.callout, { color: colors.callMuted }]}>
+          {call?.kind === 'video' ? 'Входящий видеозвонок' : 'Входящий звонок'}
+        </Text>
         <Avatar name={call?.clientName ?? ''} uri={call?.clientAvatarUri} size={130} />
-        <Text style={[type.largeTitle, { textAlign: 'center',color:colors.callText }]}>{call?.clientName ?? ' '}</Text>
+        <Text style={[type.largeTitle, { textAlign: 'center', color: colors.callText }]}>
+          {call?.clientName ?? ' '}
+        </Text>
         {call ? (
           <GlassCard padding={10} radius={20}>
             <Text style={type.callout}>Ваш тариф {formatRub(call.pricePerMinute)}/мин</Text>
@@ -95,8 +102,14 @@ export default function Incoming() {
 
       <View style={styles.actions}>
         <View style={styles.action}>
-          <GlassIconButton accessibilityLabel="Отклонить звонок" icon="close" tone="danger" size={76} onPress={busy ? undefined : decline} />
-          <Text style={[type.callout,{color:colors.callMuted}]}>Отклонить</Text>
+          <GlassIconButton
+            accessibilityLabel="Отклонить звонок"
+            icon="close"
+            tone="danger"
+            size={76}
+            onPress={busy ? undefined : decline}
+          />
+          <Text style={[type.callout, { color: colors.callMuted }]}>Отклонить</Text>
         </View>
         <View style={styles.action}>
           <GlassIconButton
@@ -107,17 +120,16 @@ export default function Incoming() {
             onPress={busy ? undefined : accept}
             style={styles.accept}
           />
-          <Text style={[type.callout,{color:colors.callMuted}]}>Принять</Text>
+          <Text style={[type.callout, { color: colors.callMuted }]}>Принять</Text>
         </View>
       </View>
       <View style={styles.hint}>
         <Ionicons name="shield-checkmark-outline" size={14} color="rgba(255,255,255,0.5)" />
-        <Text style={[type.caption,{color:colors.callMuted}]}>Начисления за секунды разговора</Text>
+        <Text style={[type.caption, { color: colors.callMuted }]}>Начисления за секунды разговора</Text>
       </View>
     </View>
   );
 }
-
 const styles = StyleSheet.create({
   root: { flex: 1, paddingHorizontal: 24 },
   actions: { flexDirection: 'row', justifyContent: 'space-around' },

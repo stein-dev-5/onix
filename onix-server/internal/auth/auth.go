@@ -1,4 +1,3 @@
-// Package auth issues and verifies JWT access tokens and hashes passwords.
 package auth
 
 import (
@@ -60,7 +59,6 @@ func HashPassword(pw string) (string, error) {
 	return string(h), err
 }
 
-// dummyHash keeps login timing the same whether or not the email exists.
 var dummyHash, _ = bcrypt.GenerateFromPassword([]byte("onix-timing-equalizer"), bcrypt.DefaultCost)
 
 func CheckPassword(hash, pw string) bool {

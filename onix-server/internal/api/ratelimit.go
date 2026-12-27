@@ -9,7 +9,6 @@ import (
 	"golang.org/x/time/rate"
 )
 
-// ipLimiter throttles requests per client IP (used on /auth to slow password guessing).
 type ipLimiter struct {
 	mu     sync.Mutex
 	perIP  map[string]*limiterEntry
@@ -32,11 +31,7 @@ func (l *ipLimiter) allow(ip string) bool {
 	defer l.mu.Unlock()
 	now := time.Now()
 	if now.Sub(l.lastGC) > 10*time.Minute {
-		for k, e := range l.perIP {
-			if now.Sub(e.seen) > 10*time.Minute {
-				delete(l.perIP, k)
-			}
-		}
+		l.removeExpired(now)
 		l.lastGC = now
 	}
 	e, ok := l.perIP[ip]
@@ -61,4 +56,12 @@ func (l *ipLimiter) middleware(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+func (l *ipLimiter) removeExpired(now time.Time) {
+	for address, entry := range l.perIP {
+		if now.Sub(entry.seen) > 10*time.Minute {
+			delete(l.perIP, address)
+		}
+	}
 }

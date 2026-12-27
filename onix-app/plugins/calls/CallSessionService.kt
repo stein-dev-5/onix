@@ -8,7 +8,7 @@ import android.content.pm.ServiceInfo
 import android.os.*
 import androidx.core.content.ContextCompat
 
-/** Keeps the microphone and native WebRTC process alive while the screen is off. */
+
 class CallSessionService:Service() {
  companion object { @Volatile var callId:String?=null }
  private var wake:PowerManager.WakeLock?=null

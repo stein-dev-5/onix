@@ -1,14 +1,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-
 import { api } from '../api';
 import { CATEGORY, dateTime, money, ROLE } from '../format';
 import { Avatar, ErrorBox, Segmented, Spinner } from '../ui';
 import { useLoad } from '../useLoad';
 import { UserStatus } from './UserStatus';
-
 const PAGE = 30;
-
 export function UsersPage() {
   const navigate = useNavigate();
   const [q, setQ] = useState('');
@@ -16,12 +13,10 @@ export function UsersPage() {
   const [role, setRole] = useState<'' | 'client' | 'operator' | 'admin'>('');
   const [blocked, setBlocked] = useState(false);
   const [offset, setOffset] = useState(0);
-
   const { data, error } = useLoad(
     () => api.users({ q: query, role, blocked, limit: PAGE, offset }),
     [query, role, blocked, offset],
   );
-
   return (
     <>
       <div className="page-head">
@@ -40,7 +35,12 @@ export function UsersPage() {
             setQuery(q.trim());
           }}
         >
-          <input className="input" placeholder="Имя, почта или ID — Enter для поиска" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input
+            className="input"
+            placeholder="Имя, почта или ID — Enter для поиска"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
         </form>
         <Segmented
           value={role}
@@ -121,10 +121,18 @@ export function UsersPage() {
               {offset + 1}–{Math.min(offset + PAGE, data.total)} из {data.total}
             </span>
             <div className="row">
-              <button className="btn small" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE))}>
+              <button
+                className="btn small"
+                disabled={offset === 0}
+                onClick={() => setOffset(Math.max(0, offset - PAGE))}
+              >
                 ← Назад
               </button>
-              <button className="btn small" disabled={offset + PAGE >= data.total} onClick={() => setOffset(offset + PAGE)}>
+              <button
+                className="btn small"
+                disabled={offset + PAGE >= data.total}
+                onClick={() => setOffset(offset + PAGE)}
+              >
                 Дальше →
               </button>
             </div>

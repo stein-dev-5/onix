@@ -1,0 +1,13 @@
+{
+  "name": "fenix-workspace",
+  "private": true,
+  "scripts": {
+    "prepare": "git config core.hooksPath .githooks",
+    "format": "prettier --write onix-admin/src onix-site/src onix-app/src onix-app/plugins ops/home-power/app.js",
+    "check:commits": "node ops/check-commit.mjs --history",
+    "check:server": "go -C onix-server run ./cmd/check ./internal"
+  },
+  "devDependencies": {
+    "prettier": "3.10.3"
+  }
+}

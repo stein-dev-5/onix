@@ -1,11 +1,3 @@
-// Package calls owns the call lifecycle and server-side per-second billing.
-//
-//	client POST /calls            → ringing  (operator gets WS + push "call.incoming")
-//	operator accept               → active   (billed every second of talk)
-//	operator decline              → declined
-//	client cancel while ringing   → canceled
-//	nobody answers in RingTimeout → missed
-//	either side ends / no money   → ended
 package calls
 
 import (
@@ -36,10 +28,9 @@ type Service struct {
 	ice         []model.ICEServer
 	ringTimeout time.Duration
 	feePercent  int64
-	interval    time.Duration // how often elapsed seconds are charged
-	minStart    int           // seconds of talk the client must afford to start a call
+	interval    time.Duration
+	minStart    int
 
-	// Optional: counts unanswered calls per operator (auto-offline).
 	Missed interface {
 		MissedCall(ctx context.Context, operatorID string)
 	}
@@ -69,7 +60,6 @@ func NewService(st *store.Store, hub *realtime.Hub, ps *push.Sender, ice []model
 	}
 }
 
-// Start: calls cannot survive a restart (no billing loop owns them), so close them.
 func (s *Service) Start(ctx context.Context) error {
 	ids, err := s.store.CloseStaleCalls(ctx)
 	if len(ids) > 0 {
@@ -81,7 +71,6 @@ func (s *Service) Start(ctx context.Context) error {
 	return err
 }
 
-// Shutdown stops billing loops and waits for in-flight charges.
 func (s *Service) Shutdown() {
 	s.mu.Lock()
 	for _, cancel := range s.billing {
@@ -172,8 +161,6 @@ func (s *Service) Decline(ctx context.Context, operatorID, callID string) (*mode
 	return call, nil
 }
 
-// End hangs up from either side. While ringing, a client hang-up is a cancel
-// and an operator hang-up is a decline.
 func (s *Service) End(ctx context.Context, userID, callID string) (*model.Call, error) {
 	call, err := s.store.CallByID(ctx, callID)
 	if err != nil {
@@ -194,17 +181,16 @@ func (s *Service) End(ctx context.Context, userID, callID string) (*model.Call, 
 			reason, source = "hangup_operator", "operator"
 		}
 		s.event(callID, source, "hangup", nil)
-		// Charge the seconds since the last tick so the caller pays exactly what was used.
+
 		if _, err := s.store.BillElapsed(ctx, callID, s.feePercent); err != nil && !errors.Is(err, store.ErrConflict) {
 			slog.Error("final bill", "call", callID, "err", err)
 		}
 		return s.finish(ctx, callID, []string{model.CallActive}, model.CallEnded, reason)
 	default:
-		return call, nil // already over: idempotent
+		return call, nil
 	}
 }
 
-// Join returns the ICE servers for a participant of a live call.
 func (s *Service) Join(ctx context.Context, userID, callID string) (*model.Join, error) {
 	call, err := s.store.CallByID(ctx, callID)
 	if err != nil {
@@ -224,7 +210,6 @@ func (s *Service) joinInfo(callID string) *model.Join {
 	return &model.Join{CallID: callID, IceServers: s.ice}
 }
 
-// AdminEnd lets support stop a stuck or abusive call. Billing is settled to the second.
 func (s *Service) AdminEnd(ctx context.Context, adminID, callID, note string) (*model.Call, error) {
 	call, err := s.store.CallByID(ctx, callID)
 	if err != nil {
@@ -244,7 +229,6 @@ func (s *Service) AdminEnd(ctx context.Context, adminID, callID, note string) (*
 	}
 }
 
-// AddClientEvent stores a diagnostic event reported by a participant's app.
 func (s *Service) AddClientEvent(ctx context.Context, userID, callID, typ string, details map[string]any) error {
 	call, err := s.store.CallByID(ctx, callID)
 	if err != nil {
@@ -255,7 +239,7 @@ func (s *Service) AddClientEvent(ctx context.Context, userID, callID, typ string
 	}
 	source := sourceOf(call, userID)
 	if n, err := s.store.CountCallEvents(ctx, callID, source); err != nil || n >= 100 {
-		return err // silently cap noisy clients
+		return err
 	}
 	return s.store.AddCallEvent(ctx, callID, source, typ, details)
 }
@@ -267,7 +251,6 @@ func sourceOf(call *model.Call, userID string) string {
 	return "client"
 }
 
-// event appends to the call's support timeline; failures are logged, never fatal.
 func (s *Service) event(callID, source, typ string, details map[string]any) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -302,7 +285,7 @@ func (s *Service) expire(callID string) {
 	delete(s.ringing, callID)
 	s.mu.Unlock()
 	if err != nil {
-		return // answered or canceled in the meantime
+		return
 	}
 	s.dismissIncoming(call)
 	s.event(callID, "server", "missed", map[string]any{"ringSeconds": int(s.ringTimeout.Seconds())})
@@ -338,7 +321,6 @@ func (s *Service) startBilling(callID string) {
 	}()
 }
 
-// charge bills the seconds elapsed since the last tick; returns false when the loop must stop.
 func (s *Service) charge(ctx context.Context, callID string) bool {
 	if ctx.Err() != nil {
 		return false
@@ -348,7 +330,7 @@ func (s *Service) charge(ctx context.Context, callID string) bool {
 		c := res.Call
 		s.hub.Send(c.ClientID, realtime.Event{Type: "call.billed", Data: map[string]any{
 			"call": c, "balance": res.Balance, "feePercent": c.FeePercent,
-			// How long the balance lasts, so the app can warn before the call drops.
+
 			"secondsLeft": model.AffordableSeconds(c.PricePerMinute, c.BilledSeconds, res.Balance) - c.BilledSeconds,
 		}})
 		s.hub.Send(c.OperatorID, realtime.Event{Type: "call.billed", Data: map[string]any{"call": c, "feePercent": c.FeePercent}})
@@ -368,7 +350,7 @@ func (s *Service) charge(ctx context.Context, callID string) bool {
 	case errors.Is(err, store.ErrConflict), errors.Is(err, context.Canceled):
 		return false
 	default:
-		// Transient DB error: keep the call up and retry on the next tick.
+
 		slog.Error("bill", "call", callID, "err", err)
 		s.event(callID, "server", "billing_error", map[string]any{"error": err.Error()})
 		return true

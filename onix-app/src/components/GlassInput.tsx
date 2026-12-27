@@ -1,15 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
-
 import { colors, radius } from '../theme';
-
 interface Props extends TextInputProps {
   label?: string;
   icon?: keyof typeof Ionicons.glyphMap;
   suffix?: string;
 }
-
 export function GlassInput({ label, icon, suffix, style, multiline, secureTextEntry, ...rest }: Props) {
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -42,13 +39,25 @@ export function GlassInput({ label, icon, suffix, style, multiline, secureTextEn
           style={[styles.input, multiline && { textAlignVertical: 'top' }, style]}
           {...rest}
         />
-        {secureTextEntry ? <Pressable accessibilityRole="button" accessibilityLabel={passwordVisible ? 'Скрыть пароль' : 'Показать пароль'} onPress={() => setPasswordVisible(v => !v)} hitSlop={10}><Ionicons name={passwordVisible ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.textTertiary} /></Pressable> : null}
+        {secureTextEntry ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={passwordVisible ? 'Скрыть пароль' : 'Показать пароль'}
+            onPress={() => setPasswordVisible((v) => !v)}
+            hitSlop={10}
+          >
+            <Ionicons
+              name={passwordVisible ? 'eye-off-outline' : 'eye-outline'}
+              size={20}
+              color={colors.textTertiary}
+            />
+          </Pressable>
+        ) : null}
         {suffix ? <Text style={styles.suffix}>{suffix}</Text> : null}
       </View>
     </View>
   );
 }
-
 const styles = StyleSheet.create({
   label: { color: colors.textSecondary, fontSize: 13, fontWeight: '500', marginLeft: 4 },
   field: {

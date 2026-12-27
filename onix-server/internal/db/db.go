@@ -1,4 +1,3 @@
-// Package db opens the PostgreSQL pool and applies embedded migrations.
 package db
 
 import (
@@ -28,8 +27,6 @@ func Open(ctx context.Context, url string) (*pgxpool.Pool, error) {
 	return pool, nil
 }
 
-// Migrate applies every migrations/*.sql not yet recorded, each in its own transaction.
-// A session advisory lock serializes concurrent migrators (several server replicas).
 func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
 	conn, err := pool.Acquire(ctx)
 	if err != nil {
@@ -53,34 +50,40 @@ func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
 	sort.Strings(names)
 
 	for _, name := range names {
-		version := strings.TrimSuffix(strings.TrimPrefix(name, "migrations/"), ".sql")
-		var exists bool
-		if err := conn.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM schema_migrations WHERE version = $1)`, version).Scan(&exists); err != nil {
+		if err := applyMigration(ctx, conn, name); err != nil {
 			return err
 		}
-		if exists {
-			continue
-		}
-		sql, err := migrations.ReadFile(name)
-		if err != nil {
-			return err
-		}
-		tx, err := conn.Begin(ctx)
-		if err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx, string(sql)); err != nil {
-			tx.Rollback(ctx)
-			return fmt.Errorf("migration %s: %w", version, err)
-		}
-		if _, err := tx.Exec(ctx, `INSERT INTO schema_migrations (version) VALUES ($1)`, version); err != nil {
-			tx.Rollback(ctx)
-			return err
-		}
-		if err := tx.Commit(ctx); err != nil {
-			return err
-		}
-		slog.Info("migration applied", "version", version)
 	}
 	return nil
+}
+
+func applyMigration(ctx context.Context, connection *pgxpool.Conn, name string) error {
+	version := strings.TrimSuffix(strings.TrimPrefix(name, "migrations/"), ".sql")
+	var exists bool
+	if err := connection.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE version=$1)`, version).Scan(&exists); err != nil {
+		return err
+	}
+	if exists {
+		return nil
+	}
+	statements, err := migrations.ReadFile(name)
+	if err != nil {
+		return err
+	}
+	transaction, err := connection.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer transaction.Rollback(ctx)
+	if _, err := transaction.Exec(ctx, string(statements)); err != nil {
+		return fmt.Errorf("migration %s: %w", version, err)
+	}
+	if _, err := transaction.Exec(ctx, `INSERT INTO schema_migrations(version) VALUES($1)`, version); err != nil {
+		return err
+	}
+	err = transaction.Commit(ctx)
+	if err == nil {
+		slog.Info("migration applied", "version", version)
+	}
+	return err
 }

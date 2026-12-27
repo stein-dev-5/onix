@@ -16,8 +16,6 @@ import (
 	"onix/server/internal/store"
 )
 
-// All handlers here sit behind requireRole("admin"). Every mutating action is audited.
-
 func (s *Server) adminStats(w http.ResponseWriter, r *http.Request) {
 	st, err := s.store.Stats(r.Context())
 	if err != nil {
@@ -121,7 +119,7 @@ func (s *Server) adminBlock(block bool) http.HandlerFunc {
 			return
 		}
 		if block {
-			// Stop anything in progress and cut live sockets.
+
 			live, _ := s.store.LiveCallIDs(ctx, id)
 			for _, callID := range live {
 				_, _ = s.calls.AdminEnd(ctx, who(r).UserID, callID, "user blocked")
@@ -390,8 +388,6 @@ func (s *Server) adminDeleteLesson(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// ─── Participant endpoints: reports and diagnostics ─────────────────────────
-
 func (s *Server) reportCall(w http.ResponseWriter, r *http.Request) {
 	id, ok := callID(w, r)
 	if !ok {
@@ -459,8 +455,6 @@ func (s *Server) callClientEvent(w http.ResponseWriter, r *http.Request) {
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
-
-// ─── helpers ─────────────────────────────────────────────────────────────────
 
 func (s *Server) audit(r *http.Request, action, targetID string, details map[string]any) {
 	if err := s.store.Audit(r.Context(), who(r).UserID, action, targetID, details); err != nil {

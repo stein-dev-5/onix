@@ -1,10 +1,3 @@
-// Package presence takes operators offline when they are clearly not there:
-//
-//   - their app has had no live connection for Grace (closed, no network, phone off);
-//   - they left MissedLimit incoming calls in a row unanswered.
-//
-// Clients then never call someone who cannot pick up. The operator gets a push
-// explaining why, and the decision is written to the audit log.
 package presence
 
 import (
@@ -44,8 +37,6 @@ func New(st *store.Store, hub *realtime.Hub, ps *push.Sender, grace time.Duratio
 	return w
 }
 
-// Start schedules a check for operators left online by a previous run: nobody
-// is connected right after a restart, so each gets the usual grace period.
 func (w *Watcher) Start(ctx context.Context) error {
 	if w.grace <= 0 {
 		return nil
@@ -69,8 +60,6 @@ func (w *Watcher) Stop() {
 	}
 }
 
-// Watch starts the grace timer for an operator who just went online without a
-// live connection (e.g. toggled online and immediately closed the app).
 func (w *Watcher) Watch(operatorID string) {
 	if !w.hub.Online(operatorID) {
 		w.schedule(operatorID)
@@ -113,15 +102,14 @@ func (w *Watcher) check(userID string) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	// A call may be mid-reconnect; never pull someone out of a live call.
+
 	if live, err := w.store.LiveCallIDs(ctx, userID); err != nil || len(live) > 0 {
 		if err == nil {
 			w.schedule(userID)
 		}
 		return
 	}
-	// An opted-in native device is reachable by FCM even without a WebSocket.
-	// Missed-call protection still switches it offline if the user does not answer.
+
 	if awake, err := w.push.CanWakeNative(ctx, userID); err != nil {
 		w.schedule(userID)
 		return
@@ -132,7 +120,6 @@ func (w *Watcher) check(userID string) {
 	w.TakeOffline(ctx, userID, ReasonDisconnected, map[string]any{"graceSeconds": int(w.grace.Seconds())})
 }
 
-// MissedCall counts an unanswered call and takes the operator offline at the limit.
 func (w *Watcher) MissedCall(ctx context.Context, operatorID string) {
 	if w.missedLimit <= 0 {
 		return
@@ -147,7 +134,6 @@ func (w *Watcher) MissedCall(ctx context.Context, operatorID string) {
 	}
 }
 
-// TakeOffline switches the operator off, tells them why and records it.
 func (w *Watcher) TakeOffline(ctx context.Context, operatorID, reason string, details map[string]any) {
 	changed, err := w.store.TakeOffline(ctx, operatorID)
 	if err != nil {

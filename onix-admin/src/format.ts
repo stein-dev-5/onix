@@ -1,20 +1,21 @@
 const rub = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
 export function money(kopecks: number | undefined, sign = false): string {
   const v = kopecks ?? 0;
   const s = sign && v > 0 ? '+' : v < 0 ? '−' : '';
   return `${s}${rub.format(Math.abs(v) / 100)} ₽`;
 }
-
 export function dateTime(ms: number | undefined): string {
   if (!ms) return '—';
-  return new Date(ms).toLocaleString('ru-RU', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return new Date(ms).toLocaleString('ru-RU', {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }
-
 export function time(ms: number): string {
   return new Date(ms).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
-
 export function duration(seconds: number): string {
   const h = Math.floor(seconds / 3600);
   const m = Math.floor((seconds % 3600) / 60);
@@ -23,17 +24,13 @@ export function duration(seconds: number): string {
   const ss = String(s).padStart(2, '0');
   return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
-
-/** "150,50" / "150.5" / "150" → kopecks; NaN when invalid. */
 export function parseRub(input: string): number {
   const cleaned = input.replace(/\s/g, '').replace(',', '.').replace(/[−–]/g, '-');
   if (cleaned === '') return NaN;
   const v = Number(cleaned);
   return Number.isFinite(v) ? Math.round(v * 100) : NaN;
 }
-
 export const ROLE: Record<string, string> = { client: 'Клиент', operator: 'Специалист', admin: 'Админ' };
-
 export const CATEGORY: Record<string, string> = {
   psychology: 'Психолог',
   coaching: 'Коуч',
@@ -42,8 +39,13 @@ export const CATEGORY: Record<string, string> = {
   repair: 'Мастер',
   law: 'Юрист',
 };
-
-export const CALL_STATUS: Record<string, { label: string; tone: Tone }> = {
+export const CALL_STATUS: Record<
+  string,
+  {
+    label: string;
+    tone: Tone;
+  }
+> = {
   ringing: { label: 'Вызов', tone: 'info' },
   active: { label: 'Идёт', tone: 'success' },
   ended: { label: 'Завершён', tone: 'neutral' },
@@ -51,7 +53,6 @@ export const CALL_STATUS: Record<string, { label: string; tone: Tone }> = {
   missed: { label: 'Пропущен', tone: 'warning' },
   canceled: { label: 'Отменён', tone: 'neutral' },
 };
-
 export const END_REASON: Record<string, string> = {
   hangup_client: 'Клиент положил трубку',
   hangup_operator: 'Специалист положил трубку',
@@ -62,7 +63,6 @@ export const END_REASON: Record<string, string> = {
   server_restart: 'Перезапуск сервера',
   admin: 'Завершён поддержкой',
 };
-
 export const REPORT_REASON: Record<string, string> = {
   rude: 'Грубость',
   no_help: 'Не помогли',
@@ -72,7 +72,6 @@ export const REPORT_REASON: Record<string, string> = {
   billing: 'Неверное списание',
   other: 'Другое',
 };
-
 export const EVENT: Record<string, string> = {
   created: 'Звонок создан',
   incoming_sent: 'Вызов отправлен специалисту (WebSocket)',
@@ -103,14 +102,12 @@ export const EVENT: Record<string, string> = {
   network_lost: 'Пропала сеть',
   network_restored: 'Сеть восстановлена',
 };
-
 export const SOURCE: Record<string, string> = {
   server: 'Сервер',
   client: 'Клиент',
   operator: 'Специалист',
   admin: 'Админ',
 };
-
 export const AUDIT: Record<string, string> = {
   'user.block': 'Блокировка',
   'user.unblock': 'Разблокировка',
@@ -124,10 +121,8 @@ export const AUDIT: Record<string, string> = {
   'lesson.create': 'Добавлен урок',
   'lesson.delete': 'Удалён урок',
 };
-
 export const AUTO_OFFLINE_REASON: Record<string, string> = {
   disconnected: 'приложение было недоступно',
   missed_calls: 'пропущенные звонки подряд',
 };
-
 export type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';

@@ -1,15 +1,12 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
-
-/** Production API; EXPO_PUBLIC_API_URL can point a development build at a local server. */
-export const API_URL = (process.env.EXPO_PUBLIC_API_URL || 'https://45-67-193-199.sslip.io').replace(/\/$/, '');
-
-// Keep the legacy storage key so existing testers stay signed in after the rebrand.
+export const API_URL = (process.env.EXPO_PUBLIC_API_URL || 'https://45-67-193-199.sslip.io').replace(
+  /\/$/,
+  '',
+);
 const TOKEN_KEY = 'onix.token';
 let token: string | null = null;
-/** Called when the session is no longer valid; `message` is set when the account was blocked. */
 let onUnauthorized: ((message?: string) => void) | null = null;
-
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -19,20 +16,16 @@ export class ApiError extends Error {
     super(message);
   }
 }
-
 export function setUnauthorizedHandler(fn: ((message?: string) => void) | null) {
   onUnauthorized = fn;
 }
-
 export function getToken(): string | null {
   return token;
 }
-
 export async function loadToken(): Promise<string | null> {
   token = Platform.OS === 'web' ? localStorage.getItem(TOKEN_KEY) : await SecureStore.getItemAsync(TOKEN_KEY);
   return token;
 }
-
 export async function saveToken(value: string | null): Promise<void> {
   token = value;
   if (Platform.OS === 'web') {
@@ -44,13 +37,11 @@ export async function saveToken(value: string | null): Promise<void> {
     await SecureStore.deleteItemAsync(TOKEN_KEY);
   }
 }
-
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
-
 export async function http<T>(method: Method, path: string, body?: unknown): Promise<T> {
   const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), isForm ? 60_000 : 15_000);
+  const timeout = setTimeout(() => controller.abort(), isForm ? 60000 : 15000);
   let res: Response;
   try {
     res = await fetch(`${API_URL}/v1${path}`, {
@@ -70,7 +61,6 @@ export async function http<T>(method: Method, path: string, body?: unknown): Pro
   } finally {
     clearTimeout(timeout);
   }
-
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => null);
   if (!res.ok) {

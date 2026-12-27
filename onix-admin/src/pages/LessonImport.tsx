@@ -19,16 +19,56 @@ export function LessonImport({ onImported }: { onImported: () => void }) {
       const imported = await api.importLessons(input as Lesson[]);
       setResult(imported);
       if (imported.imported) onImported();
-    } catch (failure) { setError((failure as Error).message); }
-    finally { setBusy(false); event.target.value = ''; }
+    } catch (failure) {
+      setError((failure as Error).message);
+    } finally {
+      setBusy(false);
+      event.target.value = '';
+    }
   }
-  return <section className="glass card stack">
-    <h2>Импорт материалов</h2>
-    <p className="muted">JSON-массив до 1000 записей. При любой ошибке загрузка отменяется целиком.</p>
-    <details><summary>Формат файла</summary><pre style={{ whiteSpace: 'pre-wrap' }}>{JSON.stringify([{ id: 'lesson-unique', title: 'Название', author: 'Имя автора', category: 'psychology', durationMin: 10, videoUrl: 'https://example.com/video.mp4', cover: ['#866352', '#F3EFE9'], description: 'Описание' }], null, 2)}</pre></details>
-    <input type="file" accept="application/json,.json" disabled={busy} onChange={upload} aria-label="Импортировать JSON" />
-    <ErrorBox error={error} />
-    {result && <p>Загружено: {result.imported}. Ошибок: {result.rejected.length}.</p>}
-    {result?.rejected.map((rejection, index) => <p key={index}>Строка {rejection.row}: {rejection.reason}</p>)}
-  </section>;
+  return (
+    <section className="glass card stack">
+      <h2>Импорт материалов</h2>
+      <p className="muted">JSON-массив до 1000 записей. При любой ошибке загрузка отменяется целиком.</p>
+      <details>
+        <summary>Формат файла</summary>
+        <pre style={{ whiteSpace: 'pre-wrap' }}>
+          {JSON.stringify(
+            [
+              {
+                id: 'lesson-unique',
+                title: 'Название',
+                author: 'Имя автора',
+                category: 'psychology',
+                durationMin: 10,
+                videoUrl: 'https://example.com/video.mp4',
+                cover: ['#866352', '#F3EFE9'],
+                description: 'Описание',
+              },
+            ],
+            null,
+            2,
+          )}
+        </pre>
+      </details>
+      <input
+        type="file"
+        accept="application/json,.json"
+        disabled={busy}
+        onChange={upload}
+        aria-label="Импортировать JSON"
+      />
+      <ErrorBox error={error} />
+      {result && (
+        <p>
+          Загружено: {result.imported}. Ошибок: {result.rejected.length}.
+        </p>
+      )}
+      {result?.rejected.map((rejection, index) => (
+        <p key={index}>
+          Строка {rejection.row}: {rejection.reason}
+        </p>
+      ))}
+    </section>
+  );
 }

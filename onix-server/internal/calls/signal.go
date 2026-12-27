@@ -9,8 +9,6 @@ import (
 	"onix/server/internal/realtime"
 )
 
-// HandleFrame relays one WebRTC signal between the two participants of a live call.
-// Anything else is ignored. The frame never reaches a third user.
 func (s *Service) HandleFrame(userID string, payload []byte) {
 	if len(payload) == 0 || len(payload) > 48_000 {
 		return

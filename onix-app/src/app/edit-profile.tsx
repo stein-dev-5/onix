@@ -3,7 +3,6 @@ import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
-
 import { Avatar } from '../components/Avatar';
 import { ChipRow, Segmented } from '../components/Controls';
 import { GlassButton } from '../components/GlassButton';
@@ -15,25 +14,22 @@ import { CATEGORIES } from '../services/categories';
 import { useAuth } from '../store/auth';
 import { colors, type } from '../theme';
 import type { CategoryId, Gender } from '../types';
-
 export default function EditProfile() {
   const { user, setUser } = useAuth();
   const isOp = user?.role === 'operator';
-
   const [name, setName] = useState(user?.name ?? '');
   const [avatarUri, setAvatarUri] = useState(user?.avatarUri);
-  // Set when a new photo was picked and still has to be uploaded.
   const [pickedMime, setPickedMime] = useState<string | null>(null);
   const [age, setAge] = useState(user?.age ? String(user.age) : '');
   const [gender, setGender] = useState<Gender | undefined>(user?.gender);
   const [about, setAbout] = useState(user?.about ?? '');
   const [category, setCategory] = useState<CategoryId>(isOp ? user.category : 'psychology');
   const [education, setEducation] = useState(isOp ? (user.education ?? '') : '');
-  const [experience, setExperience] = useState(isOp && user.experienceYears ? String(user.experienceYears) : '');
+  const [experience, setExperience] = useState(
+    isOp && user.experienceYears ? String(user.experienceYears) : '',
+  );
   const [saving, setSaving] = useState(false);
-
   if (!user) return null;
-
   const pickAvatar = async () => {
     const res = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
@@ -46,7 +42,6 @@ export default function EditProfile() {
       setPickedMime(res.assets[0].mimeType ?? 'image/jpeg');
     }
   };
-
   const save = async () => {
     const ageNum = age ? Number(age) : undefined;
     if (ageNum !== undefined && (!Number.isInteger(ageNum) || ageNum < 16 || ageNum > 110)) {
@@ -57,7 +52,6 @@ export default function EditProfile() {
       return Alert.alert('Проверьте стаж');
     }
     if (name.trim().length < 2) return Alert.alert('Укажите имя');
-
     setSaving(true);
     try {
       let next = await api.updateProfile({
@@ -65,7 +59,13 @@ export default function EditProfile() {
         age: ageNum ?? 0,
         gender: gender ?? '',
         about: about.trim(),
-        ...(isOp ? { category, education: education.trim(), ...(expNum !== undefined ? { experienceYears: expNum } : {}) } : {}),
+        ...(isOp
+          ? {
+              category,
+              education: education.trim(),
+              ...(expNum !== undefined ? { experienceYears: expNum } : {}),
+            }
+          : {}),
       });
       if (pickedMime && avatarUri) next = await api.uploadAvatar(avatarUri, pickedMime);
       setUser(next);
@@ -77,9 +77,16 @@ export default function EditProfile() {
       setSaving(false);
     }
   };
-
   return (
-    <Screen back title="Профиль" subtitle={isOp ? 'Изменения анкеты потребуют повторной проверки администратора' : 'Видно только специалисту во время звонка'}>
+    <Screen
+      back
+      title="Профиль"
+      subtitle={
+        isOp
+          ? 'Изменения анкеты потребуют повторной проверки администратора'
+          : 'Видно только специалисту во время звонка'
+      }
+    >
       <View style={{ alignItems: 'center' }}>
         <Pressable onPress={pickAvatar}>
           <Avatar name={name || user.name} uri={avatarUri} size={112} />
@@ -121,7 +128,11 @@ export default function EditProfile() {
           <ChipRow<CategoryId>
             value={category}
             onChange={setCategory}
-            items={CATEGORIES.map((c) => ({ id: c.id, label: c.title, icon: c.icon as keyof typeof Ionicons.glyphMap }))}
+            items={CATEGORIES.map((c) => ({
+              id: c.id,
+              label: c.title,
+              icon: c.icon as keyof typeof Ionicons.glyphMap,
+            }))}
           />
           <GlassCard padding={18}>
             <View style={{ gap: 14 }}>
@@ -162,7 +173,6 @@ export default function EditProfile() {
     </Screen>
   );
 }
-
 const styles = StyleSheet.create({
   label: { color: colors.textSecondary, fontSize: 13, fontWeight: '500', marginLeft: 4 },
   camera: {

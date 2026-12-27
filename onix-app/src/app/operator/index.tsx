@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
-
 import { Avatar } from '../../components/Avatar';
 import { EmptyState, GlassSwitch } from '../../components/Controls';
 import { verificationLabels } from '../../workflowTypes';
@@ -16,9 +15,7 @@ import { useAuth } from '../../store/auth';
 import { colors, type } from '../../theme';
 import type { CallSession, OperatorUser } from '../../types';
 import { formatDate, formatDuration, formatPerSecond, formatRub, rubToKopecks } from '../../utils/format';
-
 const PRESETS = [20, 40, 60, 100];
-
 export default function OperatorHome() {
   const { user, setUser, refresh } = useAuth();
   const op = user as OperatorUser;
@@ -27,14 +24,15 @@ export default function OperatorHome() {
   const [editingPrice, setEditingPrice] = useState(false);
   const [priceInput, setPriceInput] = useState(String(op.pricePerMinute / 100));
   const [savingPrice, setSavingPrice] = useState(false);
-
   useFocusEffect(
     useCallback(() => {
       refresh();
-      api.listCalls().then((list) => setSessions(list.filter((c) => c.billedSeconds > 0))).catch(() => {});
+      api
+        .listCalls()
+        .then((list) => setSessions(list.filter((c) => c.billedSeconds > 0)))
+        .catch(() => {});
     }, [refresh]),
   );
-
   const today = useMemo(() => {
     const start = new Date();
     start.setHours(0, 0, 0, 0);
@@ -45,24 +43,41 @@ export default function OperatorHome() {
       earned: list.reduce((n, s) => n + s.operatorShare, 0),
     };
   }, [sessions]);
-
   const profileIncomplete = !op.about || !op.age || !op.gender;
-
   const toggleOnline = async (online: boolean) => {
-    if (online && op.verificationStatus!=='approved') {Alert.alert('Анкета ещё не проверена','Откройте раздел «Моя практика», загрузите документы и отправьте анкету администратору.',[{text:'Позже',style:'cancel'},{text:'Моя практика',onPress:()=>router.push('/verification')}]);return}
+    if (online && op.verificationStatus !== 'approved') {
+      Alert.alert(
+        'Анкета ещё не проверена',
+        'Откройте раздел «Моя практика», загрузите документы и отправьте анкету администратору.',
+        [
+          { text: 'Позже', style: 'cancel' },
+          { text: 'Моя практика', onPress: () => router.push('/verification') },
+        ],
+      );
+      return;
+    }
     if (online && profileIncomplete) {
-      Alert.alert('Заполните профиль', 'Клиенты выбирают специалистов по анкете. Добавьте возраст, пол и информацию о себе.', [
-        { text: 'Позже', style: 'cancel' },
-        { text: 'Заполнить', onPress: () => router.push('/edit-profile') },
-      ]);
+      Alert.alert(
+        'Заполните профиль',
+        'Клиенты выбирают специалистов по анкете. Добавьте возраст, пол и информацию о себе.',
+        [
+          { text: 'Позже', style: 'cancel' },
+          { text: 'Заполнить', onPress: () => router.push('/edit-profile') },
+        ],
+      );
       return;
     }
     if (online && nativeCalls) {
       const permission = await nativeCalls.permissions();
-      if (!permission.notifications || (op.acceptsCalls!==false && !permission.fullScreen)) {
-        Alert.alert('Разрешите входящие звонки', 'Включите уведомления и полноэкранные звонки, чтобы видеть вызов при заблокированном телефоне.', [
-          {text:'Позже',style:'cancel'}, {text:'Настройки',onPress:() => nativeCalls.openCallSettings()},
-        ]);
+      if (!permission.notifications || (op.acceptsCalls !== false && !permission.fullScreen)) {
+        Alert.alert(
+          'Разрешите входящие звонки',
+          'Включите уведомления и полноэкранные звонки, чтобы видеть вызов при заблокированном телефоне.',
+          [
+            { text: 'Позже', style: 'cancel' },
+            { text: 'Настройки', onPress: () => nativeCalls.openCallSettings() },
+          ],
+        );
         return;
       }
     }
@@ -75,7 +90,6 @@ export default function OperatorHome() {
       setToggling(false);
     }
   };
-
   const savePrice = async (rubles: number) => {
     setSavingPrice(true);
     try {
@@ -89,26 +103,36 @@ export default function OperatorHome() {
       setSavingPrice(false);
     }
   };
-
   return (
     <Screen tabs background={op.online ? 'default' : 'warm'}>
-      <GlassCard><Text style={type.headline}>{verificationLabels[op.verificationStatus||'draft']}</Text>{op.verificationNote&&<Text style={[type.callout,{marginTop:8}]}>{op.verificationNote}</Text>}<GlassButton title="Моя практика: проверка и тариф чата" icon="shield-checkmark-outline" variant="glass" style={{marginTop:14}} onPress={()=>router.push('/verification')}/></GlassCard>
+      <GlassCard>
+        <Text style={type.headline}>{verificationLabels[op.verificationStatus || 'draft']}</Text>
+        {op.verificationNote && <Text style={[type.callout, { marginTop: 8 }]}>{op.verificationNote}</Text>}
+        <GlassButton
+          title="Моя практика: проверка и тариф чата"
+          icon="shield-checkmark-outline"
+          variant="glass"
+          style={{ marginTop: 14 }}
+          onPress={() => router.push('/verification')}
+        />
+      </GlassCard>
       <View style={styles.top}>
         <Avatar name={op.name} uri={op.avatarUri} size={50} online={op.online} />
         <View style={{ flex: 1 }}>
-          <Text style={[type.eyebrow,{marginBottom:8}]}>ВАША ПРАКТИКА</Text>
+          <Text style={[type.eyebrow, { marginBottom: 8 }]}>ВАША ПРАКТИКА</Text>
           <Text style={type.title} numberOfLines={1}>
             {op.name}
           </Text>
         </View>
       </View>
 
-      {/* Online status */}
       <GlassCard tinted={op.online} strong radius={22} padding={20}>
         <View style={styles.statusRow}>
           <View style={{ flex: 1, gap: 4 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <View style={[styles.pulse, { backgroundColor: op.online ? colors.success : colors.textTertiary }]} />
+              <View
+                style={[styles.pulse, { backgroundColor: op.online ? colors.success : colors.textTertiary }]}
+              />
               <Text style={styles.statusTitle}>{op.online ? 'Вы в сети' : 'Вы не в сети'}</Text>
             </View>
             <Text style={type.callout}>
@@ -131,13 +155,17 @@ export default function OperatorHome() {
         </Pressable>
       ) : null}
 
-      {/* Price */}
       <GlassCard radius={24} padding={20}>
         <View style={styles.priceHead}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={type.callout}>Ваша цена</Text>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
-              <Text style={[styles.price, { flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>
+              <Text
+                style={[styles.price, { flexShrink: 1 }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.5}
+              >
                 {formatRub(op.pricePerMinute)}
               </Text>
               <Text style={type.callout}>/ мин</Text>
@@ -185,11 +213,12 @@ export default function OperatorHome() {
             </View>
           </View>
         ) : (
-          <Text style={[type.caption, { marginTop: 8 }]}>Это {formatPerSecond(op.pricePerMinute)} — клиент платит за каждую секунду разговора</Text>
+          <Text style={[type.caption, { marginTop: 8 }]}>
+            Это {formatPerSecond(op.pricePerMinute)} — клиент платит за каждую секунду разговора
+          </Text>
         )}
       </GlassCard>
 
-      {/* Stats */}
       <View style={styles.stats}>
         <Stat label="Сегодня" value={formatRub(today.earned)} icon="cash-outline" />
         <Stat label="Минут" value={String(today.minutes)} icon="time-outline" />
@@ -211,20 +240,35 @@ export default function OperatorHome() {
               <View style={{ flex: 1 }}>
                 <Text style={type.body}>{s.clientName}</Text>
                 <Text style={type.caption}>
-                  {formatDate(s.createdAt)} · {formatDuration(s.billedSeconds)} · {s.kind === 'video' ? 'видео' : 'аудио'}
+                  {formatDate(s.createdAt)} · {formatDuration(s.billedSeconds)} ·{' '}
+                  {s.kind === 'video' ? 'видео' : 'аудио'}
                 </Text>
               </View>
-              <Text style={[type.headline, { color: colors.success }]}>{formatRub(s.operatorShare, { sign: true })}</Text>
+              <Text style={[type.headline, { color: colors.success }]}>
+                {formatRub(s.operatorShare, { sign: true })}
+              </Text>
             </View>
           ))
         )}
       </GlassCard>
-      <GlassButton title="Все звонки" icon="time-outline" variant="glass" onPress={()=>router.push('/operator/sessions')}/>
+      <GlassButton
+        title="Все звонки"
+        icon="time-outline"
+        variant="glass"
+        onPress={() => router.push('/operator/sessions')}
+      />
     </Screen>
   );
 }
-
-function Stat({ label, value, icon }: { label: string; value: string; icon: keyof typeof Ionicons.glyphMap }) {
+function Stat({
+  label,
+  value,
+  icon,
+}: {
+  label: string;
+  value: string;
+  icon: keyof typeof Ionicons.glyphMap;
+}) {
   return (
     <GlassCard style={{ flex: 1 }} padding={14} radius={20}>
       <Ionicons name={icon} size={18} color={colors.accent2} />
@@ -235,7 +279,6 @@ function Stat({ label, value, icon }: { label: string; value: string; icon: keyo
     </GlassCard>
   );
 }
-
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },

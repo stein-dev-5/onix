@@ -56,8 +56,6 @@ func (s *Store) CallsForUser(ctx context.Context, userID string, limit int) ([]m
 	return out, rows.Err()
 }
 
-// CreateCall validates both parties and inserts a ringing call.
-// minStartSeconds: how many seconds of talk the client must be able to pay for.
 func (s *Store) CreateCall(ctx context.Context, clientID, operatorID, kind, channel string, minStartSeconds int, fees ...int64) (*model.Call, error) {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
@@ -107,8 +105,6 @@ func (s *Store) CreateCall(ctx context.Context, clientID, operatorID, kind, chan
 	return s.CallByID(ctx, id)
 }
 
-// Transition moves a call from one of `from` statuses to `to`. Returns ErrConflict if
-// the call is not in an allowed state (e.g. already ended by the other side).
 func (s *Store) Transition(ctx context.Context, callID string, from []string, to, reason string) (*model.Call, error) {
 	var q string
 	switch to {
@@ -134,14 +130,10 @@ func (s *Store) Transition(ctx context.Context, callID string, from []string, to
 type BillResult struct {
 	Call    *model.Call
 	Balance int64
-	// Exhausted: the client cannot pay for the next second; the call must end.
+
 	Exhausted bool
 }
 
-// BillElapsed charges an active call up to the current second in one transaction:
-// client balance ↓, operator earnings ↑, call totals ↑, call transaction upserted.
-// If the balance runs out it charges every second it can and sets Exhausted.
-// Returns ErrConflict if the call is no longer active.
 func (s *Store) BillElapsed(ctx context.Context, callID string, feePercent int64) (*BillResult, error) {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
@@ -214,7 +206,6 @@ func (s *Store) BillElapsed(ctx context.Context, callID string, feePercent int64
 	return &BillResult{Call: call, Balance: balance, Exhausted: paid < target || balance < nextSecond}, nil
 }
 
-// CloseStaleCalls ends calls left live by a previous process (crash or restart).
 func (s *Store) CloseStaleCalls(ctx context.Context) ([]string, error) {
 	rows, err := s.db.Query(ctx, `UPDATE calls SET
 		status = CASE WHEN status = 'active' THEN 'ended' ELSE 'missed' END,

@@ -10,7 +10,6 @@ import (
 	"unicode/utf8"
 )
 
-// Charge visible grapheme clusters, not bytes, code units or emoji components.
 func ChatText(text string) (string, int, int, error) {
 	text = strings.TrimSpace(strings.ReplaceAll(strings.ReplaceAll(text, "\r\n", "\n"), "\r", "\n"))
 	if !utf8.ValidString(text) || len(text) > 65536 {

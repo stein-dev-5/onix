@@ -8,7 +8,6 @@ CREATE TABLE users (
     age           int CHECK (age BETWEEN 16 AND 110),
     gender        text CHECK (gender IN ('male', 'female', 'other')),
     about         text,
-    -- Client balance in kopecks.
     balance       bigint NOT NULL DEFAULT 0 CHECK (balance >= 0),
     created_at    timestamptz NOT NULL DEFAULT now()
 );
@@ -20,11 +19,9 @@ CREATE TABLE operator_profiles (
     education        text,
     experience_years int CHECK (experience_years BETWEEN 0 AND 80),
     online           boolean NOT NULL DEFAULT false,
-    -- Kopecks per started minute.
     price_per_minute bigint NOT NULL DEFAULT 5000 CHECK (price_per_minute BETWEEN 100 AND 1000000),
     rating           numeric(2, 1) NOT NULL DEFAULT 0,
     reviews_count    int NOT NULL DEFAULT 0,
-    -- Operator's share of all billed minutes, kopecks.
     earned           bigint NOT NULL DEFAULT 0
 );
 CREATE INDEX operator_profiles_listing ON operator_profiles (category, online);
@@ -47,7 +44,6 @@ CREATE TABLE calls (
 );
 CREATE INDEX calls_by_client ON calls (client_id, created_at DESC);
 CREATE INDEX calls_by_operator ON calls (operator_id, created_at DESC);
--- Nobody can be in two live calls at once; the database enforces it.
 CREATE UNIQUE INDEX calls_one_live_per_operator ON calls (operator_id) WHERE status IN ('ringing', 'active');
 CREATE UNIQUE INDEX calls_one_live_per_client ON calls (client_id) WHERE status IN ('ringing', 'active');
 
@@ -55,7 +51,6 @@ CREATE TABLE transactions (
     id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id    uuid NOT NULL REFERENCES users (id),
     type       text NOT NULL CHECK (type IN ('topup', 'call', 'refund', 'payout')),
-    -- Signed kopecks: positive = credit, negative = debit.
     amount     bigint NOT NULL,
     title      text NOT NULL,
     call_id    uuid UNIQUE REFERENCES calls (id),

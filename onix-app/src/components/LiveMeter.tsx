@@ -1,20 +1,26 @@
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
-
 import { colors, type } from '../theme';
 import { formatDuration, formatPerSecond, formatRubExact } from '../utils/format';
 import { GlassCard } from './GlassCard';
-
 type Props =
-  | { role: 'client'; pricePerMinute: number; spent: number; balance: number; secondsLeft: number }
-  | { role: 'operator'; pricePerMinute: number; earned: number; feePercent: number };
-
-/** Live billing plaque shown during a call; ticks every second. */
+  | {
+      role: 'client';
+      pricePerMinute: number;
+      spent: number;
+      balance: number;
+      secondsLeft: number;
+    }
+  | {
+      role: 'operator';
+      pricePerMinute: number;
+      earned: number;
+      feePercent: number;
+    };
 export function LiveMeter(props: Props) {
   const isClient = props.role === 'client';
   const low = isClient && props.secondsLeft < 60;
   const rate = isClient ? props.pricePerMinute : (props.pricePerMinute * (100 - props.feePercent)) / 100;
-
   return (
     <GlassCard strong tinted={!low} radius={24} padding={14} style={low ? styles.lowBorder : undefined}>
       <View style={styles.rateRow}>
@@ -37,7 +43,9 @@ export function LiveMeter(props: Props) {
             <View style={styles.divider} />
             <View style={{ flex: 1 }}>
               <Text style={type.caption}>Баланс</Text>
-              <Text style={[styles.big, low && { color: colors.warning }]}>{formatRubExact(props.balance)}</Text>
+              <Text style={[styles.big, low && { color: colors.warning }]}>
+                {formatRubExact(props.balance)}
+              </Text>
             </View>
           </>
         ) : null}
@@ -60,7 +68,6 @@ export function LiveMeter(props: Props) {
     </GlassCard>
   );
 }
-
 const styles = StyleSheet.create({
   rateRow: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'center', marginBottom: 10 },
   rateDot: { width: 8, height: 8, borderRadius: 4 },

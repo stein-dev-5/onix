@@ -1,27 +1,21 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-
 import { api, type CallStatus } from '../api';
 import { CALL_STATUS, dateTime, duration, END_REASON, money } from '../format';
 import { Badge, ErrorBox, Segmented, Spinner } from '../ui';
 import { useLoad } from '../useLoad';
-
 const PAGE = 50;
-
 export function CallsPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const userId = params.get('userId') ?? '';
   const [status, setStatus] = useState<'' | CallStatus>('');
   const [offset, setOffset] = useState(0);
-
-  // Live calls refresh quickly; history more slowly.
   const { data, error } = useLoad(
     () => api.calls({ status, userId, limit: PAGE, offset }),
     [status, userId, offset],
     status === 'active' || status === 'ringing' ? 3000 : 15000,
   );
-
   return (
     <>
       <div className="page-head">
@@ -106,10 +100,18 @@ export function CallsPage() {
               {offset + 1}–{Math.min(offset + PAGE, data.total)} из {data.total}
             </span>
             <div className="row">
-              <button className="btn small" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE))}>
+              <button
+                className="btn small"
+                disabled={offset === 0}
+                onClick={() => setOffset(Math.max(0, offset - PAGE))}
+              >
                 ← Назад
               </button>
-              <button className="btn small" disabled={offset + PAGE >= data.total} onClick={() => setOffset(offset + PAGE)}>
+              <button
+                className="btn small"
+                disabled={offset + PAGE >= data.total}
+                onClick={() => setOffset(offset + PAGE)}
+              >
                 Дальше →
               </button>
             </div>

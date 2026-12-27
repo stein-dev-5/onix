@@ -1,7 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-
 import { Avatar } from '../../components/Avatar';
 import { EmptyState } from '../../components/Controls';
 import { GlassCard } from '../../components/GlassCard';
@@ -11,20 +10,19 @@ import { useAuth } from '../../store/auth';
 import { colors, type } from '../../theme';
 import type { CallSession, OperatorUser } from '../../types';
 import { formatDate, formatDuration, formatRub } from '../../utils/format';
-
 export default function Sessions() {
   const { user } = useAuth();
   const op = user as OperatorUser;
   const [sessions, setSessions] = useState<CallSession[]>([]);
-
   useFocusEffect(
     useCallback(() => {
-      api.listCalls().then((list) => setSessions(list.filter((c) => c.billedSeconds > 0))).catch(() => {});
+      api
+        .listCalls()
+        .then((list) => setSessions(list.filter((c) => c.billedSeconds > 0)))
+        .catch(() => {});
     }, []),
   );
-
   const totalMinutes = Math.round(sessions.reduce((n, s) => n + s.billedSeconds, 0) / 60);
-
   return (
     <Screen tabs title="Сессии" subtitle="История консультаций и заработок">
       <GlassCard tinted strong radius={28} padding={22}>
@@ -37,7 +35,11 @@ export default function Sessions() {
 
       <GlassCard padding={sessions.length ? 12 : 16}>
         {sessions.length === 0 ? (
-          <EmptyState icon="time-outline" title="Здесь будет история" text="Все консультации и оплаты за них" />
+          <EmptyState
+            icon="time-outline"
+            title="Здесь будет история"
+            text="Все консультации и оплаты за них"
+          />
         ) : (
           sessions.map((s, i) => (
             <View key={s.id} style={[styles.row, i > 0 && styles.sep]}>
@@ -45,10 +47,13 @@ export default function Sessions() {
               <View style={{ flex: 1 }}>
                 <Text style={type.body}>{s.clientName}</Text>
                 <Text style={type.caption}>
-                  {formatDate(s.createdAt)} · {s.kind === 'video' ? 'Видео' : 'Аудио'} · {formatDuration(s.billedSeconds)}
+                  {formatDate(s.createdAt)} · {s.kind === 'video' ? 'Видео' : 'Аудио'} ·{' '}
+                  {formatDuration(s.billedSeconds)}
                 </Text>
               </View>
-              <Text style={[type.headline, { color: colors.success }]}>{formatRub(s.operatorShare, { sign: true })}</Text>
+              <Text style={[type.headline, { color: colors.success }]}>
+                {formatRub(s.operatorShare, { sign: true })}
+              </Text>
             </View>
           ))
         )}
@@ -56,7 +61,6 @@ export default function Sessions() {
     </Screen>
   );
 }
-
 const styles = StyleSheet.create({
   total: { color: colors.text, fontSize: 40, fontWeight: '800', letterSpacing: -1, marginVertical: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },

@@ -54,7 +54,7 @@ GROUP BY operator.id,operator.name,profile.category,payout.status HAVING count(*
 ORDER BY sum(payout.amount) DESC,operator.id,payout.status LIMIT 5001`},
 		{ID: "support", Title: "Обращения в поддержку", Columns: []string{"Тема обращения", "Статус", "Обращения", "Ответы", "Последнее сообщение UTC"}, query: `
 SELECT ticket.kind AS "Тема обращения", ticket.status AS "Статус", count(DISTINCT ticket.id) AS "Обращения",
-count(message.id) AS "Ответы", max(message.created_at) AS "Последнее сообщение UTC"
+count(message.id) AS "Ответы", to_char(max(message.created_at) AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"') AS "Последнее сообщение UTC"
 FROM support_tickets ticket JOIN users account ON account.id=ticket.user_id
 LEFT JOIN support_messages message ON message.ticket_id=ticket.id
 LEFT JOIN operator_profiles profile ON profile.user_id=account.id

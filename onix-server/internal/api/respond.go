@@ -14,7 +14,7 @@ import (
 type apiError struct {
 	Status  int
 	Code    string
-	Message string // user-facing, Russian
+	Message string
 }
 
 func (e *apiError) Error() string { return e.Code }
@@ -38,8 +38,6 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	}
 }
 
-// writeErr maps domain errors to HTTP responses; unknown errors become 500
-// without leaking details.
 func writeErr(w http.ResponseWriter, r *http.Request, err error) {
 	var ae *apiError
 	switch {
@@ -71,7 +69,6 @@ func writeErr(w http.ResponseWriter, r *http.Request, err error) {
 	writeJSON(w, ae.Status, map[string]any{"error": map[string]string{"code": ae.Code, "message": ae.Message}})
 }
 
-// decode reads a JSON body (max 1 MB) and rejects unknown fields.
 func decode(r *http.Request, dst any) error {
 	dec := json.NewDecoder(http.MaxBytesReader(nil, r.Body, 1<<20))
 	dec.DisallowUnknownFields()

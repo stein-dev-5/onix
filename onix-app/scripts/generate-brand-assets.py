@@ -1,4 +1,4 @@
-﻿"""Generate all Феникс PNG assets from the approved vector mark. Requires Pillow."""
+"""Generate all Феникс PNG assets from the approved vector mark. Requires Pillow."""
 from pathlib import Path
 import re
 import shutil
@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "assets"
 SVG = OUT / "phoenix-mark.svg"
 SITE_PUBLIC = ROOT.parent / "onix-site" / "public"
-SS = 4  # 512 * 4 = 2048, downsampled to 1024 for clean antialiasing
+SS = 4                                                              
 PX = 512 * SS
 
 
@@ -105,7 +105,7 @@ def mark(scale, tx, ty, monochrome=False):
                 width = max(1, round(item["width"] * scale * SS))
                 color = rgba(item["stroke"], monochrome)
                 draw.line(points, fill=color, width=width)
-                # Round every join: Pillow otherwise leaves hairline gaps on dense curves.
+                                                                                          
                 radius = width / 2
                 for x, y in points:
                     draw.ellipse((x - radius, y - radius, x + radius, y + radius), fill=color)
@@ -144,7 +144,11 @@ def main():
     icon.resize((64, 64), Image.Resampling.LANCZOS).save(OUT / "favicon.png", optimize=True)
     shutil.copyfile(SVG, SITE_PUBLIC / "favicon.svg")
     shutil.copyfile(OUT / "favicon.png", SITE_PUBLIC / "favicon.png")
-    print("Generated Феникс SVG, icon, adaptive icon, splash and favicon from", SVG)
+    print_generated_assets(SVG)
+
+
+def print_generated_assets(source):
+    print("Generated Феникс SVG, icon, adaptive icon, splash and favicon from", source)
 
 
 if __name__ == "__main__":

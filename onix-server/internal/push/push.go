@@ -1,4 +1,3 @@
-// Package push sends Firebase Cloud Messaging notifications (incoming calls etc.).
 package push
 
 import (
@@ -18,11 +17,10 @@ type TokenSource interface {
 }
 
 type Sender struct {
-	client *messaging.Client // nil = push disabled
+	client *messaging.Client
 	tokens TokenSource
 }
 
-// New returns a Sender; with an empty credentials path push is a no-op.
 func New(ctx context.Context, credentialsFile string, tokens TokenSource) (*Sender, error) {
 	s := &Sender{tokens: tokens}
 	if credentialsFile == "" {
@@ -39,10 +37,6 @@ func New(ctx context.Context, credentialsFile string, tokens TokenSource) (*Send
 	return s, nil
 }
 
-// Notify sends a high-priority notification (title/body shown by the OS when the
-// app is in the background) plus a data payload the app uses to route the tap.
-// Android shows it in the "calls" channel the app creates on startup.
-// Returns how many devices accepted the message.
 func (s *Sender) Notify(ctx context.Context, userID, title, body string, data map[string]string, ttl time.Duration) int {
 	if s.client == nil {
 		return 0
@@ -61,22 +55,9 @@ func (s *Sender) Notify(ctx context.Context, userID, title, body string, data ma
 		nativeSet[token] = true
 	}
 	total := 0
-	// Keep old APKs on visible notification messages. Only opted-in APKs receive
-	// data-only call messages; Android must deliver them to the native FCM service.
+
 	for _, nativeGroup := range []bool{false, true} {
-		if data["type"] == "call.dismiss" && !nativeGroup {
-			continue
-		}
-		group := []string{}
-		for _, token := range tokens {
-			if nativeSet[token] == nativeGroup {
-				group = append(group, token)
-			}
-		}
-		if len(group) == 0 {
-			continue
-		}
-		total += s.send(ctx, group, title, body, data, ttl, nativeGroup)
+		total += s.sendGroup(ctx, tokens, nativeSet, title, body, data, ttl, nativeGroup)
 	}
 	return total
 }
@@ -116,22 +97,38 @@ func callMessage(tokens []string, title, body string, data map[string]string, tt
 			Payload: &messaging.APNSPayload{Aps: &messaging.Aps{Sound: "default"}},
 		},
 	}
-	if data["type"]!="call.incoming" && data["type"]!="call.dismiss" {msg.Android.Notification.ChannelID="messages"}
- if native && (data["type"] == "call.incoming" || data["type"] == "call.dismiss") {
+	if data["type"] != "call.incoming" && data["type"] != "call.dismiss" {
+		msg.Android.Notification.ChannelID = "messages"
+	}
+	if native && (data["type"] == "call.incoming" || data["type"] == "call.dismiss") {
 		msg.Notification = nil
 		msg.Android.Notification = nil
 	}
 	return msg
 }
 
-// Enabled reports whether FCM credentials are configured.
 func (s *Sender) Enabled() bool { return s.client != nil }
 
-// CanWakeNative keeps explicitly online Android specialists reachable while asleep.
 func (s *Sender) CanWakeNative(ctx context.Context, userID string) (bool, error) {
 	if !s.Enabled() {
 		return false, nil
 	}
 	tokens, err := s.tokens.NativeCallDeviceTokens(ctx, userID)
 	return len(tokens) > 0, err
+}
+
+func (s *Sender) sendGroup(ctx context.Context, tokens []string, nativeSet map[string]bool, title, body string, data map[string]string, ttl time.Duration, nativeGroup bool) int {
+	if data["type"] == "call.dismiss" && !nativeGroup {
+		return 0
+	}
+	group := []string{}
+	for _, token := range tokens {
+		if nativeSet[token] == nativeGroup {
+			group = append(group, token)
+		}
+	}
+	if len(group) == 0 {
+		return 0
+	}
+	return s.send(ctx, group, title, body, data, ttl, nativeGroup)
 }

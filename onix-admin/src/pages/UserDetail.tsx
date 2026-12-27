@@ -1,14 +1,21 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-
 import { api } from '../api';
-import { AUDIT, AUTO_OFFLINE_REASON, CALL_STATUS, CATEGORY, dateTime, duration, money, parseRub, ROLE } from '../format';
+import {
+  AUDIT,
+  AUTO_OFFLINE_REASON,
+  CALL_STATUS,
+  CATEGORY,
+  dateTime,
+  duration,
+  money,
+  parseRub,
+  ROLE,
+} from '../format';
 import { Avatar, Badge, ErrorBox, Modal, Spinner } from '../ui';
 import { useLoad } from '../useLoad';
 import { UserStatus } from './UserStatus';
-
 type Dialog = null | 'block' | 'balance';
-
 export function UserDetail() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
@@ -16,11 +23,9 @@ export function UserDetail() {
   const [dialog, setDialog] = useState<Dialog>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-
   if (error) return <ErrorBox error={error} />;
   if (!data) return <Spinner />;
   const { user: u, calls, transactions, audit, connected } = data;
-
   const act = async (fn: () => Promise<unknown>) => {
     setBusy(true);
     setActionError(null);
@@ -34,12 +39,15 @@ export function UserDetail() {
       setBusy(false);
     }
   };
-
   return (
     <>
       <div>
         <Link to="/users">← Пользователи</Link>
-        {u.role==='operator'&&<Link style={{marginLeft:20}} to={`/verifications?user=${u.id}`}>Проверка анкеты и документов</Link>}
+        {u.role === 'operator' && (
+          <Link style={{ marginLeft: 20 }} to={`/verifications?user=${u.id}`}>
+            Проверка анкеты и документов
+          </Link>
+        )}
       </div>
 
       <section className="glass card">
@@ -52,7 +60,11 @@ export function UserDetail() {
                 <Badge tone="info">{ROLE[u.role]}</Badge>
                 {u.category ? <Badge>{CATEGORY[u.category]}</Badge> : null}
                 {<UserStatus u={u} />}
-                {connected ? <Badge tone="success">Приложение открыто</Badge> : <Badge>Приложение не подключено</Badge>}
+                {connected ? (
+                  <Badge tone="success">Приложение открыто</Badge>
+                ) : (
+                  <Badge>Приложение не подключено</Badge>
+                )}
               </div>
             </div>
           </div>
@@ -80,7 +92,11 @@ export function UserDetail() {
             </div>
           ) : null}
         </div>
-        {!dialog ? <div style={{ marginTop: 12 }}><ErrorBox error={actionError} /></div> : null}
+        {!dialog ? (
+          <div style={{ marginTop: 12 }}>
+            <ErrorBox error={actionError} />
+          </div>
+        ) : null}
         {u.blockedAt ? (
           <div className="error" style={{ marginTop: 14 }}>
             Заблокирован {dateTime(u.blockedAt)}: {u.blockedReason}
@@ -113,9 +129,7 @@ export function UserDetail() {
                 <div>Заработано</div>
                 <div className="num">{money(u.earned)}</div>
                 <div>Рейтинг</div>
-                <div>
-                  {u.reviewsCount ? `${u.rating?.toFixed(1)} ★ (${u.reviewsCount})` : 'нет отзывов'}
-                </div>
+                <div>{u.reviewsCount ? `${u.rating?.toFixed(1)} ★ (${u.reviewsCount})` : 'нет отзывов'}</div>
                 <div>Образование</div>
                 <div>{u.education ?? '—'}</div>
               </>
@@ -126,7 +140,9 @@ export function UserDetail() {
         </section>
 
         <section className="glass">
-          <h2 className="card" style={{ paddingBottom: 6 }}>Операции</h2>
+          <h2 className="card" style={{ paddingBottom: 6 }}>
+            Операции
+          </h2>
           {transactions.length === 0 ? (
             <div className="empty">Нет операций</div>
           ) : (
@@ -190,7 +206,9 @@ export function UserDetail() {
 
       {audit.length > 0 ? (
         <section className="glass">
-          <h2 className="card" style={{ paddingBottom: 6 }}>История модерации</h2>
+          <h2 className="card" style={{ paddingBottom: 6 }}>
+            История модерации
+          </h2>
           <table>
             <tbody>
               {audit.map((a) => (
@@ -200,7 +218,11 @@ export function UserDetail() {
                     {typeof a.details.reason === 'string' ? (
                       <div className="faint">{AUTO_OFFLINE_REASON[a.details.reason] ?? a.details.reason}</div>
                     ) : null}
-                    {typeof a.details.amount === 'number' ? <div className="faint">{money(a.details.amount, true)} · {String(a.details.comment ?? '')}</div> : null}
+                    {typeof a.details.amount === 'number' ? (
+                      <div className="faint">
+                        {money(a.details.amount, true)} · {String(a.details.comment ?? '')}
+                      </div>
+                    ) : null}
                   </td>
                   <td className="faint">{a.actorName ?? 'Система'}</td>
                   <td className="faint">{dateTime(a.at)}</td>
@@ -231,8 +253,12 @@ export function UserDetail() {
     </>
   );
 }
-
-function BlockDialog(p: { busy: boolean; error: string | null; onClose: () => void; onSubmit: (reason: string) => void }) {
+function BlockDialog(p: {
+  busy: boolean;
+  error: string | null;
+  onClose: () => void;
+  onSubmit: (reason: string) => void;
+}) {
   const [reason, setReason] = useState('');
   return (
     <Modal title="Блокировка" onClose={p.onClose}>
@@ -241,16 +267,24 @@ function BlockDialog(p: { busy: boolean; error: string | null; onClose: () => vo
       </div>
       <label className="field">
         <span>Причина (увидит пользователь)</span>
-        <textarea className="input" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} />
+        <textarea
+          className="input"
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          maxLength={500}
+        />
       </label>
       <ErrorBox error={p.error} />
-      <button className="btn danger" disabled={p.busy || !reason.trim()} onClick={() => p.onSubmit(reason.trim())}>
+      <button
+        className="btn danger"
+        disabled={p.busy || !reason.trim()}
+        onClick={() => p.onSubmit(reason.trim())}
+      >
         Заблокировать
       </button>
     </Modal>
   );
 }
-
 function BalanceDialog(p: {
   busy: boolean;
   error: string | null;
@@ -264,17 +298,30 @@ function BalanceDialog(p: {
   return (
     <Modal title="Корректировка баланса" onClose={p.onClose}>
       <div className="muted">
-        Сейчас: <b className="num">{money(p.balance)}</b>. Отрицательная сумма — списание. Клиент увидит операцию в истории.
+        Сейчас: <b className="num">{money(p.balance)}</b>. Отрицательная сумма — списание. Клиент увидит
+        операцию в истории.
       </div>
       <label className="field">
         <span>Сумма, ₽</span>
-        <input className="input" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="например, 150 или −50" />
+        <input
+          className="input"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          placeholder="например, 150 или −50"
+        />
       </label>
       <label className="field">
         <span>Комментарий (обязательно)</span>
-        <input className="input" value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Компенсация за сбой связи" />
+        <input
+          className="input"
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+          placeholder="Компенсация за сбой связи"
+        />
       </label>
-      {Number.isFinite(kop) && kop !== 0 ? <div className="faint">Новый баланс: {money(p.balance + kop)}</div> : null}
+      {Number.isFinite(kop) && kop !== 0 ? (
+        <div className="faint">Новый баланс: {money(p.balance + kop)}</div>
+      ) : null}
       <ErrorBox error={p.error} />
       <button
         className="btn primary"

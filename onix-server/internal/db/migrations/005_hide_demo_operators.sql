@@ -1,4 +1,3 @@
--- Retain calls and financial history; these exact seed accounts are fictional.
 UPDATE operator_profiles SET online = false WHERE user_id IN (
  SELECT id FROM users WHERE email IN ('anna@demo.onix','mikhail@demo.onix','elena@demo.onix','sergey@demo.onix','olga@demo.onix')
 );

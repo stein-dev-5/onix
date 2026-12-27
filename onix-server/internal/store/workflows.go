@@ -339,7 +339,6 @@ func (s *Store) SaveFeeSettings(ctx context.Context, actor string, calls, chat i
 	return tx.Commit(ctx)
 }
 
-// The support request is the user's explicit request; financial history is retained.
 func (s *Store) AnonymizeRequestedAccount(ctx context.Context, actor, ticketID string) (string, []string, string, error) {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {

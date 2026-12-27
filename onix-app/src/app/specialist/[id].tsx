@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
-
 import { Avatar } from '../../components/Avatar';
 import { GlassButton, GlassIconButton } from '../../components/GlassButton';
 import { GlassCard } from '../../components/GlassCard';
@@ -18,39 +17,41 @@ import { colors, type } from '../../theme';
 import type { CallKind, ClientUser, OperatorUser, Review } from '../../types';
 import { affordableSeconds } from '../../utils/billing';
 import { formatDate, formatDuration, formatPerSecond, formatRub, pluralYears } from '../../utils/format';
-
 export default function Specialist() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id } = useLocalSearchParams<{
+    id: string;
+  }>();
   const { user } = useAuth();
   const client = user as ClientUser;
   const [op, setOp] = useState<OperatorUser | null>(null);
   const [starting, setStarting] = useState<CallKind | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
-
   useFocusEffect(
     useCallback(() => {
-      api.getOperator(id).then(setOp).catch(() => setOp(null));
-      api.listReviews(id).then(setReviews).catch(() => {});
+      api
+        .getOperator(id)
+        .then(setOp)
+        .catch(() => setOp(null));
+      api
+        .listReviews(id)
+        .then(setReviews)
+        .catch(() => {});
     }, [id]),
   );
-
   const toggleFavorite = async () => {
     if (!op) return;
     const next = !op.favorite;
-    setOp({ ...op, favorite: next }); // optimistic
+    setOp({ ...op, favorite: next });
     try {
       await api.setFavorite(op.id, next);
     } catch {
       setOp((o) => (o ? { ...o, favorite: !next } : o));
     }
   };
-
   if (!op) return <Screen back>{null}</Screen>;
-
   const cat = categoryById(op.category);
   const affordable = affordableSeconds(op.pricePerMinute, 0, client.balance);
-  const canCall = op.online && !op.busy && op.acceptsCalls!==false;
-
+  const canCall = op.online && !op.busy && op.acceptsCalls !== false;
   const call = async (kind: CallKind) => {
     setStarting(kind);
     try {
@@ -76,8 +77,14 @@ export default function Specialist() {
       setStarting(null);
     }
   };
-
-  const openChat=async()=>{try{const chat=await workflows.createChat(op.id);router.push({pathname:'/chat/[id]',params:{id:chat.id}})}catch(e){Alert.alert('Не удалось открыть чат',(e as Error).message)}};
+  const openChat = async () => {
+    try {
+      const chat = await workflows.createChat(op.id);
+      router.push({ pathname: '/chat/[id]', params: { id: chat.id } });
+    } catch (e) {
+      Alert.alert('Не удалось открыть чат', (e as Error).message);
+    }
+  };
   return (
     <Screen
       back
@@ -89,7 +96,23 @@ export default function Specialist() {
         />
       }
     >
-      {op.acceptsChat&&<GlassCard><Text style={type.headline}>Консультация в переписке</Text><Text style={[type.callout,{marginTop:10,lineHeight:22}]}>{formatRub(op.pricePerMessage||0)} за сообщение до 500 символов. 501–1000 символов — две единицы. Ответы специалиста бесплатны.</Text><GlassButton title="Открыть чат" icon="chatbubble-outline" variant="glass" disabled={!op.online} style={{marginTop:16}} onPress={()=>void openChat()}/></GlassCard>}
+      {op.acceptsChat && (
+        <GlassCard>
+          <Text style={type.headline}>Консультация в переписке</Text>
+          <Text style={[type.callout, { marginTop: 10, lineHeight: 22 }]}>
+            {formatRub(op.pricePerMessage || 0)} за сообщение до 500 символов. 501–1000 символов — две
+            единицы. Ответы специалиста бесплатны.
+          </Text>
+          <GlassButton
+            title="Открыть чат"
+            icon="chatbubble-outline"
+            variant="glass"
+            disabled={!op.online}
+            style={{ marginTop: 16 }}
+            onPress={() => void openChat()}
+          />
+        </GlassCard>
+      )}
       <GlassCard strong radius={32} padding={24}>
         <View style={{ alignItems: 'center', gap: 8 }}>
           <Avatar name={op.name} uri={op.avatarUri} size={110} online={op.online} />
@@ -133,7 +156,11 @@ export default function Specialist() {
       </GlassCard>
 
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Fact label="Цена" value={`${formatRub(op.pricePerMinute)}/мин`} hint={formatPerSecond(op.pricePerMinute)} />
+        <Fact
+          label="Цена"
+          value={`${formatRub(op.pricePerMinute)}/мин`}
+          hint={formatPerSecond(op.pricePerMinute)}
+        />
         <Fact label="Опыт" value={op.experienceYears ? pluralYears(op.experienceYears) : '—'} />
         <Fact label="Возраст" value={op.age ? pluralYears(op.age) : '—'} />
       </View>
@@ -148,15 +175,17 @@ export default function Specialist() {
       {op.education || op.gender ? (
         <GlassCard padding={14}>
           {op.education ? <InfoLine icon="school-outline" text={op.education} /> : null}
-          {op.gender ? <InfoLine icon="person-outline" text={`Пол: ${GENDER_LABEL[op.gender].toLowerCase()}`} /> : null}
+          {op.gender ? (
+            <InfoLine icon="person-outline" text={`Пол: ${GENDER_LABEL[op.gender].toLowerCase()}`} />
+          ) : null}
         </GlassCard>
       ) : null}
 
       <GlassCard tinted padding={18}>
         <Text style={type.callout}>
           На вашем балансе {formatRub(client.balance)} — это{' '}
-          <Text style={{ color: colors.text, fontWeight: '700' }}>{formatDuration(affordable)}</Text> разговора. Оплата
-          посекундная: платите только за время, которое говорили.
+          <Text style={{ color: colors.text, fontWeight: '700' }}>{formatDuration(affordable)}</Text>{' '}
+          разговора. Оплата посекундная: платите только за время, которое говорили.
         </Text>
         {op.busy ? (
           <Text style={[type.caption, { color: colors.warning, marginTop: 8 }]}>
@@ -200,7 +229,6 @@ export default function Specialist() {
     </Screen>
   );
 }
-
 function Fact({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <GlassCard style={{ flex: 1 }} padding={12} radius={20}>
@@ -212,7 +240,6 @@ function Fact({ label, value, hint }: { label: string; value: string; hint?: str
     </GlassCard>
   );
 }
-
 function InfoLine({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; text: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 }}>
@@ -221,7 +248,6 @@ function InfoLine({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; text: 
     </View>
   );
 }
-
 const styles = StyleSheet.create({
   meta: { flexDirection: 'row', alignItems: 'center', gap: 5, flexWrap: 'wrap', justifyContent: 'center' },
   status: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999, marginTop: 4 },

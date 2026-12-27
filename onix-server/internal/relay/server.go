@@ -1,4 +1,3 @@
-// Package relay hosts the optional authenticated TURN fallback for WebRTC.
 package relay
 
 import (
@@ -7,8 +6,6 @@ import (
 	"net"
 )
 
-// Start listens on UDP and TCP 3478 and allocates UDP relay ports 49160–49260.
-// An empty publicIP disables the built-in server, allowing an external TURN provider.
 func Start(publicIP, username, password string) (*turn.Server, error) {
 	if publicIP == "" {
 		return nil, nil

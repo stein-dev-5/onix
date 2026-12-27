@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-
 import { Avatar } from '../../components/Avatar';
 import { ChipRow, EmptyState } from '../../components/Controls';
 import { GlassCard } from '../../components/GlassCard';
@@ -15,9 +14,7 @@ import { useAuth } from '../../store/auth';
 import { colors, type } from '../../theme';
 import type { CategoryId, ClientUser, OperatorUser } from '../../types';
 import { formatRub } from '../../utils/format';
-
 type Filter = 'all' | 'favorites' | CategoryId;
-
 export default function ClientHome() {
   const { user, refresh } = useAuth();
   const client = user as ClientUser;
@@ -28,20 +25,22 @@ export default function ClientHome() {
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
-
   const load = useCallback(async () => {
     setLoadError('');
-    try { const [ops] = await Promise.all([api.listOperators(), refresh()]); setOperators(ops); }
-    catch (error) { setLoadError((error as Error).message || 'Не удалось загрузить специалистов'); }
-    finally { setLoading(false); }
+    try {
+      const [ops] = await Promise.all([api.listOperators(), refresh()]);
+      setOperators(ops);
+    } catch (error) {
+      setLoadError((error as Error).message || 'Не удалось загрузить специалистов');
+    } finally {
+      setLoading(false);
+    }
   }, [refresh]);
-
   useFocusEffect(
     useCallback(() => {
       void load().catch(() => {});
     }, [load]),
   );
-
   const visible = useMemo(
     () =>
       operators
@@ -54,24 +53,25 @@ export default function ClientHome() {
     [operators, filter, onlineOnly, query],
   );
   const onlineCount = operators.filter((o) => o.online).length;
-
-  // Big balances get a smaller font and a round "+" button so nothing is pushed off the card.
   const balanceText = formatRub(client.balance);
   const balanceFont = balanceText.length <= 9 ? 34 : balanceText.length <= 12 ? 28 : 22;
   const compactTopup = balanceText.length > 9;
-
   return (
     <Screen
       tabs
       refreshing={refreshing}
       onRefresh={async () => {
         setRefreshing(true);
-        try { await load(); } finally { setRefreshing(false); }
+        try {
+          await load();
+        } finally {
+          setRefreshing(false);
+        }
       }}
     >
       <View style={styles.top}>
         <View style={{ flex: 1 }}>
-          <Text style={[type.eyebrow,{marginBottom:8}]}>ВАШЕ ПРОСТРАНСТВО</Text>
+          <Text style={[type.eyebrow, { marginBottom: 8 }]}>ВАШЕ ПРОСТРАНСТВО</Text>
           <Text style={type.title} numberOfLines={1}>
             Как вы сегодня, {client.name.split(' ')[0]}?
           </Text>
@@ -82,12 +82,15 @@ export default function ClientHome() {
       </View>
 
       <GlassCard tinted padding={24} radius={22}>
-        <Text style={[type.eyebrow,{marginBottom:14}]}>ЖИВОЙ РАЗГОВОР</Text>
-        <Text style={[type.editorial,{fontSize:32,lineHeight:36}]}>Не обязательно справляться в одиночку.</Text>
-        <Text style={[type.callout,{marginTop:13,lineHeight:22}]}>Выберите того, с кем хочется поговорить. Голосом или по видео — как вам комфортнее.</Text>
+        <Text style={[type.eyebrow, { marginBottom: 14 }]}>ЖИВОЙ РАЗГОВОР</Text>
+        <Text style={[type.editorial, { fontSize: 32, lineHeight: 36 }]}>
+          Не обязательно справляться в одиночку.
+        </Text>
+        <Text style={[type.callout, { marginTop: 13, lineHeight: 22 }]}>
+          Выберите того, с кем хочется поговорить. Голосом или по видео — как вам комфортнее.
+        </Text>
       </GlassCard>
 
-      {/* Balance crystal */}
       <Pressable onPress={() => router.push('/client/wallet')}>
         <GlassCard tinted strong radius={20} padding={20}>
           <View style={styles.balanceRow}>
@@ -118,7 +121,9 @@ export default function ClientHome() {
       <SectionTitle
         action={
           <Pressable onPress={() => setOnlineOnly((v) => !v)} style={styles.onlineToggle}>
-            <View style={[styles.dot, { backgroundColor: onlineOnly ? colors.success : colors.textTertiary }]} />
+            <View
+              style={[styles.dot, { backgroundColor: onlineOnly ? colors.success : colors.textTertiary }]}
+            />
             <Text style={[type.caption, { color: onlineOnly ? colors.success : colors.textSecondary }]}>
               В сети: {onlineCount}
             </Text>
@@ -142,13 +147,34 @@ export default function ClientHome() {
         items={[
           { id: 'all', label: 'Все', icon: 'apps-outline' },
           { id: 'favorites', label: 'Избранные', icon: 'heart-outline' },
-          ...CATEGORIES.map((c) => ({ id: c.id, label: c.title, icon: c.icon as keyof typeof Ionicons.glyphMap })),
+          ...CATEGORIES.map((c) => ({
+            id: c.id,
+            label: c.title,
+            icon: c.icon as keyof typeof Ionicons.glyphMap,
+          })),
         ]}
       />
 
-      {loadError ? <GlassCard><Text style={[type.callout,{color:colors.danger}]}>{loadError}</Text><Pressable accessibilityRole="button" onPress={() => void load()} style={{paddingTop:15}}><Text style={{color:colors.accent,fontWeight:'600'}}>Попробовать снова</Text></Pressable></GlassCard> : loading ? <ActivityIndicator color={colors.accent} style={{padding:28}} /> : visible.length === 0 ? (
+      {loadError ? (
         <GlassCard>
-          <EmptyState icon="search-outline" title="Никого не нашли" text={filter === 'favorites' ? 'Нажмите ♡ в профиле специалиста, чтобы добавить его сюда' : 'Попробуйте другой запрос или категорию'} />
+          <Text style={[type.callout, { color: colors.danger }]}>{loadError}</Text>
+          <Pressable accessibilityRole="button" onPress={() => void load()} style={{ paddingTop: 15 }}>
+            <Text style={{ color: colors.accent, fontWeight: '600' }}>Попробовать снова</Text>
+          </Pressable>
+        </GlassCard>
+      ) : loading ? (
+        <ActivityIndicator color={colors.accent} style={{ padding: 28 }} />
+      ) : visible.length === 0 ? (
+        <GlassCard>
+          <EmptyState
+            icon="search-outline"
+            title="Никого не нашли"
+            text={
+              filter === 'favorites'
+                ? 'Нажмите ♡ в профиле специалиста, чтобы добавить его сюда'
+                : 'Попробуйте другой запрос или категорию'
+            }
+          />
         </GlassCard>
       ) : (
         visible.map((op) => <OperatorCard key={op.id} op={op} />)
@@ -156,13 +182,18 @@ export default function ClientHome() {
     </Screen>
   );
 }
-
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   balanceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   balanceText: { flex: 1, minWidth: 0 },
   balance: { color: colors.text, fontSize: 34, fontWeight: '800', letterSpacing: -0.8, marginTop: 2 },
-  topupBtnCompact: { width: 44, height: 44, borderRadius: 22, paddingHorizontal: 0, justifyContent: 'center' },
+  topupBtnCompact: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    paddingHorizontal: 0,
+    justifyContent: 'center',
+  },
   topupBtn: {
     flexShrink: 0,
     flexDirection: 'row',

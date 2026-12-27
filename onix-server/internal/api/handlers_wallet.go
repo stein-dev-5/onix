@@ -24,9 +24,6 @@ func (s *Server) transactions(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, list)
 }
 
-// topUp credits the balance directly. Only enabled with DEV_TOPUP=true; the
-// production flow is: create a payment with the acquirer → the app opens its
-// payment page → the acquirer's webhook credits the balance.
 func (s *Server) topUp(w http.ResponseWriter, r *http.Request) {
 	if !s.cfg.DevTopUp {
 		writeErr(w, r, &apiError{http.StatusNotImplemented, "payments_unavailable", "Оплата пока недоступна"})

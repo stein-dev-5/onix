@@ -18,8 +18,8 @@ class CallActionReceiver:BroadcastReceiver(){
     if(CallSessionService.callId==id)context.stopService(Intent(context,CallSessionService::class.java))
    }
   }catch(_:Exception){
-   // Keep the ongoing notification if the server could not confirm hangup.
-   // The user can reopen the call and retry; never silently leave billing running.
+   
+   
    if(action=="decline")CallNotifications.dismiss(context,id)
   }finally{pending.finish()}}
  }

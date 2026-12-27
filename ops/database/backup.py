@@ -1,5 +1,4 @@
 import datetime
-import fcntl
 import hashlib
 import json
 import os
@@ -53,7 +52,7 @@ def transfer_archive(archive, checksum):
         raise RuntimeError('Контрольная сумма удалённой копии не совпала')
     execute(['ssh', *ssh_options(), host, f'mv {remote_name}.partial {remote_name}'])
     execute(['ssh', *ssh_options(), host,
-             f'find {directory} -maxdepth 1 -type f -name "fenix_*.dump" -mtime +7 -delete'])
+             f'find {directory} -maxdepth 1 -type f -name "fenix_*.dump" -mmin +10080 -delete'])
 
 
 def rotate_local(directory):
@@ -102,9 +101,21 @@ def main():
     directory = Path(os.environ.get('BACKUP_DIR', '/opt/onix/backups')).resolve()
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     with (directory / 'backup.lock').open('w') as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+        acquire_lock(lock)
         successful = run_backup(directory)
     return 0 if successful else 1
+
+
+def acquire_lock(lock):
+    if os.name == 'nt':
+        import msvcrt
+        lock.write('0')
+        lock.flush()
+        lock.seek(0)
+        msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+    else:
+        import fcntl
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
 
 
 if __name__ == '__main__':

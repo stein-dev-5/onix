@@ -1,21 +1,15 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-
 import { colors, radius as radii } from '../theme';
-
 interface Props {
   children?: ReactNode;
   style?: StyleProp<ViewStyle>;
   contentStyle?: StyleProp<ViewStyle>;
   radius?: number;
   padding?: number;
-  /** Opaque elevated surface for primary content. */
   strong?: boolean;
-  /** Soft terracotta-to-sage brand gradient. */
   tinted?: boolean;
 }
-
-/** Warm elevated card; the legacy component name is kept to avoid broad renames. */
 export function GlassCard({
   children,
   style,
@@ -38,7 +32,6 @@ export function GlassCard({
     </View>
   );
 }
-
 const styles = StyleSheet.create({
   base: {
     overflow: 'hidden',

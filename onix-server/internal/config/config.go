@@ -1,4 +1,3 @@
-// Package config loads server settings from the environment (and an optional .env file).
 package config
 
 import (
@@ -23,41 +22,33 @@ type Config struct {
 	JWTSecret     []byte
 	TokenTTL      time.Duration
 
-	// STUNURLs is a comma-separated list. TURNURL is optional; without it a call
-	// works only when the two phones can reach each other directly.
 	STUNURLs       string
 	TURNPublicIP   string
 	TURNURL        string
 	TURNUsername   string
 	TURNCredential string
 
-	// Path to a Firebase service-account JSON (Firebase console → Project settings →
-	// Service accounts → Generate new private key). Empty disables push.
 	FirebaseCredentialsFile string
 
 	UploadDir string
 
-	// DevTopUp lets clients credit their balance without a payment provider.
-	// Must be false in production.
 	DevTopUp           bool
 	PlatformFeePercent int64
 	RingTimeout        time.Duration
 	BillingInterval    time.Duration
 	MinStartSeconds    int
-	// Auto-offline: no app connection for OfflineGrace, or MissedCallsLimit
-	// unanswered calls in a row. 0 disables the rule.
+
 	OfflineGrace     time.Duration
 	MissedCallsLimit int
-	// Optional: serve the built admin panel (onix-admin/dist) at /admin.
+
 	AdminDir string
-	// Optional: public website (onix-site/dist) at / and the APK at /download/android.
+
 	SiteDir     string
 	APKPath     string
 	SeedDemo    bool
 	CORSOrigins []string
 }
 
-// Load reads .env (if present) and the process environment.
 func Load() (*Config, error) {
 	if err := loadDotEnv(".env"); err != nil {
 		return nil, err
@@ -129,7 +120,6 @@ func envDuration(key string, def time.Duration) time.Duration {
 	return def
 }
 
-// loadDotEnv sets KEY=VALUE pairs from path without overriding real env vars.
 func loadDotEnv(path string) error {
 	f, err := os.Open(path)
 	if errors.Is(err, os.ErrNotExist) {
@@ -140,21 +130,28 @@ func loadDotEnv(path string) error {
 	}
 	defer f.Close()
 
-	sc := bufio.NewScanner(f)
-	for n := 1; sc.Scan(); n++ {
-		line := strings.TrimSpace(sc.Text())
-		if line == "" || strings.HasPrefix(line, "#") {
-			continue
-		}
-		k, v, ok := strings.Cut(line, "=")
-		if !ok {
-			return fmt.Errorf("%s:%d: expected KEY=VALUE", path, n)
-		}
-		k = strings.TrimSpace(k)
-		v = strings.Trim(strings.TrimSpace(v), `"'`)
-		if _, exists := os.LookupEnv(k); !exists {
-			os.Setenv(k, v)
+	scanner := bufio.NewScanner(f)
+	for lineNumber := 1; scanner.Scan(); lineNumber++ {
+		if err := loadEnvLine(scanner.Text(), path, lineNumber); err != nil {
+			return err
 		}
 	}
-	return sc.Err()
+	return scanner.Err()
+}
+
+func loadEnvLine(line, path string, lineNumber int) error {
+	line = strings.TrimSpace(line)
+	if line == "" || strings.HasPrefix(line, "#") {
+		return nil
+	}
+	key, value, valid := strings.Cut(line, "=")
+	if !valid {
+		return fmt.Errorf("%s:%d: expected KEY=VALUE", path, lineNumber)
+	}
+	key = strings.TrimSpace(key)
+	value = strings.Trim(strings.TrimSpace(value), `"'`)
+	if _, exists := os.LookupEnv(key); !exists {
+		return os.Setenv(key, value)
+	}
+	return nil
 }

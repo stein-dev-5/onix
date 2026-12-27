@@ -30,7 +30,7 @@ object CallNotifications {
  }
  private fun action(c:Context,id:String,action:String):PendingIntent = PendingIntent.getBroadcast(c,(id+action).hashCode(),Intent(c,CallActionReceiver::class.java).setAction(action).setData(Uri.parse("fenix-action://"+id+"/"+action)).putExtra("callId",id),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
  fun openIntent(c:Context,id:String,answer:Boolean=false,active:Boolean=false):PendingIntent {
-  // Activity PendingIntents allow Android to open the screen from notifications.
+  
   val intent=Intent(c,IncomingCallActivity::class.java).setData(Uri.parse("fenix-call://"+id+"?answer="+answer+"&active="+active)).putExtra("callId",id).putExtra("answer",answer).putExtra("active",active).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
   return PendingIntent.getActivity(c,(id+answer+active).hashCode(),intent,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
  }
@@ -55,7 +55,7 @@ object CallNotifications {
  @Synchronized fun dismiss(c:Context,id:String?) {
   if(id!=null)prefs(c).edit().putLong("dismissed_"+id,System.currentTimeMillis()).apply()
   if(id==null || pending(c)==id){prefs(c).edit().remove("pending").apply();c.getSystemService(NotificationManager::class.java).cancel(INCOMING_ID)}
-  // Bound tombstones so duplicated, delayed FCM cannot reopen a completed call.
+  
   val cutoff=System.currentTimeMillis()-3600000
   val editor=prefs(c).edit();prefs(c).all.filter{it.key.startsWith("dismissed_") && (it.value as? Long ?:0)<cutoff}.forEach{editor.remove(it.key)};editor.apply()
  }

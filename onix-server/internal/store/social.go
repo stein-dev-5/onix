@@ -13,8 +13,6 @@ import (
 
 var ErrAlreadyReviewed = errors.New("already reviewed")
 
-// CreateReview stores a client's rating for a paid, finished call and refreshes
-// the operator's average rating.
 func (s *Store) CreateReview(ctx context.Context, clientID, callID string, rating int, comment string) error {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
@@ -68,7 +66,7 @@ func (s *Store) Reviews(ctx context.Context, operatorID string, limit int) ([]mo
 		if err := rows.Scan(&r.ID, &name, &r.Rating, &r.Comment, &created); err != nil {
 			return nil, err
 		}
-		// Only the first name is shown publicly.
+
 		r.AuthorName = strings.Fields(name + " ")[0]
 		r.CreatedAt = model.Millis(created)
 		out = append(out, r)
@@ -89,8 +87,6 @@ func (s *Store) SetFavorite(ctx context.Context, clientID, operatorID string, on
 	return err
 }
 
-// Decorate fills per-viewer flags: whether each operator is in a call right now
-// and whether the viewer has them in favorites.
 func (s *Store) Decorate(ctx context.Context, viewerID string, ops []model.User) error {
 	if len(ops) == 0 {
 		return nil

@@ -1,5 +1,4 @@
 import type { Category, CategoryId } from '../types';
-
 export const CATEGORIES: Category[] = [
   { id: 'psychology', title: 'Психолог', icon: 'heart-half-outline' },
   { id: 'coaching', title: 'Коуч', icon: 'compass-outline' },
@@ -8,7 +7,6 @@ export const CATEGORIES: Category[] = [
   { id: 'repair', title: 'Мастер', icon: 'hammer-outline' },
   { id: 'law', title: 'Юрист', icon: 'document-text-outline' },
 ];
-
 export function categoryById(id: CategoryId): Category {
   return CATEGORIES.find((c) => c.id === id) ?? CATEGORIES[0];
 }

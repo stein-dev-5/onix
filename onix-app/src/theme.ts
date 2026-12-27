@@ -1,18 +1,30 @@
 import { Platform } from 'react-native';
-
-// Cream surfaces, graphite typography and restrained sage accents.
-
 export const colors = {
-  bg: '#f7f6f1', bgElevated: '#fffefb', surfaceMuted: '#eeece4',
-  text: '#383735', textSecondary: '#807c76', textTertiary: '#a19b92',
-  glassFill: '#fffefb', glassFillStrong: '#fffefb', glassBorder: '#e5e0d7', glassHighlight: '#e5e0d7',
-  accent: '#345145', accent2: '#345145', accentSoft: '#eeece4', sageSoft: '#eeece4',
+  bg: '#f7f6f1',
+  bgElevated: '#fffefb',
+  surfaceMuted: '#eeece4',
+  text: '#383735',
+  textSecondary: '#807c76',
+  textTertiary: '#a19b92',
+  glassFill: '#fffefb',
+  glassFillStrong: '#fffefb',
+  glassBorder: '#e5e0d7',
+  glassHighlight: '#e5e0d7',
+  accent: '#345145',
+  accent2: '#345145',
+  accentSoft: '#eeece4',
+  sageSoft: '#eeece4',
   accentGradient: ['#345145', '#345145'] as const,
-  success: '#345145', danger: '#bd6a59', warning: '#ac874d',
-  orbViolet: '#eeece4', orbCyan: '#eeece4', orbPink: '#eeece4',
-  callBg: '#333331', callText: '#f7f6f1', callMuted: '#b5b0a8',
+  success: '#345145',
+  danger: '#bd6a59',
+  warning: '#ac874d',
+  orbViolet: '#eeece4',
+  orbCyan: '#eeece4',
+  orbPink: '#eeece4',
+  callBg: '#333331',
+  callText: '#f7f6f1',
+  callMuted: '#b5b0a8',
 };
-
 export const radius = {
   sm: 10,
   md: 14,
@@ -20,7 +32,6 @@ export const radius = {
   xl: 28,
   pill: 999,
 };
-
 export const spacing = {
   xs: 4,
   sm: 8,
@@ -29,10 +40,15 @@ export const spacing = {
   xl: 24,
   xxl: 28,
 };
-
 export const type = {
-  editorial: {fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif', fontSize: 36, lineHeight: 41, color: colors.text, letterSpacing: -0.8},
-  eyebrow: {fontSize: 10, letterSpacing: 1.4, color: colors.textTertiary, fontWeight: '600' as const},
+  editorial: {
+    fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
+    fontSize: 36,
+    lineHeight: 41,
+    color: colors.text,
+    letterSpacing: -0.8,
+  },
+  eyebrow: { fontSize: 10, letterSpacing: 1.4, color: colors.textTertiary, fontWeight: '600' as const },
   largeTitle: { fontSize: 30, fontWeight: '600' as const, letterSpacing: -0.6, color: colors.text },
   title: { fontSize: 22, fontWeight: '700' as const, letterSpacing: -0.3, color: colors.text },
   headline: { fontSize: 17, fontWeight: '600' as const, color: colors.text },
@@ -40,6 +56,4 @@ export const type = {
   callout: { fontSize: 14, fontWeight: '400' as const, color: colors.textSecondary },
   caption: { fontSize: 12, fontWeight: '500' as const, color: colors.textTertiary },
 };
-
-// Height reserved at the bottom of tab screens for the floating glass tab bar.
 export const TAB_BAR_SPACE = 92;

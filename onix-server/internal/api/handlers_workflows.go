@@ -509,10 +509,7 @@ func (s *Server) sendChat(w http.ResponseWriter, r *http.Request) {
 		s.hub.Send(peer, realtime.Event{Type: "chat.message", Data: map[string]any{"chatId": id, "message": m}})
 		s.hub.Send(who(r).UserID, realtime.Event{Type: "chat.sent", Data: map[string]any{"chatId": id, "message": m}})
 		if m.Cost > 0 {
-			u, _ := s.store.UserByID(r.Context(), c.ClientID)
-			if u != nil {
-				s.hub.Send(c.ClientID, realtime.Event{Type: "balance.updated", Data: map[string]any{"balance": u.Balance}})
-			}
+			s.sendUpdatedBalance(r, c.ClientID)
 		}
 		s.notify(peer, "Новое сообщение", "Откройте переписку в Фениксе", "chat.message", id)
 	}
@@ -642,4 +639,11 @@ func (s *Server) deleteVerificationDocument(w http.ResponseWriter, r *http.Reque
 	}
 	_ = os.Remove(filepath.Join(s.privateDocumentDir(), filepath.Base(storage)))
 	s.verification(w, r)
+}
+
+func (s *Server) sendUpdatedBalance(request *http.Request, clientID string) {
+	user, _ := s.store.UserByID(request.Context(), clientID)
+	if user != nil {
+		s.hub.Send(clientID, realtime.Event{Type: "balance.updated", Data: map[string]any{"balance": user.Balance}})
+	}
 }

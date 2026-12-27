@@ -12,11 +12,8 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-
 import { colors, radius } from '../theme';
-
 type Variant = 'primary' | 'glass' | 'danger' | 'success';
-
 interface Props {
   title?: string;
   icon?: keyof typeof Ionicons.glyphMap;
@@ -27,14 +24,12 @@ interface Props {
   size?: 'md' | 'lg';
   style?: StyleProp<ViewStyle>;
 }
-
 const FILL: Record<Variant, readonly [string, string, ...string[]]> = {
   primary: colors.accentGradient,
   glass: [colors.bgElevated, colors.bg],
   danger: [colors.danger, colors.danger],
   success: [colors.success, colors.success],
 };
-
 export function GlassButton({
   title,
   icon,
@@ -48,10 +43,8 @@ export function GlassButton({
   const [scale] = useState(() => new Animated.Value(1));
   const animate = (to: number) =>
     Animated.timing(scale, { toValue: to, duration: 110, useNativeDriver: true }).start();
-
   const height = size === 'lg' ? 56 : 44;
   const inactive = disabled || loading;
-
   return (
     <Animated.View style={[{ transform: [{ scale }], opacity: disabled ? 0.45 : 1 }, style]}>
       <Pressable
@@ -66,16 +59,33 @@ export function GlassButton({
         }}
         style={[styles.base, { height, borderRadius: radius.md }]}
       >
-        <LinearGradient colors={FILL[variant]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+        <LinearGradient
+          colors={FILL[variant]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={StyleSheet.absoluteFill}
+        />
         {loading ? (
           <ActivityIndicator color={variant === 'glass' ? colors.text : '#fff'} />
         ) : (
           <View style={styles.row}>
             {icon ? (
-              <Ionicons name={icon} size={size === 'lg' ? 20 : 18} color={variant === 'glass' ? colors.text : '#fff'} />
+              <Ionicons
+                name={icon}
+                size={size === 'lg' ? 20 : 18}
+                color={variant === 'glass' ? colors.text : '#fff'}
+              />
             ) : null}
             {title ? (
-              <Text style={[styles.title, variant === 'glass' && { color: colors.text }, size === 'md' && { fontSize: 15 }]}>{title}</Text>
+              <Text
+                style={[
+                  styles.title,
+                  variant === 'glass' && { color: colors.text },
+                  size === 'md' && { fontSize: 15 },
+                ]}
+              >
+                {title}
+              </Text>
             ) : null}
           </View>
         )}
@@ -83,8 +93,6 @@ export function GlassButton({
     </Animated.View>
   );
 }
-
-/** Round glass icon button (back, call controls, etc). */
 export function GlassIconButton({
   icon,
   onPress,
@@ -102,7 +110,14 @@ export function GlassIconButton({
   tone?: 'glass' | 'danger' | 'light' | 'call';
   style?: StyleProp<ViewStyle>;
 }) {
-  const bg = tone === 'danger' ? colors.danger : tone === 'call' && !active ? '#ffffff12' : tone === 'light' || active ? colors.accent : colors.bgElevated;
+  const bg =
+    tone === 'danger'
+      ? colors.danger
+      : tone === 'call' && !active
+        ? '#ffffff12'
+        : tone === 'light' || active
+          ? colors.accent
+          : colors.bgElevated;
   const fg = tone === 'danger' || tone === 'light' || tone === 'call' || active ? '#f3f4eb' : colors.text;
   return (
     <Pressable
@@ -114,7 +129,13 @@ export function GlassIconButton({
       }}
       style={({ pressed }) => [
         styles.iconBtn,
-        { width: size, height: size, borderRadius: size / 2, backgroundColor: bg, opacity: pressed ? 0.7 : 1 },
+        {
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          backgroundColor: bg,
+          opacity: pressed ? 0.7 : 1,
+        },
         style,
       ]}
     >
@@ -122,7 +143,6 @@ export function GlassIconButton({
     </Pressable>
   );
 }
-
 const styles = StyleSheet.create({
   base: {
     overflow: 'hidden',

@@ -15,7 +15,6 @@ import (
 	"onix/server/internal/store"
 )
 
-// Integration tests; run with TEST_DATABASE_URL pointing at a disposable database.
 func setup(t *testing.T, grace time.Duration, missedLimit int) (*Watcher, *store.Store) {
 	t.Helper()
 	url := os.Getenv("TEST_DATABASE_URL")
@@ -88,9 +87,9 @@ func TestReconnectWithinGraceKeepsOnline(t *testing.T) {
 	w, st := setup(t, 300*time.Millisecond, 0)
 	id := onlineOperator(t, st)
 
-	w.onPresence(id, false) // app dropped
+	w.onPresence(id, false)
 	time.Sleep(100 * time.Millisecond)
-	w.onPresence(id, true) // came back in time
+	w.onPresence(id, true)
 	time.Sleep(400 * time.Millisecond)
 	if !isOnline(t, st, id) {
 		t.Fatal("operator taken offline despite reconnecting within grace")
@@ -127,7 +126,7 @@ func TestNativePushDeviceStaysOnlineWithoutSocket(t *testing.T) {
 	if !isOnline(t, st, id) {
 		t.Fatal("sleeping native specialist was taken offline")
 	}
-	// Push reachability must never disable the missed-call safety rule.
+
 	w.MissedCall(context.Background(), id)
 	w.MissedCall(context.Background(), id)
 	if isOnline(t, st, id) {

@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
-
 import { nativeCalls } from '../services/nativeCalls';
 import { categoryById } from '../services/categories';
 import { useAuth } from '../store/auth';
@@ -14,10 +13,16 @@ import { GlassButton } from './GlassButton';
 import { GlassCard } from './GlassCard';
 import { Screen } from './Screen';
 import { useApkUpdate } from './UpdateProvider';
-
 export const GENDER_LABEL: Record<Gender, string> = { male: 'Мужской', female: 'Женский', other: 'Другой' };
-
-function Row({ icon, label, value }: { icon: keyof typeof Ionicons.glyphMap; label: string; value?: ReactNode }) {
+function Row({
+  icon,
+  label,
+  value,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  value?: ReactNode;
+}) {
   return (
     <View style={styles.row}>
       <View style={styles.rowIcon}>
@@ -30,8 +35,6 @@ function Row({ icon, label, value }: { icon: keyof typeof Ionicons.glyphMap; lab
     </View>
   );
 }
-
-/** Profile tab shared by clients and operators. */
 export function ProfileView() {
   const { user, signOut } = useAuth();
   const { state: update, check: checkUpdate, installNow: installUpdate } = useApkUpdate();
@@ -50,14 +53,15 @@ export function ProfileView() {
           : update.supported
             ? 'Проверить обновление'
             : 'Доступно в установленном APK';
-
   return (
     <Screen tabs title="Мой профиль" subtitle="Ваши данные и личные настройки">
       <GlassCard strong radius={28} padding={22}>
         <View style={{ alignItems: 'center', gap: 10 }}>
           <Avatar name={user.name} uri={user.avatarUri} size={96} online={isOp ? user.online : undefined} />
           <Text style={type.title}>{user.name}</Text>
-          <Text style={type.callout}>{isOp ? categoryById(user.category).title : 'Клиент'} · {user.email}</Text>
+          <Text style={type.callout}>
+            {isOp ? categoryById(user.category).title : 'Клиент'} · {user.email}
+          </Text>
           <GlassButton
             title="Редактировать"
             icon="create-outline"
@@ -71,7 +75,11 @@ export function ProfileView() {
 
       <GlassCard padding={8}>
         <Row icon="calendar-outline" label="Возраст" value={user.age ? pluralYears(user.age) : undefined} />
-        <Row icon="male-female-outline" label="Пол" value={user.gender ? GENDER_LABEL[user.gender] : undefined} />
+        <Row
+          icon="male-female-outline"
+          label="Пол"
+          value={user.gender ? GENDER_LABEL[user.gender] : undefined}
+        />
         {isOp ? (
           <>
             <Row icon="school-outline" label="Образование" value={user.education} />
@@ -91,7 +99,22 @@ export function ProfileView() {
         </Text>
       </GlassCard>
 
-      {nativeCalls && <GlassCard><Text style={type.headline}>Звонки на заблокированном экране</Text><Text style={[type.callout,{marginTop:8,lineHeight:21}]}>Разрешите полноэкранные уведомления о звонках в настройках Android. Обычные уведомления тоже должны быть включены.</Text><GlassButton title="Настроить входящие звонки" icon="notifications-outline" variant="glass" style={{marginTop:16}} onPress={() => nativeCalls.openCallSettings()} /></GlassCard>}
+      {nativeCalls && (
+        <GlassCard>
+          <Text style={type.headline}>Звонки на заблокированном экране</Text>
+          <Text style={[type.callout, { marginTop: 8, lineHeight: 21 }]}>
+            Разрешите полноэкранные уведомления о звонках в настройках Android. Обычные уведомления тоже
+            должны быть включены.
+          </Text>
+          <GlassButton
+            title="Настроить входящие звонки"
+            icon="notifications-outline"
+            variant="glass"
+            style={{ marginTop: 16 }}
+            onPress={() => nativeCalls.openCallSettings()}
+          />
+        </GlassCard>
+      )}
 
       <GlassCard padding={8}>
         <Pressable
@@ -105,7 +128,8 @@ export function ProfileView() {
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={type.body}>Версия приложения</Text>
               <Text style={type.callout}>
-                {update.current ? `${update.current.versionName} (${update.current.versionCode})` : '—'} · {updateLabel}
+                {update.current ? `${update.current.versionName} (${update.current.versionCode})` : '—'} ·{' '}
+                {updateLabel}
               </Text>
             </View>
             {checkingUpdate ? (
@@ -117,8 +141,18 @@ export function ProfileView() {
         </Pressable>
       </GlassCard>
 
-      <GlassButton title="Безопасность и пароль" icon="shield-checkmark-outline" variant="glass" onPress={()=>router.push('/security')}/>
-      <GlassButton title="Поддержка" icon="chatbox-ellipses-outline" variant="glass" onPress={()=>router.push('/support')}/>
+      <GlassButton
+        title="Безопасность и пароль"
+        icon="shield-checkmark-outline"
+        variant="glass"
+        onPress={() => router.push('/security')}
+      />
+      <GlassButton
+        title="Поддержка"
+        icon="chatbox-ellipses-outline"
+        variant="glass"
+        onPress={() => router.push('/support')}
+      />
 
       <Pressable
         onPress={() =>
@@ -145,7 +179,6 @@ export function ProfileView() {
     </Screen>
   );
 }
-
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 8 },
   rowIcon: {

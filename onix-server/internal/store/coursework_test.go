@@ -50,6 +50,11 @@ func TestBunLessonRoundTrip(t *testing.T) {
 	if err != nil || result.Imported != 1 {
 		t.Fatalf("import: %+v %v", result, err)
 	}
+	lesson.Title = "Обновлённое название"
+	lesson.DurationMin = 25
+	if err := storage.UpdateLesson(ctx, lesson); err != nil {
+		t.Fatal(err)
+	}
 	lessons, err := storage.Lessons(ctx)
 	if err != nil || !containsLesson(lessons, lesson) {
 		t.Fatalf("ORM did not preserve lesson fields: %v", err)

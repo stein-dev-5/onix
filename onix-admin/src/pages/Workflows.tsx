@@ -4,26 +4,572 @@ import { workflowHTTP as http, getToken, type User } from '../api';
 import { money, dateTime } from '../format';
 import { useLoad } from '../useLoad';
 import { ErrorBox, Spinner, Badge } from '../ui';
-import { verificationLabels, payoutLabels, ticketLabels, type VerificationDocument, type Payout, type SupportTicket, type TicketInfo, type Chat, type ChatMessage } from '../workflowTypes';
-const reasonOf=(e:unknown)=>e instanceof Error?e.message:'Не удалось выполнить действие';
-export function VerificationsPage(){
- const {data,error,reload}=useLoad(()=>http<User[]>('GET','/admin/verifications'),[],20000);
- const [selected,setSelected]=useState(()=>new URLSearchParams(location.search).get('user')||'');
- const [filter,setFilter]=useState('pending');const rows=(data||[]).filter(u=>!filter||u.verificationStatus===filter);
- const id=selected||rows[0]?.id;
- return <><div className="page-head"><div><h1>Проверка специалистов</h1><p className="muted">Документы доступны только владельцу анкеты и администратору.</p></div><select value={filter} onChange={e=>{setFilter(e.target.value);setSelected('')}}><option value="pending">На проверке</option><option value="draft">Черновики</option><option value="rejected">Нужны исправления</option><option value="approved">Проверенные</option><option value="">Все</option></select></div><ErrorBox error={error}/>{!data?<Spinner/>:<div className="workflow-columns"><div className="stack">{rows.length===0&&<div className="glass pad muted">В этой очереди пока нет анкет.</div>}{rows.map(u=><button className={`glass workflow-select ${id===u.id?'selected':''}`} key={u.id} onClick={()=>setSelected(u.id)}><b>{u.name}</b><span>{u.email}</span><small>{verificationLabels[u.verificationStatus||'draft']}</small></button>)}</div>{id&&<VerificationDetail key={id} id={id} onChange={reload}/>}</div>}</>;
+import {
+  verificationLabels,
+  payoutLabels,
+  ticketLabels,
+  type VerificationDocument,
+  type Payout,
+  type SupportTicket,
+  type TicketInfo,
+  type Chat,
+  type ChatMessage,
+} from '../workflowTypes';
+const reasonOf = (e: unknown) => (e instanceof Error ? e.message : 'Не удалось выполнить действие');
+export function VerificationsPage() {
+  const { data, error, reload } = useLoad(() => http<User[]>('GET', '/admin/verifications'), [], 20000);
+  const [selected, setSelected] = useState(() => new URLSearchParams(location.search).get('user') || '');
+  const [filter, setFilter] = useState('pending');
+  const rows = (data || []).filter((u) => !filter || u.verificationStatus === filter);
+  const id = selected || rows[0]?.id;
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>Проверка специалистов</h1>
+          <p className="muted">Документы доступны только владельцу анкеты и администратору.</p>
+        </div>
+        <select
+          value={filter}
+          onChange={(e) => {
+            setFilter(e.target.value);
+            setSelected('');
+          }}
+        >
+          <option value="pending">На проверке</option>
+          <option value="draft">Черновики</option>
+          <option value="rejected">Нужны исправления</option>
+          <option value="approved">Проверенные</option>
+          <option value="">Все</option>
+        </select>
+      </div>
+      <ErrorBox error={error} />
+      {!data ? (
+        <Spinner />
+      ) : (
+        <div className="workflow-columns">
+          <div className="stack">
+            {rows.length === 0 && <div className="glass pad muted">В этой очереди пока нет анкет.</div>}
+            {rows.map((u) => (
+              <button
+                className={`glass workflow-select ${id === u.id ? 'selected' : ''}`}
+                key={u.id}
+                onClick={() => setSelected(u.id)}
+              >
+                <b>{u.name}</b>
+                <span>{u.email}</span>
+                <small>{verificationLabels[u.verificationStatus || 'draft']}</small>
+              </button>
+            ))}
+          </div>
+          {id && <VerificationDetail key={id} id={id} onChange={reload} />}
+        </div>
+      )}
+    </>
+  );
 }
-function VerificationDetail({id,onChange}:{id:string;onChange:()=>void}){
- const {data,error,reload}=useLoad(()=>http<{user:User;documents:VerificationDocument[]}>('GET',`/admin/verifications/${id}`),[id]);
- const [note,setNote]=useState('');const [checked,setChecked]=useState(false);const [busy,setBusy]=useState(false);const [failure,setFailure]=useState<string|null>(null);
- async function download(doc:VerificationDocument){try{const r=await fetch(`/v1/verification/documents/${doc.id}`,{headers:{Authorization:`Bearer ${getToken()}`}});if(!r.ok)throw Error('Не удалось скачать документ');const url=URL.createObjectURL(await r.blob());const a=document.createElement('a');a.href=url;a.download=doc.filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000)}catch(e){setFailure(reasonOf(e))}}
- async function decide(status:string){setBusy(true);setFailure(null);try{await http('POST',`/admin/verifications/${id}/review`,{status,note,documentsChecked:checked});reload();onChange();setChecked(false)}catch(e){setFailure(reasonOf(e))}finally{setBusy(false)}}
- if(!data)return <ErrorBox error={error}/>;
- const u=data.user;return <section className="glass pad stack"><div className="row between"><h2>{u.name}</h2><Badge>{verificationLabels[u.verificationStatus||'draft']}</Badge></div><Link to={`/users/${u.id}`}>Открыть пользователя</Link><p>{u.email} · {u.age||'—'} лет · {u.category}</p><p className="workflow-body">{u.about}</p><h3>Квалификация</h3><p className="workflow-body">{u.education||'Не заполнено'}</p><p>Стаж: {u.experienceYears||0} лет</p><h3>Документы ({data.documents.length})</h3>{data.documents.map(doc=><button className="btn" key={doc.id} onClick={()=>void download(doc)}>Скачать: {doc.filename} · {Math.ceil(doc.size/1024)} КБ</button>)}{u.verificationNote&&<p className="muted">Предыдущее замечание: {u.verificationNote}</p>}<ErrorBox error={failure||error}/>{u.verificationStatus==='pending'&&<><label>Замечание или причина отказа<textarea value={note} onChange={e=>setNote(e.target.value)} maxLength={2000}/></label><label className="row"><input type="checkbox" checked={checked} onChange={e=>setChecked(e.target.checked)}/>Я проверил анкету и приложенные документы</label><div className="row"><button className="btn primary" disabled={busy||!checked||!data.documents.length} onClick={()=>void decide('approved')}>Одобрить анкету</button><button className="btn danger" disabled={busy||!note.trim()} onClick={()=>void decide('rejected')}>Вернуть на исправление</button></div></>}</section>;
+function VerificationDetail({ id, onChange }: { id: string; onChange: () => void }) {
+  const { data, error, reload } = useLoad(
+    () =>
+      http<{
+        user: User;
+        documents: VerificationDocument[];
+      }>('GET', `/admin/verifications/${id}`),
+    [id],
+  );
+  const [note, setNote] = useState('');
+  const [checked, setChecked] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  async function download(doc: VerificationDocument) {
+    try {
+      const r = await fetch(`/v1/verification/documents/${doc.id}`, {
+        headers: { Authorization: `Bearer ${getToken()}` },
+      });
+      if (!r.ok) throw Error('Не удалось скачать документ');
+      const url = URL.createObjectURL(await r.blob());
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = doc.filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (e) {
+      setFailure(reasonOf(e));
+    }
+  }
+  async function decide(status: string) {
+    setBusy(true);
+    setFailure(null);
+    try {
+      await http('POST', `/admin/verifications/${id}/review`, { status, note, documentsChecked: checked });
+      reload();
+      onChange();
+      setChecked(false);
+    } catch (e) {
+      setFailure(reasonOf(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (!data) return <ErrorBox error={error} />;
+  const u = data.user;
+  return (
+    <section className="glass pad stack">
+      <div className="row between">
+        <h2>{u.name}</h2>
+        <Badge>{verificationLabels[u.verificationStatus || 'draft']}</Badge>
+      </div>
+      <Link to={`/users/${u.id}`}>Открыть пользователя</Link>
+      <p>
+        {u.email} · {u.age || '—'} лет · {u.category}
+      </p>
+      <p className="workflow-body">{u.about}</p>
+      <h3>Квалификация</h3>
+      <p className="workflow-body">{u.education || 'Не заполнено'}</p>
+      <p>Стаж: {u.experienceYears || 0} лет</p>
+      <h3>Документы ({data.documents.length})</h3>
+      {data.documents.map((doc) => (
+        <button className="btn" key={doc.id} onClick={() => void download(doc)}>
+          Скачать: {doc.filename} · {Math.ceil(doc.size / 1024)} КБ
+        </button>
+      ))}
+      {u.verificationNote && <p className="muted">Предыдущее замечание: {u.verificationNote}</p>}
+      <ErrorBox error={failure || error} />
+      {u.verificationStatus === 'pending' && (
+        <>
+          <label>
+            Замечание или причина отказа
+            <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} />
+          </label>
+          <label className="row">
+            <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />Я
+            проверил анкету и приложенные документы
+          </label>
+          <div className="row">
+            <button
+              className="btn primary"
+              disabled={busy || !checked || !data.documents.length}
+              onClick={() => void decide('approved')}
+            >
+              Одобрить анкету
+            </button>
+            <button
+              className="btn danger"
+              disabled={busy || !note.trim()}
+              onClick={() => void decide('rejected')}
+            >
+              Вернуть на исправление
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  );
 }
-export function PayoutsPage(){const{data,error,reload}=useLoad(()=>http<Payout[]>('GET','/admin/payouts'),[],20000);const[status,setStatus]=useState('pending');return <><div className="page-head"><div><h1>Выплаты специалистам</h1><p className="muted">Перевод выполняется через банк. Кнопка «Выплачено» только фиксирует уже выполненный перевод.</p></div><select value={status} onChange={e=>setStatus(e.target.value)}><option value="pending">В обработке</option><option value="paid">Выплачено</option><option value="rejected">Отклонено</option></select></div><ErrorBox error={error}/>{!data?<Spinner/>:<div className="workflow-cards">{data.filter(p=>p.status===status).map(p=><PayoutCard key={p.id} payout={p} reload={reload}/>)}{!data.some(p=>p.status===status)&&<div className="glass pad muted">Заявок в этом статусе нет.</div>}</div>}</>}
-function PayoutCard({payout:p,reload}:{payout:Payout;reload:()=>void}){const[note,setNote]=useState('');const[reference,setReference]=useState('');const[confirmed,setConfirmed]=useState(false);const[busy,setBusy]=useState(false);const[error,setError]=useState<string|null>(null);async function decide(status:string){setBusy(true);setError(null);try{await http('POST',`/admin/payouts/${p.id}/resolve`,{status,note,paymentReference:reference});reload()}catch(e){setError(reasonOf(e))}finally{setBusy(false)}}return <section className="glass pad stack"><div className="row between"><Link to={`/users/${p.operatorId}`}><b>{p.name}</b></Link><Badge>{payoutLabels[p.status]}</Badge></div><h2>{money(p.amount)}</h2><p>{dateTime(p.createdAt)}</p><p>Получатель: {p.recipient}<br/>СБП: {p.phone}<br/>Банк: {p.bank}</p><p className="faint">Заявка {p.id}</p>{p.note&&<p>{p.note}</p>}{p.paymentReference&&<p>Перевод: {p.paymentReference}</p>}<ErrorBox error={error}/>{p.status==='pending'&&<><label>Номер банковского перевода<input value={reference} maxLength={200} onChange={e=>setReference(e.target.value)}/></label><label className="row"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>Перевод фактически выполнен</label><label>Комментарий / причина отказа<textarea value={note} maxLength={2000} onChange={e=>setNote(e.target.value)}/></label><div className="row"><button className="btn primary" disabled={busy||!confirmed||!reference.trim()} onClick={()=>void decide('paid')}>Отметить выплаченным</button><button className="btn danger" disabled={busy||!note.trim()} onClick={()=>void decide('rejected')}>Отклонить и снять резерв</button></div></>}</section>}
-export function SupportPage(){const{data,error,reload}=useLoad(()=>http<SupportTicket[]>('GET','/admin/support'),[],15000);const[selected,setSelected]=useState('');const[filter,setFilter]=useState('open');const rows=(data||[]).filter(t=>!filter||t.status===filter);const id=selected||rows[0]?.id;return <><div className="page-head"><div><h1>Поддержка</h1><p className="muted">Обращения по аккаунтам, оплате и работе приложения.</p></div><select value={filter} onChange={e=>{setFilter(e.target.value);setSelected('')}}><option value="open">Открытые</option><option value="waiting_user">Ждём пользователя</option><option value="closed">Закрытые</option><option value="">Все</option></select></div><ErrorBox error={error}/>{!data?<Spinner/>:<div className="workflow-columns"><div className="stack">{rows.map(t=><button key={t.id} className={`glass workflow-select ${id===t.id?'selected':''}`} onClick={()=>setSelected(t.id)}><b>{t.subject}</b><span>{t.name}</span><small>{ticketLabels[t.status]} · {dateTime(t.updatedAt)}</small></button>)}{!rows.length&&<div className="glass pad muted">Обращений в этом статусе нет.</div>}</div>{id&&<TicketDetail key={id} id={id} onChange={reload}/>}</div>}</>}
-function TicketDetail({id,onChange}:{id:string;onChange:()=>void}){const{data,error,reload}=useLoad(()=>http<TicketInfo>('GET',`/admin/support/${id}`),[id],10000);const[text,setText]=useState('');const[busy,setBusy]=useState(false);const[failure,setFailure]=useState<string|null>(null);async function send(status:string){setBusy(true);try{await http('POST',`/admin/support/${id}/messages`,{body:text,status});setText('');reload();onChange()}catch(e){setFailure(reasonOf(e))}finally{setBusy(false)}}if(!data)return <ErrorBox error={error}/>;return <section className="glass pad stack"><h2>{data.ticket.subject}</h2><p><Link to={`/users/${data.ticket.userId}`}>{data.ticket.name}</Link> · {data.ticket.kind} · {ticketLabels[data.ticket.status]}</p>{data.ticket.kind==='account_deletion'&&<div className="stack"><p className="muted">Запрос удаления аккаунта. Сначала урегулируйте средства, выплаты и завершите консультации. Личные данные будут удалены из анкеты, финансовая история останется.</p><button className="btn danger" disabled={busy||data.ticket.status==='closed'} onClick={()=>{if(!confirm('Обработать запрос владельца и обезличить аккаунт? Доступ будет закрыт, документы удалены.'))return;setBusy(true);void http('POST',`/admin/support/${id}/delete-account`,{confirm:true}).then(()=>{reload();onChange()}).catch(e=>setFailure(reasonOf(e))).finally(()=>setBusy(false))}}>Обработать запрос удаления</button></div>}{data.messages.map(m=><article className={`workflow-message ${m.role==='admin'?'own':''}`} key={m.id}><b>{m.role==='admin'?'Поддержка':m.senderName}</b><p className="workflow-body">{m.body}</p><small>{dateTime(m.createdAt)}</small></article>)}<ErrorBox error={failure||error}/><label>Ответ пользователю<textarea value={text} maxLength={6000} onChange={e=>setText(e.target.value)}/></label><div className="row"><button className="btn primary" disabled={busy||!text.trim()} onClick={()=>void send('waiting_user')}>Ответить</button><button className="btn" disabled={busy} onClick={()=>void send(data.ticket.status==='closed'?'open':'closed')}>{data.ticket.status==='closed'?'Открыть снова':'Закрыть обращение'}</button></div></section>}
-export function SettingsPage(){const{data,error,reload}=useLoad(()=>http<{calls:number;chat:number}>('GET','/admin/settings/fees'),[]);const[calls,setCalls]=useState<string|null>(null);const[chat,setChat]=useState<string|null>(null);const[failure,setFailure]=useState<string|null>(null);const[busy,setBusy]=useState(false);const[saved,setSaved]=useState(false);async function save(){setBusy(true);setFailure(null);try{await http('PUT','/admin/settings/fees',{calls:Number(calls??data?.calls),chat:Number(chat??data?.chat)});setSaved(true);reload()}catch(e){setFailure(reasonOf(e))}finally{setBusy(false)}}return <><div className="page-head"><div><h1>Комиссии сервиса</h1><p className="muted">Изменения применяются к новым звонкам и чатам. У открытых консультаций условия сохраняются.</p></div></div><ErrorBox error={error||failure}/>{data&&<section className="glass pad stack workflow-settings"><label>Комиссия за звонки, %<input type="number" min="0" max="100" step="1" value={calls??data.calls} onChange={e=>{setCalls(e.target.value);setSaved(false)}}/></label><label>Комиссия за чаты, %<input type="number" min="0" max="100" step="1" value={chat??data.chat} onChange={e=>{setChat(e.target.value);setSaved(false)}}/></label><button className="btn primary" disabled={busy} onClick={()=>void save()}>Сохранить комиссии</button>{saved&&<p>Комиссии сохранены. Изменение записано в журнал действий.</p>}</section>}<ChatBilling/></>}
-function ChatBilling(){const[id,setId]=useState('');const[data,setData]=useState<{chat:Chat;messages:ChatMessage[]}|null>(null);const[reason,setReason]=useState('');const[error,setError]=useState<string|null>(null);const[busy,setBusy]=useState(false);async function load(){setBusy(true);setError(null);try{setData(await http('GET',`/admin/chats/${id.trim()}/billing`))}catch(e){setError(reasonOf(e))}finally{setBusy(false)}}async function refund(message:string){setBusy(true);try{await http('POST',`/admin/chat-messages/${message}/refund`,{reason});await load()}catch(e){setError(reasonOf(e))}finally{setBusy(false)}}return <section className="glass pad stack" style={{marginTop:24}}><h2>Проверка оплаты чата</h2><p className="muted">Финансовые сведения без содержимого личной переписки. Идентификатор чата пользователь может указать в обращении.</p><label>Идентификатор чата<input value={id} onChange={e=>setId(e.target.value)}/></label><button className="btn" disabled={busy||!id.trim()} onClick={()=>void load()}>Открыть операции</button><ErrorBox error={error}/>{data&&<><p>{data.chat.clientName} → {data.chat.operatorName} · {money(data.chat.pricePerMessage)} / 500 символов · комиссия {data.chat.feePercent}%</p><label>Причина возврата<input value={reason} maxLength={2000} onChange={e=>setReason(e.target.value)}/></label>{data.messages.map(m=><div className="workflow-message" key={m.id}><b>{money(m.cost)}</b> · {m.characters} символов · {m.units} ед.<p className="faint">{dateTime(m.createdAt)} · {m.id}</p><button className="btn" disabled={busy||m.refunded||reason.trim().length<3} onClick={()=>void refund(m.id)}>{m.refunded?'Возвращено':'Вернуть оплату сообщения'}</button></div>)}</>}</section>}
+export function PayoutsPage() {
+  const { data, error, reload } = useLoad(() => http<Payout[]>('GET', '/admin/payouts'), [], 20000);
+  const [status, setStatus] = useState('pending');
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>Выплаты специалистам</h1>
+          <p className="muted">
+            Перевод выполняется через банк. Кнопка «Выплачено» только фиксирует уже выполненный перевод.
+          </p>
+        </div>
+        <select value={status} onChange={(e) => setStatus(e.target.value)}>
+          <option value="pending">В обработке</option>
+          <option value="paid">Выплачено</option>
+          <option value="rejected">Отклонено</option>
+        </select>
+      </div>
+      <ErrorBox error={error} />
+      {!data ? (
+        <Spinner />
+      ) : (
+        <div className="workflow-cards">
+          {data
+            .filter((p) => p.status === status)
+            .map((p) => (
+              <PayoutCard key={p.id} payout={p} reload={reload} />
+            ))}
+          {!data.some((p) => p.status === status) && (
+            <div className="glass pad muted">Заявок в этом статусе нет.</div>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+function PayoutCard({ payout: p, reload }: { payout: Payout; reload: () => void }) {
+  const [note, setNote] = useState('');
+  const [reference, setReference] = useState('');
+  const [confirmed, setConfirmed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function decide(status: string) {
+    setBusy(true);
+    setError(null);
+    try {
+      await http('POST', `/admin/payouts/${p.id}/resolve`, { status, note, paymentReference: reference });
+      reload();
+    } catch (e) {
+      setError(reasonOf(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="glass pad stack">
+      <div className="row between">
+        <Link to={`/users/${p.operatorId}`}>
+          <b>{p.name}</b>
+        </Link>
+        <Badge>{payoutLabels[p.status]}</Badge>
+      </div>
+      <h2>{money(p.amount)}</h2>
+      <p>{dateTime(p.createdAt)}</p>
+      <p>
+        Получатель: {p.recipient}
+        <br />
+        СБП: {p.phone}
+        <br />
+        Банк: {p.bank}
+      </p>
+      <p className="faint">Заявка {p.id}</p>
+      {p.note && <p>{p.note}</p>}
+      {p.paymentReference && <p>Перевод: {p.paymentReference}</p>}
+      <ErrorBox error={error} />
+      {p.status === 'pending' && (
+        <>
+          <label>
+            Номер банковского перевода
+            <input value={reference} maxLength={200} onChange={(e) => setReference(e.target.value)} />
+          </label>
+          <label className="row">
+            <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
+            Перевод фактически выполнен
+          </label>
+          <label>
+            Комментарий / причина отказа
+            <textarea value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} />
+          </label>
+          <div className="row">
+            <button
+              className="btn primary"
+              disabled={busy || !confirmed || !reference.trim()}
+              onClick={() => void decide('paid')}
+            >
+              Отметить выплаченным
+            </button>
+            <button
+              className="btn danger"
+              disabled={busy || !note.trim()}
+              onClick={() => void decide('rejected')}
+            >
+              Отклонить и снять резерв
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+export function SupportPage() {
+  const { data, error, reload } = useLoad(() => http<SupportTicket[]>('GET', '/admin/support'), [], 15000);
+  const [selected, setSelected] = useState('');
+  const [filter, setFilter] = useState('open');
+  const rows = (data || []).filter((t) => !filter || t.status === filter);
+  const id = selected || rows[0]?.id;
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>Поддержка</h1>
+          <p className="muted">Обращения по аккаунтам, оплате и работе приложения.</p>
+        </div>
+        <select
+          value={filter}
+          onChange={(e) => {
+            setFilter(e.target.value);
+            setSelected('');
+          }}
+        >
+          <option value="open">Открытые</option>
+          <option value="waiting_user">Ждём пользователя</option>
+          <option value="closed">Закрытые</option>
+          <option value="">Все</option>
+        </select>
+      </div>
+      <ErrorBox error={error} />
+      {!data ? (
+        <Spinner />
+      ) : (
+        <div className="workflow-columns">
+          <div className="stack">
+            {rows.map((t) => (
+              <button
+                key={t.id}
+                className={`glass workflow-select ${id === t.id ? 'selected' : ''}`}
+                onClick={() => setSelected(t.id)}
+              >
+                <b>{t.subject}</b>
+                <span>{t.name}</span>
+                <small>
+                  {ticketLabels[t.status]} · {dateTime(t.updatedAt)}
+                </small>
+              </button>
+            ))}
+            {!rows.length && <div className="glass pad muted">Обращений в этом статусе нет.</div>}
+          </div>
+          {id && <TicketDetail key={id} id={id} onChange={reload} />}
+        </div>
+      )}
+    </>
+  );
+}
+function TicketDetail({ id, onChange }: { id: string; onChange: () => void }) {
+  const { data, error, reload } = useLoad(() => http<TicketInfo>('GET', `/admin/support/${id}`), [id], 10000);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  async function send(status: string) {
+    setBusy(true);
+    try {
+      await http('POST', `/admin/support/${id}/messages`, { body: text, status });
+      setText('');
+      reload();
+      onChange();
+    } catch (e) {
+      setFailure(reasonOf(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (!data) return <ErrorBox error={error} />;
+  return (
+    <section className="glass pad stack">
+      <h2>{data.ticket.subject}</h2>
+      <p>
+        <Link to={`/users/${data.ticket.userId}`}>{data.ticket.name}</Link> · {data.ticket.kind} ·{' '}
+        {ticketLabels[data.ticket.status]}
+      </p>
+      {data.ticket.kind === 'account_deletion' && (
+        <div className="stack">
+          <p className="muted">
+            Запрос удаления аккаунта. Сначала урегулируйте средства, выплаты и завершите консультации. Личные
+            данные будут удалены из анкеты, финансовая история останется.
+          </p>
+          <button
+            className="btn danger"
+            disabled={busy || data.ticket.status === 'closed'}
+            onClick={() => {
+              if (
+                !confirm(
+                  'Обработать запрос владельца и обезличить аккаунт? Доступ будет закрыт, документы удалены.',
+                )
+              )
+                return;
+              setBusy(true);
+              void http('POST', `/admin/support/${id}/delete-account`, { confirm: true })
+                .then(() => {
+                  reload();
+                  onChange();
+                })
+                .catch((e) => setFailure(reasonOf(e)))
+                .finally(() => setBusy(false));
+            }}
+          >
+            Обработать запрос удаления
+          </button>
+        </div>
+      )}
+      {data.messages.map((m) => (
+        <article className={`workflow-message ${m.role === 'admin' ? 'own' : ''}`} key={m.id}>
+          <b>{m.role === 'admin' ? 'Поддержка' : m.senderName}</b>
+          <p className="workflow-body">{m.body}</p>
+          <small>{dateTime(m.createdAt)}</small>
+        </article>
+      ))}
+      <ErrorBox error={failure || error} />
+      <label>
+        Ответ пользователю
+        <textarea value={text} maxLength={6000} onChange={(e) => setText(e.target.value)} />
+      </label>
+      <div className="row">
+        <button
+          className="btn primary"
+          disabled={busy || !text.trim()}
+          onClick={() => void send('waiting_user')}
+        >
+          Ответить
+        </button>
+        <button
+          className="btn"
+          disabled={busy}
+          onClick={() => void send(data.ticket.status === 'closed' ? 'open' : 'closed')}
+        >
+          {data.ticket.status === 'closed' ? 'Открыть снова' : 'Закрыть обращение'}
+        </button>
+      </div>
+    </section>
+  );
+}
+export function SettingsPage() {
+  const { data, error, reload } = useLoad(
+    () =>
+      http<{
+        calls: number;
+        chat: number;
+      }>('GET', '/admin/settings/fees'),
+    [],
+  );
+  const [calls, setCalls] = useState<string | null>(null);
+  const [chat, setChat] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
+  async function save() {
+    setBusy(true);
+    setFailure(null);
+    try {
+      await http('PUT', '/admin/settings/fees', {
+        calls: Number(calls ?? data?.calls),
+        chat: Number(chat ?? data?.chat),
+      });
+      setSaved(true);
+      reload();
+    } catch (e) {
+      setFailure(reasonOf(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>Комиссии сервиса</h1>
+          <p className="muted">
+            Изменения применяются к новым звонкам и чатам. У открытых консультаций условия сохраняются.
+          </p>
+        </div>
+      </div>
+      <ErrorBox error={error || failure} />
+      {data && (
+        <section className="glass pad stack workflow-settings">
+          <label>
+            Комиссия за звонки, %
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="1"
+              value={calls ?? data.calls}
+              onChange={(e) => {
+                setCalls(e.target.value);
+                setSaved(false);
+              }}
+            />
+          </label>
+          <label>
+            Комиссия за чаты, %
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="1"
+              value={chat ?? data.chat}
+              onChange={(e) => {
+                setChat(e.target.value);
+                setSaved(false);
+              }}
+            />
+          </label>
+          <button className="btn primary" disabled={busy} onClick={() => void save()}>
+            Сохранить комиссии
+          </button>
+          {saved && <p>Комиссии сохранены. Изменение записано в журнал действий.</p>}
+        </section>
+      )}
+      <ChatBilling />
+    </>
+  );
+}
+function ChatBilling() {
+  const [id, setId] = useState('');
+  const [data, setData] = useState<{
+    chat: Chat;
+    messages: ChatMessage[];
+  } | null>(null);
+  const [reason, setReason] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  async function load() {
+    setBusy(true);
+    setError(null);
+    try {
+      setData(await http('GET', `/admin/chats/${id.trim()}/billing`));
+    } catch (e) {
+      setError(reasonOf(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function refund(message: string) {
+    setBusy(true);
+    try {
+      await http('POST', `/admin/chat-messages/${message}/refund`, { reason });
+      await load();
+    } catch (e) {
+      setError(reasonOf(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="glass pad stack" style={{ marginTop: 24 }}>
+      <h2>Проверка оплаты чата</h2>
+      <p className="muted">
+        Финансовые сведения без содержимого личной переписки. Идентификатор чата пользователь может указать в
+        обращении.
+      </p>
+      <label>
+        Идентификатор чата
+        <input value={id} onChange={(e) => setId(e.target.value)} />
+      </label>
+      <button className="btn" disabled={busy || !id.trim()} onClick={() => void load()}>
+        Открыть операции
+      </button>
+      <ErrorBox error={error} />
+      {data && (
+        <>
+          <p>
+            {data.chat.clientName} → {data.chat.operatorName} · {money(data.chat.pricePerMessage)} / 500
+            символов · комиссия {data.chat.feePercent}%
+          </p>
+          <label>
+            Причина возврата
+            <input value={reason} maxLength={2000} onChange={(e) => setReason(e.target.value)} />
+          </label>
+          {data.messages.map((m) => (
+            <div className="workflow-message" key={m.id}>
+              <b>{money(m.cost)}</b> · {m.characters} символов · {m.units} ед.
+              <p className="faint">
+                {dateTime(m.createdAt)} · {m.id}
+              </p>
+              <button
+                className="btn"
+                disabled={busy || m.refunded || reason.trim().length < 3}
+                onClick={() => void refund(m.id)}
+              >
+                {m.refunded ? 'Возвращено' : 'Вернуть оплату сообщения'}
+              </button>
+            </div>
+          ))}
+        </>
+      )}
+    </section>
+  );
+}

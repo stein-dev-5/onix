@@ -1,21 +1,12 @@
--- Blocking by support.
 ALTER TABLE users
     ADD COLUMN blocked_at     timestamptz,
     ADD COLUMN blocked_reason text;
-
--- Manual balance corrections by admins.
 ALTER TABLE transactions DROP CONSTRAINT transactions_type_check;
 ALTER TABLE transactions ADD CONSTRAINT transactions_type_check
     CHECK (type IN ('topup', 'call', 'refund', 'payout', 'adjustment'));
-
--- Refunds issued for a call (kopecks); never more than calls.total.
 ALTER TABLE calls ADD COLUMN refunded bigint NOT NULL DEFAULT 0;
 ALTER TABLE calls ADD CONSTRAINT calls_refund_limit CHECK (refunded BETWEEN 0 AND total);
-
--- Consecutive unanswered calls; too many → operator is taken offline.
 ALTER TABLE operator_profiles ADD COLUMN missed_in_row int NOT NULL DEFAULT 0;
-
--- Per-call timeline for support: what happened, when, reported by whom.
 CREATE TABLE call_events (
     id      bigserial PRIMARY KEY,
     call_id uuid NOT NULL REFERENCES calls (id) ON DELETE CASCADE,
@@ -42,8 +33,6 @@ CREATE TABLE reports (
     UNIQUE (call_id, reporter_id)
 );
 CREATE INDEX reports_queue ON reports (status, created_at);
-
--- Who did what: admin actions and automatic decisions (auto-offline).
 CREATE TABLE audit_log (
     id        bigserial PRIMARY KEY,
     at        timestamptz NOT NULL DEFAULT now(),

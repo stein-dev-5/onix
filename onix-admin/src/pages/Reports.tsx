@@ -1,15 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-
 import { api, type Report, type ReportStatus } from '../api';
 import { dateTime, duration, money, parseRub, REPORT_REASON, ROLE } from '../format';
 import { Badge, ErrorBox, Segmented, Spinner } from '../ui';
 import { useLoad } from '../useLoad';
-
 export function ReportsPage() {
   const [status, setStatus] = useState<ReportStatus>('open');
-  const { data, error, reload } = useLoad(() => api.reports(status), [status], 20_000);
-
+  const { data, error, reload } = useLoad(() => api.reports(status), [status], 20000);
   return (
     <>
       <div className="page-head">
@@ -33,7 +30,10 @@ export function ReportsPage() {
       ) : data.length === 0 ? (
         <div className="glass empty">{status === 'open' ? 'Открытых жалоб нет 🎉' : 'Пусто'}</div>
       ) : (
-        <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(360px, 100%), 1fr))' }}>
+        <div
+          className="grid"
+          style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(360px, 100%), 1fr))' }}
+        >
           {data.map((r) => (
             <ReportCard key={r.id} report={r} onChanged={reload} showCallLink />
           ))}
@@ -42,18 +42,23 @@ export function ReportsPage() {
     </>
   );
 }
-
-export function ReportCard({ report: r, onChanged, showCallLink }: { report: Report; onChanged: () => void; showCallLink?: boolean }) {
+export function ReportCard({
+  report: r,
+  onChanged,
+  showCallLink,
+}: {
+  report: Report;
+  onChanged: () => void;
+  showCallLink?: boolean;
+}) {
   const refundable = r.callTotal - r.callRefunded;
   const [resolution, setResolution] = useState('');
   const [refund, setRefund] = useState('');
   const [block, setBlock] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
   const refundKop = refund.trim() ? parseRub(refund) : 0;
   const refundValid = Number.isFinite(refundKop) && refundKop >= 0 && refundKop <= refundable;
-
   const decide = async (status: 'resolved' | 'rejected') => {
     setBusy(true);
     setError(null);
@@ -71,7 +76,6 @@ export function ReportCard({ report: r, onChanged, showCallLink }: { report: Rep
       setBusy(false);
     }
   };
-
   return (
     <article className="glass card stack" style={{ gap: 12 }}>
       <div className="between">
@@ -81,10 +85,15 @@ export function ReportCard({ report: r, onChanged, showCallLink }: { report: Rep
         <span className="faint">{dateTime(r.createdAt)}</span>
       </div>
       <div>
-        <Link to={`/users/${r.reporterId}`}>{r.reporterName}</Link> <span className="faint">({ROLE[r.reporterRole]})</span> жалуется на{' '}
+        <Link to={`/users/${r.reporterId}`}>{r.reporterName}</Link>{' '}
+        <span className="faint">({ROLE[r.reporterRole]})</span> жалуется на{' '}
         <Link to={`/users/${r.reportedId}`}>{r.reportedName}</Link>
       </div>
-      {r.comment ? <div className="glass" style={{ padding: '10px 12px', borderRadius: 12 }}>{r.comment}</div> : null}
+      {r.comment ? (
+        <div className="glass" style={{ padding: '10px 12px', borderRadius: 12 }}>
+          {r.comment}
+        </div>
+      ) : null}
       <div className="faint">
         Звонок: {duration(r.callSeconds)} · оплачено {money(r.callTotal)}
         {r.callRefunded ? ` · уже возвращено ${money(r.callRefunded)}` : ''}
@@ -111,7 +120,13 @@ export function ReportCard({ report: r, onChanged, showCallLink }: { report: Rep
           <div className="row wrap">
             <label className="field" style={{ flex: '1 1 140px' }}>
               <span>Возврат клиенту, ₽ (до {money(refundable)})</span>
-              <input className="input" value={refund} onChange={(e) => setRefund(e.target.value)} placeholder="0" disabled={refundable <= 0} />
+              <input
+                className="input"
+                value={refund}
+                onChange={(e) => setRefund(e.target.value)}
+                placeholder="0"
+                disabled={refundable <= 0}
+              />
             </label>
             <label className="row" style={{ cursor: 'pointer', marginTop: 18 }}>
               <input type="checkbox" checked={block} onChange={(e) => setBlock(e.target.checked)} />
@@ -120,7 +135,11 @@ export function ReportCard({ report: r, onChanged, showCallLink }: { report: Rep
           </div>
           <ErrorBox error={error} />
           <div className="row">
-            <button className="btn success" disabled={busy || !resolution.trim() || !refundValid} onClick={() => decide('resolved')}>
+            <button
+              className="btn success"
+              disabled={busy || !resolution.trim() || !refundValid}
+              onClick={() => decide('resolved')}
+            >
               Удовлетворить
             </button>
             <button className="btn" disabled={busy || !resolution.trim()} onClick={() => decide('rejected')}>
@@ -132,7 +151,11 @@ export function ReportCard({ report: r, onChanged, showCallLink }: { report: Rep
         <div className="faint">
           {r.status === 'resolved' ? 'Удовлетворена' : 'Отклонена'} {dateTime(r.resolvedAt)}
           {r.refundAmount ? ` · возврат ${money(r.refundAmount)}` : ''}
-          {r.resolution ? <div className="muted" style={{ marginTop: 4 }}>{r.resolution}</div> : null}
+          {r.resolution ? (
+            <div className="muted" style={{ marginTop: 4 }}>
+              {r.resolution}
+            </div>
+          ) : null}
         </div>
       )}
     </article>

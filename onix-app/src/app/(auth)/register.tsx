@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
-
 import { GlassButton } from '../../components/GlassButton';
 import { GlassCard } from '../../components/GlassCard';
 import { GlassInput } from '../../components/GlassInput';
@@ -10,12 +9,15 @@ import { Screen } from '../../components/Screen';
 import { useAuth } from '../../store/auth';
 import { colors, type } from '../../theme';
 import type { Role } from '../../types';
-
-const ROLES: { id: Role; title: string; text: string; icon: keyof typeof Ionicons.glyphMap }[] = [
+const ROLES: {
+  id: Role;
+  title: string;
+  text: string;
+  icon: keyof typeof Ionicons.glyphMap;
+}[] = [
   { id: 'client', title: 'Я клиент', text: 'Найти специалиста и позвонить', icon: 'person-outline' },
   { id: 'operator', title: 'Я специалист', text: 'Консультировать и зарабатывать', icon: 'ribbon-outline' },
 ];
-
 export default function Register() {
   const { signUp } = useAuth();
   const [role, setRole] = useState<Role>('client');
@@ -23,7 +25,6 @@ export default function Register() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-
   const submit = async () => {
     if (name.trim().length < 2) return Alert.alert('Укажите имя');
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return Alert.alert('Проверьте почту');
@@ -38,7 +39,6 @@ export default function Register() {
       setLoading(false);
     }
   };
-
   return (
     <Screen back title="Давайте знакомиться" subtitle="Выберите, как вы будете пользоваться Фениксом">
       <View style={styles.roles}>
@@ -72,7 +72,13 @@ export default function Register() {
 
       <GlassCard padding={18}>
         <View style={{ gap: 14 }}>
-          <GlassInput label="Имя" icon="person-outline" placeholder="Как к вам обращаться" value={name} onChangeText={setName} />
+          <GlassInput
+            label="Имя"
+            icon="person-outline"
+            placeholder="Как к вам обращаться"
+            value={name}
+            onChangeText={setName}
+          />
           <GlassInput
             label="Почта"
             icon="mail-outline"
@@ -100,9 +106,7 @@ export default function Register() {
     </Screen>
   );
 }
-
 const styles = StyleSheet.create({
-  // Both role cards stretch to the taller one so they always match in height.
   roles: { flexDirection: 'row', gap: 10, alignItems: 'stretch' },
   roleCell: { flex: 1 },
   roleCard: { flex: 1 },

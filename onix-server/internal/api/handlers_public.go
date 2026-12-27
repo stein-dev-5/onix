@@ -12,9 +12,6 @@ import (
 	"onix/server/internal/store"
 )
 
-// Public, unauthenticated data for the marketing website. Only public profile
-// fields are returned (no e-mail, balance or earnings).
-
 func (s *Server) publicOperators(w http.ResponseWriter, r *http.Request) {
 	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
 	if limit <= 0 || limit > 24 {
@@ -25,15 +22,12 @@ func (s *Server) publicOperators(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, r, err)
 		return
 	}
-	// Only specialists with a filled profile are shown on the website.
+
 	out := make([]model.User, 0, limit)
-	for _, o := range ops {
-		if o.About == nil || *o.About == "" {
-			continue
-		}
-		out = append(out, o.Public())
-		if len(out) == limit {
-			break
+	for index := 0; index < len(ops) && len(out) < limit; index++ {
+		operator := ops[index]
+		if operator.About != nil && *operator.About != "" {
+			out = append(out, operator.Public())
 		}
 	}
 	if err := s.store.Decorate(r.Context(), "00000000-0000-0000-0000-000000000000", out); err != nil {
@@ -54,7 +48,6 @@ func (s *Server) publicStats(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, st)
 }
 
-// downloadAndroid serves the release APK configured by APK_PATH.
 func (s *Server) downloadAndroid(w http.ResponseWriter, r *http.Request) {
 	if s.cfg.APKPath == "" {
 		http.NotFound(w, r)
@@ -76,7 +69,6 @@ func (s *Server) downloadAndroid(w http.ResponseWriter, r *http.Request) {
 	http.ServeContent(w, r, "Fenix.apk", info.ModTime(), f)
 }
 
-// siteSPA serves the built website (onix-site/dist) with index.html fallback.
 func siteSPA(dir string) http.Handler {
 	files := http.FileServer(http.Dir(dir))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

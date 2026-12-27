@@ -5,7 +5,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, AppState, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 import { Avatar } from '../../components/Avatar';
 import { GlassBackground } from '../../components/GlassBackground';
 import { GlassButton, GlassIconButton } from '../../components/GlassButton';
@@ -23,8 +22,6 @@ import { colors, type } from '../../theme';
 import type { CallKind, CallSession, Join } from '../../types';
 import { affordableSeconds, costFor, operatorShare } from '../../utils/billing';
 import { formatDuration, formatPerSecond, formatRub } from '../../utils/format';
-
-/** Last server-confirmed billing state; the UI extrapolates from it every second. */
 interface Anchor {
   seconds: number;
   at: number;
@@ -32,9 +29,7 @@ interface Anchor {
   balance: number;
   fee: number;
 }
-
 const FINAL = new Set(['ended', 'declined', 'missed', 'canceled']);
-
 const FINAL_TEXT: Record<string, string> = {
   declined: 'Специалист отклонил звонок',
   missed: 'Специалист не ответил',
@@ -45,45 +40,51 @@ const FINAL_TEXT: Record<string, string> = {
   server_restart: 'Звонок прервался',
   admin: 'Звонок завершён службой поддержки',
 };
-
 export default function CallScreen() {
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ id: string; kind: CallKind; peer: string }>();
+  const params = useLocalSearchParams<{
+    id: string;
+    kind: CallKind;
+    peer: string;
+  }>();
   const { user } = useAuth();
   const isVideo = params.kind === 'video';
   const isClient = user?.role === 'client';
-
   const [join, setJoin] = useState<Join | null>(() => takeJoin(params.id));
   const [call, setCall] = useState<CallSession | null>(null);
   const startBalance = user?.role === 'client' ? user.balance : 0;
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const [now, setNow] = useState(() => Date.now());
-
   const status = call?.status ?? 'ringing';
   const media = useWebRTCCall(join, isVideo, !!isClient, status === 'active', params.peer);
   const isFinal = FINAL.has(status);
   useCallDiagnostics(params.id, media, !isFinal);
-
   useEffect(() => {
     nativeCalls?.lockScreen(!isFinal);
     return () => nativeCalls?.lockScreen(false);
   }, [isFinal]);
-
-  // Initial state (and a token if we were opened without one).
   useEffect(() => {
     api
       .getCall(params.id)
       .then((c) => {
         setCall(c);
         if (c.status === 'active') {
-          setAnchor({ seconds: c.billedSeconds, at: Date.now(), total: c.total, balance: startBalance, fee: c.feePercent ?? 0 });
+          setAnchor({
+            seconds: c.billedSeconds,
+            at: Date.now(),
+            total: c.total,
+            balance: startBalance,
+            fee: c.feePercent ?? 0,
+          });
         }
       })
       .catch(() => {});
-    if (!join) api.joinCall(params.id).then(setJoin).catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (!join)
+      api
+        .joinCall(params.id)
+        .then(setJoin)
+        .catch(() => {});
   }, [params.id]);
-
   const onCallEvent = (c: CallSession) => {
     if (c.id === params.id) setCall(c);
   };
@@ -107,20 +108,15 @@ export default function CallScreen() {
       fee: d.feePercent ?? a?.fee ?? 0,
     }));
   });
-
-  // Clock for the live meter; 4 Hz so second boundaries show up promptly.
   useEffect(() => {
     if (status !== 'active') return;
     const t = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(t);
   }, [status]);
-
-  // Leave the media channel as soon as the call is over.
   const { leave } = media;
   useEffect(() => {
     if (isFinal) leave();
   }, [isFinal, leave]);
-
   const hangup = useCallback(async () => {
     try {
       setCall(await api.endCall(params.id));
@@ -128,19 +124,38 @@ export default function CallScreen() {
       Alert.alert('Ошибка', (e as Error).message);
     }
   }, [params.id]);
-
   const leaveMedia = media.leave;
-  useEffect(() => listenNativeCalls(event => {
-    if (event.callId !== params.id) return;
-    if (event.type === 'ended') {leaveMedia();void api.getCall(params.id).then(setCall).catch(() => {});}
-    if (event.type === 'error') {void hangup();Alert.alert('Звонок прерван', 'Android не разрешил продолжать разговор в фоне. Проверьте разрешение микрофона.');}
-  }), [params.id, hangup, leaveMedia]);
-
+  useEffect(
+    () =>
+      listenNativeCalls((event) => {
+        if (event.callId !== params.id) return;
+        if (event.type === 'ended') {
+          leaveMedia();
+          void api
+            .getCall(params.id)
+            .then(setCall)
+            .catch(() => {});
+        }
+        if (event.type === 'error') {
+          void hangup();
+          Alert.alert(
+            'Звонок прерван',
+            'Android не разрешил продолжать разговор в фоне. Проверьте разрешение микрофона.',
+          );
+        }
+      }),
+    [params.id, hangup, leaveMedia],
+  );
   useEffect(() => {
-    const sub = AppState.addEventListener('change', state => {if(state === 'active') void api.getCall(params.id).then(setCall).catch(() => {});});
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active')
+        void api
+          .getCall(params.id)
+          .then(setCall)
+          .catch(() => {});
+    });
     return () => sub.remove();
   }, [params.id]);
-
   const confirmHangup = useCallback(() => {
     if (status === 'ringing') return void hangup();
     Alert.alert('Завершить звонок?', undefined, [
@@ -148,8 +163,6 @@ export default function CallScreen() {
       { text: 'Завершить', style: 'destructive', onPress: hangup },
     ]);
   }, [status, hangup]);
-
-  // Keep the mounted media session when the user moves to another app.
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (isFinal) router.back();
@@ -159,15 +172,12 @@ export default function CallScreen() {
     });
     return () => sub.remove();
   }, [isFinal, status, confirmHangup]);
-
-  // Live billing, extrapolated from the last server update with the server's formula.
   const price = call?.pricePerMinute ?? 0;
   const liveSeconds = anchor ? anchor.seconds + Math.max(0, Math.floor((now - anchor.at) / 1000)) : 0;
   const liveTotal = anchor ? Math.max(anchor.total, costFor(price, liveSeconds)) : 0;
   const liveBalance = anchor ? Math.max(0, anchor.balance - (liveTotal - anchor.total)) : startBalance;
   const secondsLeft = affordableSeconds(price, liveSeconds, liveBalance) - liveSeconds;
   const seconds = isFinal && call ? call.billedSeconds : liveSeconds;
-
   if (call && isFinal) {
     const reason = FINAL_TEXT[call.endReason ?? call.status] ?? 'Звонок завершён';
     const wasTalk = call.billedSeconds > 0;
@@ -176,57 +186,71 @@ export default function CallScreen() {
         <Stack.Screen options={{ statusBarStyle: 'dark' }} />
         <StatusBar style="dark" />
         <GlassBackground />
-        {/* Scrolls when the rating form (and keyboard) makes the content taller than the screen;
-            otherwise the spacer keeps "Готово" pinned to the bottom. */}
+
         <KeyboardAwareScrollView
           bottomOffset={24}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={[styles.summaryContent, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 24 }]}
+          contentContainerStyle={[
+            styles.summaryContent,
+            { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 24 },
+          ]}
         >
-        <View style={{ alignItems: 'center', gap: 12 }}>
-          <View style={[styles.doneIcon, !wasTalk && styles.doneIconMuted]}>
-            <Ionicons name={wasTalk ? 'checkmark' : 'call-outline'} size={40} color="#fff" />
-          </View>
-          <Text style={[type.title, { textAlign: 'center' }]}>{reason}</Text>
-          <Text style={type.callout}>{params.peer}</Text>
-        </View>
-        {wasTalk ? (
-          <GlassCard strong radius={28} padding={20} style={{ marginTop: 32 }}>
-            <SummaryRow label="Длительность" value={formatDuration(seconds)} />
-            <SummaryRow label="Тариф" value={`${formatRub(call.pricePerMinute)}/мин · ${formatPerSecond(call.pricePerMinute)}`} />
-            <View style={styles.summaryTotal}>
-              <Text style={type.headline}>{isClient ? 'Итого' : 'Ваш доход'}</Text>
-              <Text style={[type.title, { fontSize: 24 }]}>{formatRub(isClient ? call.total : call.operatorShare)}</Text>
+          <View style={{ alignItems: 'center', gap: 12 }}>
+            <View style={[styles.doneIcon, !wasTalk && styles.doneIconMuted]}>
+              <Ionicons name={wasTalk ? 'checkmark' : 'call-outline'} size={40} color="#fff" />
             </View>
-          </GlassCard>
-        ) : null}
-        {wasTalk && isClient && !call.reviewed ? (
-          <View style={{ marginTop: 16 }}>
-            <RateCall callId={call.id} peer={params.peer ?? ''} />
+            <Text style={[type.title, { textAlign: 'center' }]}>{reason}</Text>
+            <Text style={type.callout}>{params.peer}</Text>
           </View>
-        ) : null}
-        <View style={{ flex: 1 }} />
-        {call.status === 'ended' ? (
-          <Pressable
-            style={styles.reportLink}
-            onPress={() => router.push({ pathname: '/report/[id]', params: { id: call.id, peer: params.peer } })}
-          >
-            <Ionicons name="flag-outline" size={15} color={colors.textSecondary} />
-            <Text style={type.callout}>Сообщить о проблеме</Text>
-          </Pressable>
-        ) : null}
-        <GlassButton title="Готово" onPress={() => router.back()} />
+          {wasTalk ? (
+            <GlassCard strong radius={28} padding={20} style={{ marginTop: 32 }}>
+              <SummaryRow label="Длительность" value={formatDuration(seconds)} />
+              <SummaryRow
+                label="Тариф"
+                value={`${formatRub(call.pricePerMinute)}/мин · ${formatPerSecond(call.pricePerMinute)}`}
+              />
+              <View style={styles.summaryTotal}>
+                <Text style={type.headline}>{isClient ? 'Итого' : 'Ваш доход'}</Text>
+                <Text style={[type.title, { fontSize: 24 }]}>
+                  {formatRub(isClient ? call.total : call.operatorShare)}
+                </Text>
+              </View>
+            </GlassCard>
+          ) : null}
+          {wasTalk && isClient && !call.reviewed ? (
+            <View style={{ marginTop: 16 }}>
+              <RateCall callId={call.id} peer={params.peer ?? ''} />
+            </View>
+          ) : null}
+          <View style={{ flex: 1 }} />
+          {call.status === 'ended' ? (
+            <Pressable
+              style={styles.reportLink}
+              onPress={() =>
+                router.push({ pathname: '/report/[id]', params: { id: call.id, peer: params.peer } })
+              }
+            >
+              <Ionicons name="flag-outline" size={15} color={colors.textSecondary} />
+              <Text style={type.callout}>Сообщить о проблеме</Text>
+            </Pressable>
+          ) : null}
+          <GlassButton title="Готово" onPress={() => router.back()} />
         </KeyboardAwareScrollView>
       </View>
     );
   }
-
   const RemoteView = media.RemoteView;
   const LocalView = media.LocalView;
   const showRemoteVideo = isVideo && status === 'active' && RemoteView != null;
-  const statusText = status === 'ringing' ? (isClient ? 'Вызов…' : 'Подключение…') : media.status === 'joined' ? 'Вы на связи' : 'Соединяем с собеседником…';
-
+  const statusText =
+    status === 'ringing'
+      ? isClient
+        ? 'Вызов…'
+        : 'Подключение…'
+      : media.status === 'joined'
+        ? 'Вы на связи'
+        : 'Соединяем с собеседником…';
   return (
     <View style={styles.root}>
       <Stack.Screen options={{ statusBarStyle: 'light' }} />
@@ -236,10 +260,19 @@ export default function CallScreen() {
       {showRemoteVideo && RemoteView ? <RemoteView style={StyleSheet.absoluteFill} /> : null}
 
       <View style={[styles.overlay, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 28 }]}>
-        {nativeCalls && <Pressable accessibilityRole="button" accessibilityLabel="Свернуть звонок" onPress={() => nativeCalls.moveToBackground()} style={{position:'absolute',left:18,top:insets.top+14,padding:12,zIndex:5}}><Ionicons name="chevron-down" size={24} color={colors.callText} /></Pressable>}
+        {nativeCalls && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Свернуть звонок"
+            onPress={() => nativeCalls.moveToBackground()}
+            style={{ position: 'absolute', left: 18, top: insets.top + 14, padding: 12, zIndex: 5 }}
+          >
+            <Ionicons name="chevron-down" size={24} color={colors.callText} />
+          </Pressable>
+        )}
         <View style={{ alignItems: 'center', gap: 6 }}>
           {!showRemoteVideo ? <Avatar name={params.peer ?? ''} size={120} /> : null}
-          <Text style={[type.title, { marginTop: 14, color:colors.callText }]}>{params.peer}</Text>
+          <Text style={[type.title, { marginTop: 14, color: colors.callText }]}>{params.peer}</Text>
           <Text style={styles.status}>{statusText}</Text>
           {status === 'active' && <Text style={styles.timer}>{formatDuration(seconds)}</Text>}
           {!media.available ? (
@@ -284,7 +317,14 @@ export default function CallScreen() {
 
         <View style={styles.controlPanel}>
           <View style={styles.controls}>
-            <GlassIconButton tone="call" accessibilityLabel={media.muted ? 'Включить микрофон' : 'Выключить микрофон'} icon={media.muted ? 'mic-off' : 'mic'} active={media.muted} size={56} onPress={media.toggleMute} />
+            <GlassIconButton
+              tone="call"
+              accessibilityLabel={media.muted ? 'Включить микрофон' : 'Выключить микрофон'}
+              icon={media.muted ? 'mic-off' : 'mic'}
+              active={media.muted}
+              size={56}
+              onPress={media.toggleMute}
+            />
             {isVideo ? (
               <>
                 <GlassIconButton
@@ -295,7 +335,13 @@ export default function CallScreen() {
                   size={56}
                   onPress={media.toggleCamera}
                 />
-                <GlassIconButton tone="call" accessibilityLabel="Переключить камеру" icon="camera-reverse" size={56} onPress={media.switchCamera} />
+                <GlassIconButton
+                  tone="call"
+                  accessibilityLabel="Переключить камеру"
+                  icon="camera-reverse"
+                  size={56}
+                  onPress={media.switchCamera}
+                />
               </>
             ) : (
               <GlassIconButton
@@ -307,14 +353,20 @@ export default function CallScreen() {
                 onPress={media.toggleSpeaker}
               />
             )}
-            <GlassIconButton accessibilityLabel="Завершить звонок" icon="call" tone="danger" size={64} onPress={confirmHangup} style={styles.hangup} />
+            <GlassIconButton
+              accessibilityLabel="Завершить звонок"
+              icon="call"
+              tone="danger"
+              size={64}
+              onPress={confirmHangup}
+              style={styles.hangup}
+            />
           </View>
         </View>
       </View>
     </View>
   );
 }
-
 function SummaryRow({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.summaryRow}>
@@ -323,12 +375,11 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
     </View>
   );
 }
-
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.callBg },
   summaryRoot: { flex: 1, backgroundColor: colors.bg },
   summaryContent: { flexGrow: 1, paddingHorizontal: 20 },
-  overlay: { flex: 1, paddingHorizontal:22 },
+  overlay: { flex: 1, paddingHorizontal: 22 },
   status: { color: colors.callMuted, fontSize: 12, fontVariant: ['tabular-nums'] },
   badge: {
     marginTop: 8,
@@ -348,8 +399,21 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.3)',
     backgroundColor: '#000',
   },
-  timer:{fontSize:46,fontWeight:'300',color:colors.callText,letterSpacing:-1,marginTop:14,fontVariant:['tabular-nums']},
-  controlPanel:{backgroundColor:'#ffffff0a',borderWidth:1,borderColor:'#ffffff12',borderRadius:24,padding:15},
+  timer: {
+    fontSize: 46,
+    fontWeight: '300',
+    color: colors.callText,
+    letterSpacing: -1,
+    marginTop: 14,
+    fontVariant: ['tabular-nums'],
+  },
+  controlPanel: {
+    backgroundColor: '#ffffff0a',
+    borderWidth: 1,
+    borderColor: '#ffffff12',
+    borderRadius: 24,
+    padding: 15,
+  },
   controls: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center' },
   hangup: { transform: [{ rotate: '135deg' }] },
   doneIcon: {
@@ -363,7 +427,13 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(52,211,153,0.6)',
   },
   doneIconMuted: { backgroundColor: 'rgba(255,255,255,0.1)', borderColor: 'rgba(255,255,255,0.25)' },
-  reportLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12 },
+  reportLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 12,
+  },
   summaryRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8 },
   summaryTotal: {
     flexDirection: 'row',

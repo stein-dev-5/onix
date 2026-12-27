@@ -15,7 +15,6 @@ import (
 	"onix/server/internal/store"
 )
 
-// Integration tests; run with TEST_DATABASE_URL pointing at a disposable database.
 func setup(t *testing.T) (*Service, *store.Store) {
 	t.Helper()
 	url := os.Getenv("TEST_DATABASE_URL")
@@ -94,9 +93,8 @@ func waitStatus(t *testing.T, st *store.Store, callID, want string, within time.
 func TestBillsPerSecondAndEndsWhenMoneyRunsOut(t *testing.T) {
 	svc, st := setup(t)
 	ctx := context.Background()
-	// 60 ₽/min = 1 ₽/s; 3.5 ₽ on balance → exactly 3 paid seconds, 0.5 ₽ left.
+
 	clientID, opID := newPair(t, st, 6000, 350)
-	// TopUp enforces no minimum at store level, so 350 kop is fine here.
 
 	started, err := svc.Create(ctx, clientID, opID, "audio")
 	if err != nil {
@@ -113,7 +111,7 @@ func TestBillsPerSecondAndEndsWhenMoneyRunsOut(t *testing.T) {
 	if call.EndReason == nil || *call.EndReason != "insufficient_funds" {
 		t.Fatalf("end reason = %v", call.EndReason)
 	}
-	if call.OperatorShare != 240 { // 20 % platform fee
+	if call.OperatorShare != 240 {
 		t.Fatalf("operator share = %d, want 240", call.OperatorShare)
 	}
 	client, _ := st.UserByID(ctx, clientID)
@@ -143,7 +141,7 @@ func TestHangupChargesExactSecondsAndStopsBilling(t *testing.T) {
 	if ended.BilledSeconds != 2 || ended.Total != 200 {
 		t.Fatalf("billed %d s / %d kop, want 2 / 200", ended.BilledSeconds, ended.Total)
 	}
-	time.Sleep(1200 * time.Millisecond) // would bill more if the loop were still running
+	time.Sleep(1200 * time.Millisecond)
 	call, _ := st.CallByID(ctx, started.Call.ID)
 	if call.BilledSeconds != 2 {
 		t.Fatalf("billed after hangup: %d s", call.BilledSeconds)
@@ -151,7 +149,7 @@ func TestHangupChargesExactSecondsAndStopsBilling(t *testing.T) {
 }
 
 func TestCostRoundingNeverDrifts(t *testing.T) {
-	// 50 ₽/min: charging second by second must equal charging a whole minute at once.
+
 	var sum int64
 	for s := 1; s <= 60; s++ {
 		sum += model.CostFor(5000, s) - model.CostFor(5000, s-1)
@@ -159,7 +157,7 @@ func TestCostRoundingNeverDrifts(t *testing.T) {
 	if sum != 5000 {
 		t.Fatalf("sum of per-second charges = %d, want 5000", sum)
 	}
-	if got := model.AffordableSeconds(5000, 0, 250); got != 3 { // 83.3 kop/s
+	if got := model.AffordableSeconds(5000, 0, 250); got != 3 {
 		t.Fatalf("affordable = %d, want 3", got)
 	}
 }
@@ -174,7 +172,7 @@ func TestUnansweredCallIsMissed(t *testing.T) {
 	if call.Total != 0 {
 		t.Fatalf("missed call charged %d", call.Total)
 	}
-	// Operator is free again.
+
 	if _, err := svc.Create(ctx, clientID, opID, "audio"); err != nil {
 		t.Fatalf("second call after missed: %v", err)
 	}
