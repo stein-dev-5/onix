@@ -1,34 +1,11 @@
 import { PasswordRecovery } from './cabinet/workflows';
 import { useEffect, useState } from 'react';
 import Cabinet from './cabinet/Cabinet';
-import { CATEGORIES, categoryTitle, DOWNLOAD_URL, getJSON, money, type Operator, type Stats } from './data';
-import { CatalogPhone, ProfilePhone } from './preview';
-import { OpenDesk } from './stage';
+import { DOWNLOAD_URL } from './data';
+import Home from './Home';
 import { Icon } from './icons';
 import './landing.css';
 import './palette.css';
-const faq = [
-  {
-    q: 'А если я пока не знаю, с чего начать?',
-    a: 'Не нужно готовить речь или точно формулировать запрос. Можно начать с того, что происходит сейчас: что тревожит, утомляет или не даёт принять решение. Вы сами выбираете, чем готовы поделиться.',
-  },
-  {
-    q: 'Как выбрать своего специалиста?',
-    a: 'Начните с направления и описания в карточке. Посмотрите опыт, образование, отзывы и стоимость минуты. Выбирайте не только по рейтингу — важно, чтобы подход и темы работы были близки вашему запросу.',
-  },
-  {
-    q: 'Обязательно разговаривать по видео?',
-    a: 'Нет. Можно выбрать обычный аудиозвонок и общаться без камеры. Если вам удобнее видеть собеседника, выберите видео. Разрешение на камеру нужно только для видеозвонка.',
-  },
-  {
-    q: 'Нужно ли договариваться о времени заранее?',
-    a: 'Для звонка выбирайте специалиста со статусом «на линии». Когда он свободен, можно отправить вызов прямо из карточки. Если специалист занят или не в сети, выберите другого либо вернитесь позже.',
-  },
-  {
-    q: 'Можно завершить разговор, если мне не подходит?',
-    a: 'Да, в любой момент — кнопкой завершения звонка. Не нужно продолжать разговор из вежливости. Оплачивается фактическое время, а после завершения можно оставить отзыв или отправить жалобу.',
-  },
-];
 export default function App() {
   if (window.location.pathname.startsWith('/app/reset-password')) return <PasswordRecovery confirmMode />;
   if (window.location.pathname.startsWith('/app/forgot-password')) return <PasswordRecovery />;
@@ -37,20 +14,12 @@ export default function App() {
 }
 function Site() {
   const [menu, setMenu] = useState(false);
-  const [online, setOnline] = useState<number | null>(null);
-  const [ops, setOps] = useState<Operator[] | null>(null);
-  const [cat, setCat] = useState('all');
   const [view, setView] = useState<'home' | 'pro'>(() => (location.hash === '#specialists' ? 'pro' : 'home'));
   useEffect(() => {
-    getJSON<Stats>('/v1/public/stats')
-      .then((s) => setOnline(s.operatorsOnline))
-      .catch(() => setOnline(null));
-    getJSON<Operator[]>('/v1/public/operators')
-      .then(setOps)
-      .catch(() => setOps([]));
-  }, []);
-  useEffect(() => {
-    const sync = () => setView(location.hash === '#specialists' ? 'pro' : 'home');
+    const sync = () => {
+      setMenu(false);
+      setView(location.hash === '#specialists' ? 'pro' : 'home');
+    };
     window.addEventListener('hashchange', sync);
     return () => window.removeEventListener('hashchange', sync);
   }, []);
@@ -59,14 +28,14 @@ function Site() {
       window.scrollTo(0, 0);
       return;
     }
-    const id = location.hash;
-    if (!id || id === '#top') {
+    const id = location.hash.slice(1);
+    if (!id || id === 'top') {
       window.scrollTo(0, 0);
       return;
     }
-    requestAnimationFrame(() => document.querySelector(id)?.scrollIntoView());
+    requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView());
   }, [view]);
-  const shown = (ops ?? []).filter((o) => cat === 'all' || o.category === cat);
+  if (view === 'home') return <Home />;
   const close = () => setMenu(false);
   return (
     <div className="landing-site">
@@ -85,7 +54,7 @@ function Site() {
           <a href="#price" onClick={close}>
             Оплата
           </a>
-          <a href="#specialists" className={view === 'pro' ? 'on' : ''} onClick={close}>
+          <a href="#specialists" className="on" onClick={close}>
             Специалистам
           </a>
           <a href="#faq" onClick={close}>
@@ -110,295 +79,116 @@ function Site() {
       </header>
 
       <main id="top">
-        {view === 'pro' ? (
-          <section className="pro-page" id="specialists">
-            <div className="pro-hero">
-              <div className="pro-hero-copy">
-                <p className="kicker">
-                  <i className="dot" />
-                  Для специалистов
-                </p>
-                <h1>
-                  Ваш опыт.
-                  <br />
-                  Ваш ритм.
-                  <br />
-                  <em>Ваша практика.</em>
-                </h1>
-                <p>
-                  Помогайте людям там, где вам удобно. Вы выбираете время для консультаций и стоимость минуты
-                  — Феникс помогает начать разговор.
-                </p>
-                <a className="btn solid" href="/app?mode=register&role=operator">
-                  Стать специалистом <Icon name="arrow" size={18} />
-                </a>
-                <a className="pro-login" href="/app">
-                  Уже с нами? Войти в кабинет
-                </a>
-              </div>
-              <ProPreview />
+        <section className="pro-page" id="specialists">
+          <div className="pro-hero">
+            <div className="pro-hero-copy">
+              <p className="kicker">
+                <i className="dot" />
+                Для специалистов
+              </p>
+              <h1>
+                Ваш опыт.
+                <br />
+                Ваш ритм.
+                <br />
+                <em>Ваша практика.</em>
+              </h1>
+              <p>
+                Помогайте людям там, где вам удобно. Вы выбираете время для консультаций и стоимость минуты —
+                Феникс помогает начать разговор.
+              </p>
+              <a className="btn solid" href="/app?mode=register&role=operator">
+                Стать специалистом <Icon name="arrow" size={18} />
+              </a>
+              <a className="pro-login" href="/app">
+                Уже с нами? Войти в кабинет
+              </a>
             </div>
-            <div className="pro-features">
+            <ProPreview />
+          </div>
+          <div className="pro-features">
+            {[
+              {
+                icon: 'clock',
+                title: 'График под вашу жизнь',
+                text: 'Выходите на линию, когда готовы общаться. Закончили работу — отключите приём звонков.',
+              },
+              {
+                icon: 'wallet',
+                title: 'Стоимость задаёте вы',
+                text: 'Укажите цену минуты в кабинете. Клиент увидит её до начала разговора.',
+              },
+              {
+                icon: 'phone',
+                title: 'Голос или видео',
+                text: 'Принимайте консультации в браузере. Для разговора нужны микрофон, а для видео — камера.',
+              },
+              {
+                icon: 'chart',
+                title: 'Всё в одном месте',
+                text: 'История звонков, длительность консультаций и начисления доступны в личном кабинете.',
+              },
+            ].map((item) => (
+              <article key={item.title}>
+                <span>
+                  <Icon name={item.icon} size={24} />
+                </span>
+                <h3>{item.title}</h3>
+                <p>{item.text}</p>
+              </article>
+            ))}
+          </div>
+          <div className="pro-start">
+            <div>
+              <p className="kicker">Начните с простого</p>
+              <h2>
+                От знакомства —<br />
+                <em>к первому разговору.</em>
+              </h2>
+              <p>Понятные шаги, чтобы настроить своё пространство для работы.</p>
+            </div>
+            <ol>
               {[
                 {
-                  icon: 'clock',
-                  title: 'График под вашу жизнь',
-                  text: 'Выходите на линию, когда готовы общаться. Закончили работу — отключите приём звонков.',
+                  title: 'Создайте аккаунт специалиста',
+                  text: 'Выберите роль специалиста при регистрации и укажите имя, почту и пароль.',
                 },
                 {
-                  icon: 'wallet',
-                  title: 'Стоимость задаёте вы',
-                  text: 'Укажите цену минуты в кабинете. Клиент увидит её до начала разговора.',
+                  title: 'Расскажите о своей практике',
+                  text: 'Добавьте направление, опыт и образование. Заполните возраст, пол и описание, чтобы выйти на линию.',
                 },
                 {
-                  icon: 'phone',
-                  title: 'Голос или видео',
-                  text: 'Принимайте консультации в браузере. Для разговора нужны микрофон, а для видео — камера.',
+                  title: 'Установите ставку и выйдите на линию',
+                  text: 'Проверьте доступ к микрофону и камере. Теперь можно принимать входящие звонки.',
                 },
-                {
-                  icon: 'chart',
-                  title: 'Всё в одном месте',
-                  text: 'История звонков, длительность консультаций и начисления доступны в личном кабинете.',
-                },
-              ].map((item) => (
-                <article key={item.title}>
-                  <span>
-                    <Icon name={item.icon} size={24} />
-                  </span>
-                  <h3>{item.title}</h3>
-                  <p>{item.text}</p>
-                </article>
+              ].map((item, index) => (
+                <li key={item.title}>
+                  <span>0{index + 1}</span>
+                  <div>
+                    <h3>{item.title}</h3>
+                    <p>{item.text}</p>
+                  </div>
+                </li>
               ))}
+            </ol>
+          </div>
+          <div className="pro-invitation">
+            <div>
+              <span>ВАШИ ЗНАНИЯ МОГУТ КОМУ-ТО ПОМОЧЬ</span>
+              <h2>
+                Будьте рядом.
+                <br />
+                <em>Оставаясь собой.</em>
+              </h2>
             </div>
-            <div className="pro-start">
-              <div>
-                <p className="kicker">Начните с простого</p>
-                <h2>
-                  От знакомства —<br />
-                  <em>к первому разговору.</em>
-                </h2>
-                <p>Понятные шаги, чтобы настроить своё пространство для работы.</p>
-              </div>
-              <ol>
-                {[
-                  {
-                    title: 'Создайте аккаунт специалиста',
-                    text: 'Выберите роль специалиста при регистрации и укажите имя, почту и пароль.',
-                  },
-                  {
-                    title: 'Расскажите о своей практике',
-                    text: 'Добавьте направление, опыт и образование. Заполните возраст, пол и описание, чтобы выйти на линию.',
-                  },
-                  {
-                    title: 'Установите ставку и выйдите на линию',
-                    text: 'Проверьте доступ к микрофону и камере. Теперь можно принимать входящие звонки.',
-                  },
-                ].map((item, index) => (
-                  <li key={item.title}>
-                    <span>0{index + 1}</span>
-                    <div>
-                      <h3>{item.title}</h3>
-                      <p>{item.text}</p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
+            <div>
+              <p>Начните с профиля. Вы сами решаете, когда быть на линии и какие условия подходят вам.</p>
+              <a className="btn solid" href="/app?mode=register&role=operator">
+                Создать профиль специалиста <Icon name="arrow" size={18} />
+              </a>
             </div>
-            <div className="pro-invitation">
-              <div>
-                <span>ВАШИ ЗНАНИЯ МОГУТ КОМУ-ТО ПОМОЧЬ</span>
-                <h2>
-                  Будьте рядом.
-                  <br />
-                  <em>Оставаясь собой.</em>
-                </h2>
-              </div>
-              <div>
-                <p>Начните с профиля. Вы сами решаете, когда быть на линии и какие условия подходят вам.</p>
-                <a className="btn solid" href="/app?mode=register&role=operator">
-                  Создать профиль специалиста <Icon name="arrow" size={18} />
-                </a>
-              </div>
-            </div>
-          </section>
-        ) : (
-          <>
-            <section className="hero">
-              <div className="hero-copy">
-                <p className="kicker">
-                  <i className="dot" />
-                  {online && online > 0 ? `${online} на линии` : 'Живые специалисты'}
-                </p>
-                <h1>
-                  Можно просто
-                  <br />
-                  <em>поговорить.</em>
-                </h1>
-                <p className="lead">
-                  Когда хочется разобраться в себе, найти ответ или просто быть услышанным. Выберите своего
-                  специалиста и поговорите голосом или по видео — в удобном для вас темпе.
-                </p>
-                <div className="hero-actions">
-                  <a className="btn solid" href="/app">
-                    Найти специалиста <Icon name="arrow" size={18} />
-                  </a>
-                  <a className="btn ghost" href="#people">
-                    <Icon name="phone" size={17} />
-                    Как это работает
-                  </a>
-                </div>
-                <ul className="assurances">
-                  <li>Живой разговор</li>
-                  <li>Цена известна заранее</li>
-                  <li>Без подписки</li>
-                </ul>
-              </div>
-              <CatalogPhone />
-            </section>
-
-            <section className="landing-steps" id="people">
-              <div className="steps-heading">
-                <p className="kicker">С первого шага — проще</p>
-                <h2>
-                  Разговор, к которому
-                  <br />
-                  легко прийти.
-                </h2>
-                <p>
-                  Без долгой записи и сложных решений.
-                  <br />
-                  Начните с того, что важно сейчас.
-                </p>
-              </div>
-              <div className="steps-list">
-                {[
-                  {
-                    icon: 'search',
-                    title: 'Найдите своего человека',
-                    text: 'Посмотрите направления, опыт и стоимость. Выберите того, с кем хочется поговорить.',
-                  },
-                  {
-                    icon: 'phone',
-                    title: 'Начните разговор',
-                    text: 'Голос или видео — как вам комфортнее. Доступные специалисты уже на линии.',
-                  },
-                  {
-                    icon: 'clock',
-                    title: 'Оставайтесь в своём темпе',
-                    text: 'Платите только за время разговора. Вы сами решаете, когда его завершить.',
-                  },
-                ].map((step, index) => (
-                  <article key={step.title}>
-                    <span className="step-icon">
-                      <Icon name={step.icon} size={23} />
-                    </span>
-                    <div>
-                      <small>0{index + 1}</small>
-                      <h3>{step.title}</h3>
-                      <p>{step.text}</p>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </section>
-            <OpenDesk />
-
-            <section className="split" id="price">
-              <div>
-                <p className="kicker">Деньги</p>
-                <h2>
-                  Внимание — разговору.
-                  <br />
-                  <em>Всё остальное прозрачно.</em>
-                </h2>
-                <ul className="ticks">
-                  <li>На экране звонка видно, сколько секунд ещё оплачено</li>
-                  <li>Кончился баланс — разговор заканчивается, в долг не уходит</li>
-                  <li>Специалист получает свою долю с оплаченных секунд</li>
-                  <li>Жалоба разбирается в поддержке, возврат приходит на баланс</li>
-                </ul>
-              </div>
-              <ProfilePhone />
-            </section>
-
-            {ops && ops.length > 0 && (
-              <section className="people" id="live">
-                <div className="section-head">
-                  <p className="kicker">Сейчас в каталоге</p>
-                  <h2>Кто уже заполнил карточку</h2>
-                </div>
-                <div className="filters">
-                  <button type="button" className={cat === 'all' ? 'on' : ''} onClick={() => setCat('all')}>
-                    Все
-                  </button>
-                  {CATEGORIES.map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      className={cat === c.id ? 'on' : ''}
-                      onClick={() => setCat(c.id)}
-                    >
-                      {c.title}
-                    </button>
-                  ))}
-                </div>
-                <ul className="grid">
-                  {shown.map((o) => (
-                    <li key={o.id}>
-                      <span className="avatar peach">{o.name.slice(0, 1)}</span>
-                      <div>
-                        <strong>
-                          {o.name}
-                          {o.online && <i className="dot" />}
-                        </strong>
-                        <small>
-                          {categoryTitle(o.category)}
-                          {o.experienceYears ? ` · ${o.experienceYears} лет` : ''}
-                          {o.rating > 0 ? ` · ★ ${o.rating.toFixed(1)}` : ''}
-                        </small>
-                        {o.about && <p>{o.about}</p>}
-                      </div>
-                      <b>
-                        {money(o.pricePerMinute)}
-                        <small>/мин</small>
-                      </b>
-                    </li>
-                  ))}
-                </ul>
-                {shown.length === 0 && <p className="empty">В этой категории пока никого нет.</p>}
-              </section>
-            )}
-
-            <section className="faq conversation-faq" id="faq">
-              <div className="faq-intro">
-                <p className="kicker">Перед первым разговором</p>
-                <h2>
-                  Начать бывает
-                  <br />
-                  <em>проще, чем кажется.</em>
-                </h2>
-                <p>Не нужно заранее знать все ответы. Собрали то, что поможет сделать первый шаг.</p>
-                <a href="/app">
-                  Посмотреть специалистов <Icon name="arrow" size={17} />
-                </a>
-              </div>
-              <div className="faq-list">
-                {faq.map((item, index) => (
-                  <details key={item.q}>
-                    <summary>
-                      <span className="faq-number">0{index + 1}</span>
-                      <span>{item.q}</span>
-                      <span className="faq-plus" aria-hidden>
-                        +
-                      </span>
-                    </summary>
-                    <p>{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </section>
-          </>
-        )}
+          </div>
+        </section>
       </main>
 
       <footer className="site-footer">
