@@ -1,9 +1,9 @@
 {
-  "versionCode": 12,
-  "versionName": "1.5.0",
+  "versionCode": 13,
+  "versionName": "1.5.1",
   "apkUrl": "https://fenix.80-71-224-68.sslip.io/download/android",
-  "size": 85422079,
-  "sha256": "330febc59fa6efb63e89d2b9364262d5f85ee5b1081b53bf8521c36e6fc6f888",
-  "notes": "Скачайте APK и установите поверх текущей версии — аккаунт и данные сохранятся.",
-  "publishedAt": "2026-12-27T15:47:31.249Z"
+  "size": 85422415,
+  "sha256": "27645916cff0f2b38d8725fa6651d5dfd4e5314571fdd6145c93782350b49ef2",
+  "notes": "Исправлены подсказки при отправке анкеты специалиста.",
+  "publishedAt": "2026-12-27T17:46:17.770Z"
 }

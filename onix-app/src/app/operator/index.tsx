@@ -47,8 +47,10 @@ export default function OperatorHome() {
   const toggleOnline = async (online: boolean) => {
     if (online && op.verificationStatus !== 'approved') {
       Alert.alert(
-        'Анкета ещё не проверена',
-        'Откройте раздел «Моя практика», загрузите документы и отправьте анкету администратору.',
+        op.verificationStatus === 'pending' ? 'Анкета на проверке' : 'Анкета ещё не отправлена',
+        op.verificationStatus === 'pending'
+          ? 'Администратор проверяет вашу анкету. После подтверждения можно выйти на линию.'
+          : 'Откройте «Моя практика», заполните профиль и образование, добавьте документ и отправьте анкету.',
         [
           { text: 'Позже', style: 'cancel' },
           { text: 'Моя практика', onPress: () => router.push('/verification') },

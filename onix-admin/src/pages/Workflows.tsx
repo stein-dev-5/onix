@@ -19,7 +19,7 @@ const reasonOf = (e: unknown) => (e instanceof Error ? e.message : 'Не уда�
 export function VerificationsPage() {
   const { data, error, reload } = useLoad(() => http<User[]>('GET', '/admin/verifications'), [], 20000);
   const [selected, setSelected] = useState(() => new URLSearchParams(location.search).get('user') || '');
-  const [filter, setFilter] = useState('pending');
+  const [filter, setFilter] = useState('');
   const rows = (data || []).filter((u) => !filter || u.verificationStatus === filter);
   const id = selected || rows[0]?.id;
   return (

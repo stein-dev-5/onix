@@ -279,7 +279,11 @@ func (s *Server) setOnline(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if in.Online && user.VerificationStatus != "approved" {
-		writeErr(w, r, errBadRequest("Дождитесь проверки анкеты администратором"))
+		message := "Заполните и отправьте анкету в разделе «Моя практика»"
+		if user.VerificationStatus == "pending" {
+			message = "Дождитесь проверки анкеты администратором"
+		}
+		writeErr(w, r, errBadRequest(message))
 		return
 	}
 	if in.Online && !user.ProfileComplete() {
