@@ -52,7 +52,12 @@ export default function EditProfile() {
       setAvatarUri(next.avatarUri);
       setUser(next);
     } catch (e) {
-      Alert.alert('Не удалось загрузить фото', (e as Error).message);
+      Alert.alert(
+        'Не удалось загрузить фото',
+        e instanceof Error && /[а-яё]/i.test(e.message)
+          ? e.message
+          : 'Не удалось обработать фото. Выберите другое изображение.',
+      );
     } finally {
       setUploading(false);
     }

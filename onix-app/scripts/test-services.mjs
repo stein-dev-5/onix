@@ -115,3 +115,12 @@ assert.equal(expired, true);
 print_log('PASS uploads: native multipart, authorization, file limits and API errors');
 
 function print_log(...values) { console.log(...values); }
+
+const media = await load('mediaErrors.ts', []);
+assert.match(media.mediaError({name:'NotFoundError',message:'Requested device not found'}, true), /Камера не найдена/);
+assert.match(media.mediaError('No audio', true), /Микрофон не найден/);
+assert.match(media.mediaError('Permission denied', false), /микрофону/);
+assert.match(media.mediaError('NotReadableError', true), /Закройте приложения/);
+assert.doesNotMatch(media.mediaError('Unexpected native failure', true), /[A-Za-z]/);
+assert.throws(() => http.readResponse(502, {error:{message:'Bad gateway'}}), /Не удалось выполнить запрос/);
+print_log('PASS localized media and network errors');

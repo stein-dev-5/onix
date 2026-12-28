@@ -1,10 +1,11 @@
+import { ErrorNotice } from '../../components/ErrorNotice';
 import { useState } from 'react';
 import { Text } from 'react-native';
 import { Screen } from '../../components/Screen';
 import { GlassInput } from '../../components/GlassInput';
 import { GlassButton } from '../../components/GlassButton';
 import { workflows } from '../../services/workflows';
-import { colors, type } from '../../theme';
+import { type } from '../../theme';
 export default function ForgotPassword() {
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
@@ -24,7 +25,7 @@ export default function ForgotPassword() {
   }
   return (
     <Screen back title="Восстановить доступ" subtitle="Письмо со ссылкой на новый пароль">
-      {error && <Text style={{ color: colors.danger }}>{error}</Text>}
+      <ErrorNotice message={error || undefined} />
       {notice && <Text style={type.body}>{notice}</Text>}
       <GlassInput
         label="Почта аккаунта"

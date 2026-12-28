@@ -1,9 +1,11 @@
+import { ErrorNotice } from '../../components/ErrorNotice';
+import { checkCallDevices } from '../../services/useWebRTCCall';
 import { StatusBar } from 'expo-status-bar';
 
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, PermissionsAndroid, Platform, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '../../components/Avatar';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -24,6 +26,7 @@ export default function Incoming() {
   const answered = useRef(false);
   const insets = useSafeAreaInsets();
   const [call, setCall] = useState<CallSession | null>(null);
+  const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     nativeCalls?.lockScreen(true);
@@ -71,18 +74,12 @@ export default function Incoming() {
     setBusy(true);
     void nativeCalls?.dismiss(call.id).catch(() => {});
     try {
-      if (Platform.OS === 'android') {
-        const requested = [PermissionsAndroid.PERMISSIONS.RECORD_AUDIO];
-        if (call.kind === 'video') requested.push(PermissionsAndroid.PERMISSIONS.CAMERA);
-        const result = await PermissionsAndroid.requestMultiple(requested);
-        if (requested.some((key) => result[key] !== PermissionsAndroid.RESULTS.GRANTED)) {
-          setBusy(false);
-          Alert.alert(
-            'Разрешите доступ',
-            call.kind === 'video' ? 'Нужны камера и микрофон' : 'Нужен микрофон',
-          );
-          return;
-        }
+      setError('');
+      const problem = await checkCallDevices(call.kind === 'video');
+      if (problem) {
+        setBusy(false);
+        setError(problem);
+        return;
       }
       const { join } = await api.acceptCall(call.id);
       stashJoin(call.id, join);
@@ -127,6 +124,7 @@ export default function Incoming() {
           {call ? ' · ' + formatRub(call.pricePerMinute) + '/мин' : ''}
         </Text>
       </View>
+      <ErrorNotice message={error} />
       <View style={styles.actions}>
         <View style={styles.action}>
           <GlassIconButton

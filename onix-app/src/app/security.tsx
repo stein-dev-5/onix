@@ -1,3 +1,4 @@
+import { ErrorNotice } from '../components/ErrorNotice';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
@@ -11,7 +12,7 @@ import { registerForPush } from '../services/push';
 import { connectRealtime } from '../services/realtime';
 import { getToken } from '../services/http';
 import { useAuth } from '../store/auth';
-import { colors, type } from '../theme';
+import { type } from '../theme';
 export default function Security() {
   const { setUser, signOut } = useAuth();
   const [current, setCurrent] = useState('');
@@ -63,7 +64,7 @@ export default function Security() {
   }
   return (
     <Screen back title="Безопасность" subtitle="Пароль и доступ к аккаунту">
-      {error && <Text style={{ color: colors.danger }}>{error}</Text>}
+      <ErrorNotice message={error || undefined} />
       {notice && <Text style={type.body}>{notice}</Text>}
       <GlassCard padding={22}>
         <Text style={type.headline}>Изменить пароль</Text>

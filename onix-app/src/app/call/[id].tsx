@@ -1,7 +1,8 @@
+import { ErrorNotice } from '../../components/ErrorNotice';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, AppState, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -51,6 +52,7 @@ export default function CallScreen() {
   const isVideo = params.kind === 'video';
   const isClient = user?.role === 'client';
   const [join, setJoin] = useState<Join | null>(() => takeJoin(params.id));
+  const [joinError, setJoinError] = useState('');
   const [call, setCall] = useState<CallSession | null>(null);
   const startBalance = user?.role === 'client' ? user.balance : 0;
   const [anchor, setAnchor] = useState<Anchor | null>(null);
@@ -83,7 +85,7 @@ export default function CallScreen() {
       api
         .joinCall(params.id)
         .then(setJoin)
-        .catch(() => {});
+        .catch(() => setJoinError('Не удалось подключиться к звонку. Проверьте сеть и перезвоните.'));
   }, [params.id]);
   const onCallEvent = (c: CallSession) => {
     if (c.id === params.id) setCall(c);
@@ -124,6 +126,12 @@ export default function CallScreen() {
       Alert.alert('Ошибка', (e as Error).message);
     }
   }, [params.id]);
+  const failedCall = useRef<string | null>(null);
+  useEffect(() => {
+    if (isFinal || (!joinError && media.status !== 'error') || failedCall.current === params.id) return;
+    failedCall.current = params.id;
+    void hangup();
+  }, [hangup, isFinal, joinError, media.status, params.id]);
   const leaveMedia = media.leave;
   useEffect(
     () =>
@@ -203,6 +211,7 @@ export default function CallScreen() {
             <Text style={[type.title, { textAlign: 'center' }]}>{reason}</Text>
             <Text style={type.callout}>{params.peer}</Text>
           </View>
+          <ErrorNotice message={joinError || (media.status === 'error' ? media.error : undefined)} />
           {wasTalk ? (
             <GlassCard strong radius={28} padding={20} style={{ marginTop: 32 }}>
               <SummaryRow label="Длительность" value={formatDuration(seconds)} />
@@ -244,13 +253,15 @@ export default function CallScreen() {
   const LocalView = media.LocalView;
   const showRemoteVideo = isVideo && status === 'active' && RemoteView != null;
   const statusText =
-    status === 'ringing'
-      ? isClient
-        ? 'Вызов…'
-        : 'Подключение…'
-      : media.status === 'joined'
-        ? 'Вы на связи'
-        : 'Соединяем с собеседником…';
+    media.status === 'error'
+      ? 'Не удалось подключиться'
+      : status === 'ringing'
+        ? isClient
+          ? 'Вызов…'
+          : 'Подключение…'
+        : media.status === 'joined'
+          ? 'Вы на связи'
+          : 'Соединяем с собеседником…';
   return (
     <View style={styles.root}>
       <Stack.Screen options={{ statusBarStyle: 'light' }} />
@@ -275,15 +286,11 @@ export default function CallScreen() {
           <Text style={[type.title, { marginTop: 14, color: colors.callText }]}>{params.peer}</Text>
           <Text style={styles.status}>{statusText}</Text>
           {status === 'active' && <Text style={styles.timer}>{formatDuration(seconds)}</Text>}
-          {!media.available ? (
-            <View style={styles.badge}>
-              <Text style={type.caption}>Без звука и видео: соберите приложение с WebRTC</Text>
-            </View>
-          ) : media.error ? (
-            <View style={styles.badge}>
-              <Text style={[type.caption, { color: colors.warning }]}>{media.error}</Text>
-            </View>
-          ) : null}
+          <ErrorNotice
+            message={
+              media.available ? media.error : 'Звонки недоступны. Обновите приложение и попробуйте снова.'
+            }
+          />
         </View>
 
         {isVideo && LocalView && !media.cameraOff ? (
@@ -381,13 +388,6 @@ const styles = StyleSheet.create({
   summaryContent: { flexGrow: 1, paddingHorizontal: 20 },
   overlay: { flex: 1, paddingHorizontal: 22 },
   status: { color: colors.callMuted, fontSize: 12, fontVariant: ['tabular-nums'] },
-  badge: {
-    marginTop: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.08)',
-  },
   preview: {
     position: 'absolute',
     right: 0,

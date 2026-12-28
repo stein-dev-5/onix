@@ -1,3 +1,4 @@
+import { ErrorNotice } from '../../components/ErrorNotice';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -101,7 +102,7 @@ export default function ReportCall() {
         placeholder="Опишите ситуацию — это поможет разобраться быстрее"
         multiline
       />
-      {error ? <Text style={[type.callout, { color: colors.danger }]}>{error}</Text> : null}
+      <ErrorNotice message={error || undefined} />
       <GlassButton
         title="Отправить жалобу"
         variant="danger"

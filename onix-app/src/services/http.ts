@@ -69,10 +69,18 @@ export function readResponse<T>(status: number, data: unknown): T {
   if (status < 200 || status >= 300) {
     const response = data as { error?: { code?: string; message?: string } } | null;
     const err = response?.error;
+    const message = typeof err?.message === 'string' && /[а-яё]/i.test(err.message) ? err.message : undefined;
     if (token && status === 401) onUnauthorized?.();
-    if (token && status === 403 && err?.code === 'blocked') onUnauthorized?.(err.message);
-    const fallback = status === 413 ? 'Файл слишком большой' : 'Что-то пошло не так';
-    throw new ApiError(err?.message ?? fallback, err?.code ?? 'unknown', status);
+    if (token && status === 403 && err?.code === 'blocked') onUnauthorized?.(message);
+    const fallback =
+      status === 413
+        ? 'Файл слишком большой'
+        : status === 401
+          ? 'Войдите в аккаунт ещё раз.'
+          : status === 429
+            ? 'Слишком много попыток. Попробуйте позже.'
+            : 'Не удалось выполнить запрос. Попробуйте ещё раз.';
+    throw new ApiError(message ?? fallback, err?.code ?? 'unknown', status);
   }
   return data as T;
 }

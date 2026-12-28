@@ -70,7 +70,12 @@ export function VoiceEditor({ user, onChange }: { user: OperatorUser; onChange: 
     try {
       await action();
     } catch (e) {
-      Alert.alert('Голосовая визитка', (e as Error).message);
+      Alert.alert(
+        'Голосовая визитка',
+        e instanceof Error && /[а-яё]/i.test(e.message)
+          ? e.message
+          : 'Не удалось записать или отправить голос. Проверьте доступ к микрофону.',
+      );
     } finally {
       setBusy(false);
     }

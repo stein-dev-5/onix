@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { AppState, NativeModules, PermissionsAndroid, Platform } from 'react-native';
+import { connectionError, mediaError } from './mediaErrors';
 import { nativeCalls } from './nativeCalls';
 import type { Join } from '../types';
 import { sendSignal, subscribeSignals, type Signal } from './realtime';
@@ -9,6 +10,7 @@ type NativeWebRTC = {
   RTCSessionDescription: new (desc: object) => RTCSessionDescription;
   RTCIceCandidate: new (candidate: object) => RTCIceCandidate;
   mediaDevices: {
+    enumerateDevices: () => Promise<{ kind: string }[]>;
     getUserMedia: (constraints: object) => Promise<MediaStream>;
   };
   RTCView: ComponentType<{
@@ -47,12 +49,25 @@ export interface CallMedia {
     style?: object;
   }> | null;
 }
-async function requestPermissions(video: boolean): Promise<boolean> {
-  if (Platform.OS !== 'android') return true;
-  const perms = [PermissionsAndroid.PERMISSIONS.RECORD_AUDIO];
-  if (video) perms.push(PermissionsAndroid.PERMISSIONS.CAMERA);
-  const res = await PermissionsAndroid.requestMultiple(perms);
-  return perms.every((p) => res[p] === PermissionsAndroid.RESULTS.GRANTED);
+export async function checkCallDevices(video: boolean): Promise<string | undefined> {
+  if (Platform.OS !== 'android') return;
+  const devices = loadNative()?.mediaDevices;
+  if (!devices) return 'Звонки недоступны. Обновите приложение и попробуйте снова.';
+  try {
+    const { RECORD_AUDIO, CAMERA } = PermissionsAndroid.PERMISSIONS;
+    const permissions = await PermissionsAndroid.requestMultiple(
+      video ? [RECORD_AUDIO, CAMERA] : [RECORD_AUDIO],
+    );
+    if (permissions[RECORD_AUDIO] !== PermissionsAndroid.RESULTS.GRANTED)
+      return mediaError('Permission denied', false);
+    if (!video) return;
+    if (permissions[CAMERA] !== PermissionsAndroid.RESULTS.GRANTED)
+      return 'Разрешите доступ к камере в настройках телефона или выберите аудиозвонок.';
+    const list = await devices.enumerateDevices();
+    if (!list.some((device) => device.kind === 'videoinput')) return mediaError('No camera', true);
+  } catch (error) {
+    return mediaError(error, video);
+  }
 }
 function streamURL(stream: MediaStream | null): string | null {
   if (!stream) return null;
@@ -147,12 +162,13 @@ export function useWebRTCCall(
       setCameraOff(!video);
       setRemoteURL(null);
       setLocalURL(null);
-      if (!(await requestPermissions(video))) {
-        setError('Нет доступа к микрофону или камере');
+      const problem = await checkCallDevices(video);
+      if (cancelled) return;
+      if (problem) {
+        setError(problem);
         setStatus('error');
         return;
       }
-      if (cancelled) return;
       if (Platform.OS === 'android' && callId) await nativeCalls?.start(callId, peer, video);
       if (cancelled) {
         if (callId) await nativeCalls?.stop(callId);
@@ -168,6 +184,8 @@ export function useWebRTCCall(
         return;
       }
       localRef.current = stream;
+      if (!stream.getAudioTracks().length) throw Error('No audio');
+      if (video && !stream.getVideoTracks().length) throw Error('No camera');
       if (Platform.OS === 'android') await NativeModules.CallAudio?.start(video);
       if (cancelled) {
         stream.getTracks().forEach((t) => t.stop());
@@ -191,7 +209,10 @@ export function useWebRTCCall(
       pc.onconnectionstatechange = () => {
         if (cancelled) return;
         const state = pc.connectionState;
-        if (state === 'connected') setStatus('joined');
+        if (state === 'connected') {
+          setError(undefined);
+          setStatus('joined');
+        }
         if (state === 'failed') {
           setError('Не удалось соединиться. Проверьте сеть и повторите звонок.');
           setStatus('error');
@@ -224,7 +245,9 @@ export function useWebRTCCall(
     })().catch((e: Error) => {
       if (!cancelled) {
         if (callId) void nativeCalls?.stop(callId).catch(() => {});
-        setError(e.message || 'Не удалось открыть камеру или микрофон');
+        localRef.current?.getTracks().forEach((t) => t.stop());
+        void NativeModules.CallAudio?.stop().catch(() => {});
+        setError(pcRef.current ? connectionError : mediaError(e, video));
         setStatus('error');
       }
     });
@@ -254,8 +277,9 @@ export function useWebRTCCall(
         await pc.setLocalDescription(offer);
         sendSignal({ type: 'signal', callId, kind: 'offer', sdp: offer.sdp });
       })
-      .catch((e: Error) => {
-        setError(e.message);
+      .catch(() => {
+        if (pcRef.current !== pc) return;
+        setError(connectionError);
         setStatus('error');
       });
   }, [active, offerer, ready, callId]);
@@ -271,8 +295,9 @@ export function useWebRTCCall(
         .then(() => {
           if (pcRef.current === pc) return apply(pc, data);
         })
-        .catch((e: Error) => {
-          setError(e.message);
+        .catch(() => {
+          if (pcRef.current !== pc || pc.connectionState === 'connected') return;
+          setError(connectionError);
           setStatus('error');
         });
     });
@@ -313,8 +338,8 @@ export function useWebRTCCall(
   }, [localURL, View, video]);
   return {
     available,
-    status,
-    error,
+    status: !available && join ? 'error' : status,
+    error: !available ? 'Звонки недоступны. Обновите приложение и попробуйте снова.' : error,
     remoteUid,
     muted,
     cameraOff,
@@ -349,7 +374,7 @@ export function useWebRTCCall(
       }
       void NativeModules.CallAudio?.setSpeaker(next)
         .then(() => setSpeakerOn(next))
-        .catch((e: Error) => setError(e.message));
+        .catch(() => setError('Не удалось переключить звук. Проверьте подключение гарнитуры.'));
     },
     leave,
     RemoteView,

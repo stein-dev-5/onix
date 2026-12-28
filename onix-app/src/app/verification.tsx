@@ -1,3 +1,4 @@
+import { ErrorNotice } from '../components/ErrorNotice';
 import * as DocumentPicker from 'expo-document-picker';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
@@ -88,11 +89,7 @@ export default function Verification() {
           <Text style={[type.body, { marginTop: 14 }]}>{op.verificationNote}</Text>
         ) : null}
       </GlassCard>
-      {error || failure ? (
-        <Text accessibilityRole="alert" style={{ color: colors.danger }}>
-          {failure || error}
-        </Text>
-      ) : null}
+      <ErrorNotice message={failure || error || undefined} />
       <GlassCard padding={22}>
         <Text style={type.headline}>Документы</Text>
         <Text style={[type.callout, { marginTop: 8, lineHeight: 21 }]}>
@@ -216,7 +213,7 @@ export default function Verification() {
           </View>
         )}
         {saved && <Text style={[type.caption, { marginTop: 12 }]}>Тарифы сохранены</Text>}
-        {!!failure && <Text style={{ color: colors.danger, marginTop: 12 }}>{failure}</Text>}
+        <ErrorNotice message={failure || undefined} />
         <GlassButton
           title="Сохранить тарифы"
           loading={busy}

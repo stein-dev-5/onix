@@ -1,3 +1,5 @@
+import { ErrorNotice } from '../../components/ErrorNotice';
+import { checkCallDevices } from '../../services/useWebRTCCall';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -25,6 +27,7 @@ export default function Specialist() {
   const { user } = useAuth();
   const client = user as ClientUser;
   const [op, setOp] = useState<OperatorUser | null>(null);
+  const [error, setError] = useState('');
   const [starting, setStarting] = useState<CallKind | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
   useFocusEffect(
@@ -32,7 +35,10 @@ export default function Specialist() {
       api
         .getOperator(id)
         .then(setOp)
-        .catch(() => setOp(null));
+        .catch(() => {
+          setOp(null);
+          setError('Не удалось загрузить анкету специалиста. Вернитесь в каталог и попробуйте ещё раз.');
+        });
       api
         .listReviews(id)
         .then(setReviews)
@@ -49,13 +55,25 @@ export default function Specialist() {
       setOp((o) => (o ? { ...o, favorite: !next } : o));
     }
   };
-  if (!op) return <Screen back>{null}</Screen>;
+  if (!op)
+    return (
+      <Screen back>
+        {error ? <ErrorNotice message={error} /> : <Text style={type.callout}>Загружаем анкету…</Text>}
+      </Screen>
+    );
   const cat = categoryById(op.category);
   const affordable = affordableSeconds(op.pricePerMinute, 0, client.balance);
   const canCall = op.online && !op.busy && op.acceptsCalls !== false;
   const call = async (kind: CallKind) => {
+    if (starting) return;
     setStarting(kind);
+    setError('');
     try {
+      const problem = await checkCallDevices(kind === 'video');
+      if (problem) {
+        setError(problem);
+        return;
+      }
       const { call: session, join } = await api.startCall(op.id, kind);
       stashJoin(session.id, join);
       router.push({
@@ -64,16 +82,14 @@ export default function Specialist() {
       });
     } catch (e) {
       const noMoney = (e as api.ApiError).code === 'insufficient_funds';
-      Alert.alert(
-        'Звонок невозможен',
-        (e as Error).message,
-        noMoney
-          ? [
-              { text: 'OK', style: 'cancel' },
-              { text: 'Пополнить', onPress: () => router.push('/topup') },
-            ]
-          : undefined,
-      );
+      if (!noMoney) {
+        setError(e instanceof api.ApiError ? e.message : 'Не удалось начать звонок. Попробуйте ещё раз.');
+        return;
+      }
+      Alert.alert('Недостаточно средств', (e as Error).message, [
+        { text: 'OK', style: 'cancel' },
+        { text: 'Пополнить', onPress: () => router.push('/topup') },
+      ]);
     } finally {
       setStarting(null);
     }
@@ -194,11 +210,12 @@ export default function Specialist() {
             Специалист сейчас на другом звонке — попробуйте через несколько минут.
           </Text>
         ) : null}
+        <ErrorNotice message={error} />
         <View style={{ gap: 10, marginTop: 14 }}>
           <GlassButton
             title="Видеозвонок"
             icon="videocam"
-            disabled={!canCall}
+            disabled={!canCall || !!starting}
             loading={starting === 'video'}
             onPress={() => call('video')}
           />
@@ -206,7 +223,7 @@ export default function Specialist() {
             title="Аудиозвонок"
             icon="call"
             variant="glass"
-            disabled={!canCall}
+            disabled={!canCall || !!starting}
             loading={starting === 'audio'}
             onPress={() => call('audio')}
           />
