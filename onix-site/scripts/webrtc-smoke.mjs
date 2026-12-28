@@ -83,7 +83,7 @@ try {
                 });
             });
             await page.goto(base + '/app');
-            await page.getByRole('heading', { name: side === 'client' ? 'Кто сейчас на линии' : 'Кабинет специалиста' }).waitFor();
+            await page.getByRole('heading', { name: side === 'client' ? 'Каталог специалистов' : 'Кабинет специалиста' }).waitFor();
         }
         print_log('Ready', kind, Object.keys(sockets));
         const [cp, op] = contexts.map(c => c.pages()[0]);

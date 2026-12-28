@@ -535,11 +535,34 @@ tbody tr:last-child td {
   color: var(--text-2);
 }
 .error {
-  color: var(--danger);
-  background: #fae9e4;
-  border: 1px solid #e9c7bf;
-  padding: 10px 14px;
-  border-radius: var(--r-md);
+  display: flex;
+  align-items: flex-start;
+  box-sizing: border-box;
+  width: 100%;
+  gap: 10px;
+  padding: 13px 15px;
+  margin: 12px 0;
+  border: 1px solid #edcbbb;
+  background: #fff2e9;
+  color: #803721;
+  border-radius: 15px;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.error::before {
+  content: '!';
+  display: grid;
+  place-items: center;
+  flex: 0 0 19px;
+  height: 19px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: #a7472e;
+  color: white;
+  font: 700 14px/1 system-ui;
 }
 .timeline {
   position: relative;

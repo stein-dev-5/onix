@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../icons';
-import { api, type User } from './api';
+import { openDevices } from './media';
+import { api, failureOf, type User } from './api';
 
 export function Portrait({ user, className = 'avatar' }: { user: User; className?: string }) {
   const initials = user.name
@@ -237,9 +238,10 @@ async function resize(file: File) {
 }
 export function ProfileMedia({ user, onUser }: { user: User; onUser: (u: User) => void }) {
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [msg, setMsg] = useState('');
   const [recording, setRecording] = useState(false);
-  const [draft, setDraft] = useState<Blob>();
+  const [draft, setBlob] = useState<Blob>();
   const [url, setUrl] = useState('');
   const recorder = useRef<MediaRecorder | null>(null);
   const closed = useRef(false);
@@ -250,17 +252,21 @@ export function ProfileMedia({ user, onUser }: { user: User; onUser: (u: User) =
       recorder.current?.stream.getTracks().forEach((t) => t.stop());
     };
   }, []);
-  useEffect(() => {
-    if (!draft) {
-      setUrl('');
-      return;
-    }
-    const src = URL.createObjectURL(draft);
-    setUrl(src);
-    return () => URL.revokeObjectURL(src);
-  }, [draft]);
+  function setDraft(file?: Blob) {
+    setBlob(file);
+    setUrl(file ? URL.createObjectURL(file) : '');
+    setFailed(false);
+    setMsg('');
+  }
+  useEffect(
+    () => () => {
+      if (url) URL.revokeObjectURL(url);
+    },
+    [url],
+  );
   async function send(kind: 'avatar' | 'voice', file?: Blob) {
     setBusy(true);
+    setFailed(false);
     setMsg('');
     try {
       const form = new FormData();
@@ -274,7 +280,15 @@ export function ProfileMedia({ user, onUser }: { user: User; onUser: (u: User) =
       if (kind === 'voice') setDraft(undefined);
       setMsg(kind === 'avatar' ? 'Фото сохранено' : file ? 'Визитка опубликована' : 'Визитка удалена');
     } catch (e) {
-      setMsg((e as Error).message);
+      setFailed(true);
+      setMsg(
+        failureOf(
+          e,
+          kind === 'avatar'
+            ? 'Не удалось обработать фото. Выберите другое изображение.'
+            : 'Не удалось отправить запись. Попробуйте ещё раз.',
+        ),
+      );
     } finally {
       setBusy(false);
     }
@@ -285,10 +299,11 @@ export function ProfileMedia({ user, onUser }: { user: User; onUser: (u: User) =
       return;
     }
     setBusy(true);
+    setFailed(false);
     setMsg('');
     let stream: MediaStream | undefined;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await openDevices(false);
       if (closed.current) {
         stream.getTracks().forEach((t) => t.stop());
         return;
@@ -310,9 +325,10 @@ export function ProfileMedia({ user, onUser }: { user: User; onUser: (u: User) =
       const timer = setTimeout(() => {
         if (r.state === 'recording') r.stop();
       }, 60000);
-    } catch {
+    } catch (e) {
       stream?.getTracks().forEach((t) => t.stop());
-      setMsg('Проверьте доступ к микрофону или выберите аудиофайл.');
+      setFailed(true);
+      setMsg(failureOf(e, 'Запись недоступна. Выберите готовый аудиофайл.'));
     } finally {
       setBusy(false);
     }
@@ -385,7 +401,9 @@ export function ProfileMedia({ user, onUser }: { user: User; onUser: (u: User) =
           )}
         </>
       )}
-      <small role="status">{busy ? 'Подождите…' : msg}</small>
+      <small className={failed ? 'err' : undefined} role={failed ? 'alert' : 'status'}>
+        {busy ? 'Подождите…' : msg}
+      </small>
     </div>
   );
 }

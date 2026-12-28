@@ -6,7 +6,8 @@ import {
   setToken,
   token,
   type Call,
-  type Join,
+  ApiError,
+  failureOf,
   type Started,
   type Tx,
   type User,
@@ -15,6 +16,7 @@ import './cabinet.css';
 import { ProfileMedia, Portrait, Voice, ContactActions } from './ProfileMedia';
 import { ChatDesk, FinancePanel, SecurityPanel, SupportDesk, VerificationPanel } from './workflows';
 import { PeerCall, type Signal } from './peer';
+import { connectionError, prepareCall, stopStream, type PreparedCall } from './media';
 import { Icon } from '../icons';
 const CATS: Record<string, string> = {
   psychology: 'Психология',
@@ -42,11 +44,17 @@ export default function Cabinet() {
   const [screen, setScreen] = useState<Screen>(page);
   const [incoming, setIncoming] = useState<Call | null>(null);
   const [callActionError, setCallActionError] = useState('');
-  const [live, setLive] = useState<{
-    call: Call;
-    join: Join;
-    offerer: boolean;
-  } | null>(null);
+  const [live, setLive] = useState<(PreparedCall & { offerer: boolean }) | null>(null);
+  const incomingId = useRef<string | null>(null);
+  const [answering, setAnswering] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const stream = live?.stream;
+  useEffect(
+    () => () => {
+      if (stream) stopStream(stream);
+    },
+    [stream],
+  );
   const peer = useRef<PeerCall | null>(null);
   const pendingSignals = useRef<Signal[]>([]);
   const userId = user?.id;
@@ -55,23 +63,37 @@ export default function Cabinet() {
     setScreen(next);
   };
   useEffect(() => {
-    const onPop = () => setScreen(page());
+    const onPop = () => {
+      if (live && ['ringing', 'active'].includes(live.call.status)) {
+        history.pushState(null, '', '/app/call/' + live.call.id);
+        return;
+      }
+      setScreen(page());
+    };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-  }, []);
+  }, [live]);
   useEffect(() => {
     if (!token()) return;
     api<User>('GET', '/v1/me')
       .then(setUser)
-      .catch(() => setToken(null))
+      .catch((e) => {
+        if (e instanceof ApiError && (e.status === 401 || e.status === 403)) setToken(null);
+        else setLoadError(failureOf(e));
+      })
       .finally(() => setReady(true));
   }, []);
   useEffect(() => {
     if (!userId) return;
     return openSocket((type, data) => {
-      if (type === 'call.incoming') setIncoming(data as Call);
-      if (type === 'call.canceled' || type === 'call.missed' || type === 'call.ended') {
+      if (type === 'call.incoming') {
+        setCallActionError('');
+        incomingId.current = (data as Call).id;
+        setIncoming(data as Call);
+      }
+      if (['call.declined', 'call.canceled', 'call.missed', 'call.ended'].includes(type)) {
         const c = data as Call;
+        if (incomingId.current === c.id) incomingId.current = null;
         setIncoming((cur) => (cur?.id === c.id ? null : cur));
       }
       if (type === 'profile.reviewed')
@@ -92,7 +114,6 @@ export default function Cabinet() {
       if (type === 'call.accepted') {
         const c = data as Call;
         setLive((cur) => (cur && cur.call.id === c.id ? { ...cur, call: c } : cur));
-        peer.current?.setActive(true);
       }
       if (type === 'call.billed') {
         const d = data as {
@@ -121,6 +142,19 @@ export default function Cabinet() {
       </div>
     );
   }
+  if (loadError)
+    return (
+      <div className="cab">
+        <main className="cab-main">
+          <p className="err" role="alert">
+            {loadError}
+          </p>
+          <button className="btn solid sm" onClick={() => location.reload()}>
+            Повторить
+          </button>
+        </main>
+      </div>
+    );
   if (!user) return <Auth onUser={setUser} />;
   const navigatingCall = !!live && !['ended', 'declined', 'missed', 'canceled'].includes(live.call.status);
   const navigation = [
@@ -218,7 +252,7 @@ export default function Cabinet() {
           </div>
         </header>
         <main className="cab-main">
-          {callActionError && (
+          {incoming && callActionError && (
             <p className="err" role="alert">
               {callActionError}
             </p>
@@ -232,25 +266,38 @@ export default function Cabinet() {
               <div className="row">
                 <button
                   className="tiny"
+                  disabled={answering}
                   onClick={() =>
                     decline(incoming.id)
                       .then(() => setIncoming(null))
-                      .catch((e) => setCallActionError(e.message))
+                      .catch((e) => setCallActionError(failureOf(e)))
                   }
                 >
                   Отклонить
                 </button>
                 <button
                   className="btn solid sm"
-                  onClick={() =>
-                    accept(incoming.id)
-                      .then((s) => {
-                        setIncoming(null);
-                        setLive({ call: s.call, join: s.join, offerer: false });
-                        go('call', `/app/call/${s.call.id}`);
-                      })
-                      .catch((e) => setCallActionError(e.message))
-                  }
+                  disabled={answering}
+                  onClick={async () => {
+                    setAnswering(true);
+                    setCallActionError('');
+                    try {
+                      const prepared = await prepareCall(
+                        incoming.kind === 'video',
+                        () => accept(incoming.id),
+                        () => incomingId.current !== incoming.id,
+                      );
+                      if (!prepared) return;
+                      incomingId.current = null;
+                      setIncoming(null);
+                      setLive({ ...prepared, offerer: false });
+                      go('call', '/app/call/' + prepared.call.id);
+                    } catch (e) {
+                      setCallActionError(failureOf(e));
+                    } finally {
+                      setAnswering(false);
+                    }
+                  }}
                 >
                   Ответить
                 </button>
@@ -260,7 +307,7 @@ export default function Cabinet() {
           {screen === 'home' && user.role !== 'operator' ? (
             <Catalog
               onCall={(s) => {
-                setLive({ call: s.call, join: s.join, offerer: true });
+                setLive({ ...s, offerer: true });
                 go('call', `/app/call/${s.call.id}`);
               }}
             />
@@ -353,7 +400,7 @@ function Auth({ onUser }: { onUser: (u: User) => void }) {
       );
       window.dispatchEvent(new PopStateEvent('popstate'));
     } catch (e) {
-      setErr((e as Error).message);
+      setErr(failureOf(e));
     } finally {
       setBusy(false);
     }
@@ -487,30 +534,70 @@ function Auth({ onUser }: { onUser: (u: User) => void }) {
     </div>
   );
 }
-function Catalog({ onCall }: { onCall: (s: Started) => void }) {
+function Catalog({ onCall }: { onCall: (s: PreparedCall) => void }) {
+  const [listError, setListError] = useState('');
+  const [failedId, setFailedId] = useState('');
+  const requestId = useRef(0);
+  const mounted = useRef(false);
   const [ops, setOps] = useState<User[] | null>(null);
   const [err, setErr] = useState('');
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('all');
   const [sort, setSort] = useState('rating');
   const [selected, setSelected] = useState<User | null>(null);
-  const closeDetails = useCallback(() => setSelected(null), []);
   const [starting, setStarting] = useState<string | null>(null);
+  const closeDetails = useCallback(() => {
+    requestId.current++;
+    setStarting(null);
+    setSelected(null);
+    setErr('');
+  }, []);
   useEffect(() => {
-    api<User[]>('GET', '/v1/operators?online=true')
-      .then(setOps)
-      .catch((e) => setErr(e.message));
+    mounted.current = true;
+    let alive = true;
+    const load = () =>
+      api<User[]>('GET', '/v1/operators').then((rows) => {
+        if (!alive) return;
+        setOps(rows);
+        setListError('');
+        setSelected((cur) => (cur ? (rows.find((row) => row.id === cur.id) ?? null) : null));
+      });
+    void load().catch((e) => {
+      if (alive) setListError(failureOf(e));
+    });
+    const timer = window.setInterval(() => {
+      if (!document.hidden) void load().catch(() => {});
+    }, 15000);
+    return () => {
+      alive = false;
+      mounted.current = false;
+      window.clearInterval(timer);
+    };
   }, []);
   const call = async (id: string, kind: 'audio' | 'video') => {
+    if (starting) return;
+    const request = ++requestId.current;
+    setFailedId(id);
     setErr('');
     setStarting(id);
     document.querySelectorAll('audio').forEach((player) => player.pause());
     try {
-      onCall(await api<Started>('POST', '/v1/calls', { operatorId: id, kind }));
+      const prepared = await prepareCall(
+        kind === 'video',
+        () => api<Started>('POST', '/v1/calls', { operatorId: id, kind }),
+        () => !mounted.current || request !== requestId.current,
+      );
+      if (!prepared) return;
+      if (!mounted.current || request !== requestId.current) {
+        stopStream(prepared.stream);
+        await api('POST', '/v1/calls/' + prepared.call.id + '/end');
+        return;
+      }
+      onCall(prepared);
     } catch (e) {
-      setErr((e as Error).message);
+      if (request === requestId.current) setErr(failureOf(e));
     } finally {
-      setStarting(null);
+      if (request === requestId.current) setStarting(null);
     }
   };
   const filtered = (ops || [])
@@ -521,10 +608,12 @@ function Catalog({ onCall }: { onCall: (s: Started) => void }) {
           .toLocaleLowerCase('ru')
           .includes(search.toLocaleLowerCase('ru')),
     )
-    .sort((a, b) =>
-      sort === 'price'
-        ? (a.pricePerMinute || 0) - (b.pricePerMinute || 0)
-        : (b.rating || 0) - (a.rating || 0),
+    .sort(
+      (a, b) =>
+        Number(!!b.online && !b.busy) - Number(!!a.online && !a.busy) ||
+        (sort === 'price'
+          ? (a.pricePerMinute || 0) - (b.pricePerMinute || 0)
+          : (b.rating || 0) - (a.rating || 0)),
     );
   return (
     <>
@@ -535,11 +624,11 @@ function Catalog({ onCall }: { onCall: (s: Started) => void }) {
       </div>
       <div className="catalog-heading" id="cab-specialists">
         <div>
-          <h2>Кто сейчас на линии</h2>
+          <h2>Каталог специалистов</h2>
           <p>
             {ops === null
               ? 'Ищем свободных специалистов…'
-              : `${ops.filter((o) => !o.busy).length} доступны для разговора`}
+              : `${ops.filter((o) => o.online && !o.busy && o.acceptsCalls !== false).length} из ${ops.length} на связи для звонка`}
           </p>
         </div>
         <span className="subtle-badge">
@@ -572,9 +661,9 @@ function Catalog({ onCall }: { onCall: (s: Started) => void }) {
           </button>
         ))}
       </div>
-      {err && (
+      {listError && (
         <p className="err" role="alert">
-          {err}
+          {listError}
         </p>
       )}
       <div className="specialist-grid">
@@ -582,9 +671,9 @@ function Catalog({ onCall }: { onCall: (s: Started) => void }) {
           <article className="specialist-card" key={op.id}>
             <div className={`specialist-cover tone-${i % 3}`}>
               <Portrait user={op} className="specialist-initials" />
-              <span className={`availability ${op.busy ? 'busy' : ''}`}>
+              <span className={`availability ${op.busy || !op.online ? 'busy' : ''}`}>
                 <i />
-                {op.busy ? 'На звонке' : 'На линии'}
+                {op.busy ? 'На звонке' : op.online ? 'На линии' : 'Не в сети'}
               </span>
             </div>
             <div className="specialist-info">
@@ -611,6 +700,11 @@ function Catalog({ onCall }: { onCall: (s: Started) => void }) {
               >
                 О специалисте <Icon name="arrow" size={15} />
               </button>
+              {err && failedId === op.id && !selected && (
+                <p className="err" role="alert">
+                  {err}
+                </p>
+              )}
               <div className="specialist-footer">
                 <div>
                   <b>{rub(op.acceptsCalls === false ? op.pricePerMessage || 0 : op.pricePerMinute || 0)}</b>
@@ -622,7 +716,7 @@ function Catalog({ onCall }: { onCall: (s: Started) => void }) {
           </article>
         ))}
       </div>
-      {ops === null && !err && (
+      {ops === null && !listError && (
         <div className="catalog-loading" role="status">
           Подбираем специалистов…
         </div>
@@ -779,7 +873,7 @@ function CallHistory({ user }: { user: User }) {
   useEffect(() => {
     api<Call[]>('GET', '/v1/calls')
       .then(setCalls)
-      .catch((e) => setError(e.message));
+      .catch((e) => setError(failureOf(e)));
   }, []);
   const status: Record<string, string> = {
     ended: 'Завершён',
@@ -841,7 +935,7 @@ function OperatorHome({ user, onUser }: { user: User; onUser: (u: User) => void 
     try {
       onUser(await api<User>('PUT', '/v1/me/online', { online: !user.online }));
     } catch (e) {
-      setErr((e as Error).message);
+      setErr(failureOf(e));
     }
   };
   return (
@@ -855,7 +949,11 @@ function OperatorHome({ user, onUser }: { user: User; onUser: (u: User) => void 
       {!complete ? (
         <p className="err">Для проверки укажите возраст, пол, образование и информацию о себе.</p>
       ) : null}
-      {err ? <p className="err">{err}</p> : null}
+      {err ? (
+        <p className="err" role="alert">
+          {err}
+        </p>
+      ) : null}
       <div
         className="grid"
         style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', marginTop: 18 }}
@@ -923,7 +1021,7 @@ function Profile({
       onUser(await api<User>('PATCH', '/v1/me', body));
       setOk(true);
     } catch (e) {
-      setErr((e as Error).message);
+      setErr(failureOf(e));
     }
   };
   return (
@@ -1003,7 +1101,11 @@ function Profile({
                 </label>
               </>
             ) : null}
-            {err ? <p className="err">{err}</p> : null}
+            {err ? (
+              <p className="err" role="alert">
+                {err}
+              </p>
+            ) : null}
             {ok &&
               (user.role === 'operator' ? (
                 <p className="tag ok">
@@ -1065,7 +1167,7 @@ function Wallet({ user, onUser }: { user: User; onUser: (u: User) => void }) {
               })),
           )
         : api<Tx[]>('GET', '/v1/wallet/transactions');
-    load.then(setList).catch((e) => setErr(e.message));
+    load.then(setList).catch((e) => setErr(failureOf(e)));
   }, [user.role]);
   const topup = async () => {
     setErr('');
@@ -1077,7 +1179,7 @@ function Wallet({ user, onUser }: { user: User; onUser: (u: User) => void }) {
       onUser({ ...user, balance: res.balance });
       setList(await api<Tx[]>('GET', '/v1/wallet/transactions'));
     } catch (e) {
-      setErr((e as Error).message);
+      setErr(failureOf(e));
     } finally {
       setBusy(false);
     }
@@ -1192,11 +1294,7 @@ function CallRoom({
   onLeave,
 }: {
   user: User;
-  live: {
-    call: Call;
-    join: Join;
-    offerer: boolean;
-  };
+  live: PreparedCall & { offerer: boolean };
   peerRef: {
     current: PeerCall | null;
   };
@@ -1221,33 +1319,22 @@ function CallRoom({
     const local = localRef.current;
     const remote = remoteRef.current;
     if (!local || !remote) return;
-    const peer = new PeerCall(
-      call.id,
-      live.join.iceServers,
-      call.kind === 'video',
-      live.offerer,
-      local,
-      remote,
-    );
+    const peer = new PeerCall(call.id, live.join.iceServers, live.offerer, local, remote);
     peerRef.current = peer;
-    peer.onError = (error) => setErr(error.message);
+    peer.onError = () => {
+      if (peerRef.current === peer) setErr(connectionError);
+    };
     peer.onStateChange = setConnection;
     for (const signal of pendingSignals.current.splice(0)) void peer.onSignal(signal);
-    const alreadyActive = call.status === 'active';
-    peer
-      .open()
-      .then(() => {
-        if (alreadyActive) return peer.setActive(true);
-      })
-      .catch((e: Error) => setErr(e.message || 'Нет доступа к микрофону'));
+    void peer.open(live.stream).catch(peer.onError);
     return () => {
       peer.stop();
       if (peerRef.current === peer) peerRef.current = null;
     };
-  }, [call.id]);
+  }, [call.id, live.stream, live.offerer, live.join.iceServers, peerRef, pendingSignals]);
   useEffect(() => {
     void peerRef.current?.setActive(call.status === 'active');
-  }, [call.status, peerRef]);
+  }, [call.status, peerRef, call.id]);
   useEffect(() => {
     if (call.status !== 'active') return;
     const t = window.setInterval(() => setSeconds((s) => s + 1), 1000);
@@ -1255,16 +1342,17 @@ function CallRoom({
   }, [call.status]);
   useEffect(() => {
     if (!over) return;
+    stopStream(live.stream);
     peerRef.current?.stop();
     peerRef.current = null;
     if (localRef.current) localRef.current.srcObject = null;
     if (remoteRef.current) remoteRef.current.srcObject = null;
-  }, [over, peerRef]);
+  }, [over, peerRef, live.stream]);
   const hangup = async () => {
     try {
       await api('POST', `/v1/calls/${call.id}/end`);
     } catch (e) {
-      setErr((e as Error).message);
+      setErr(failureOf(e));
     }
   };
   const sendReview = async () => {
@@ -1273,7 +1361,7 @@ function CallRoom({
       await api('POST', `/v1/calls/${call.id}/review`, { rating, comment });
       onLeave();
     } catch (e) {
-      setErr((e as Error).message);
+      setErr(failureOf(e));
     }
   };
   const spent = Math.ceil((call.pricePerMinute * Math.max(seconds, call.billedSeconds)) / 60);
@@ -1310,7 +1398,11 @@ function CallRoom({
           </div>
         ) : null}
       </div>
-      {err ? <p className="err">{err}</p> : null}
+      {err ? (
+        <p className="err" role="alert">
+          {err}
+        </p>
+      ) : null}
       <div className="meter">
         <div>
           <div className="tag">Время</div>

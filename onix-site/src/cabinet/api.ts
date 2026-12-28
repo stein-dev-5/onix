@@ -6,21 +6,57 @@ export function setToken(value: string | null) {
   if (value) localStorage.setItem(TOKEN, value);
   else localStorage.removeItem(TOKEN);
 }
-export class ApiError extends Error {}
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+export function failureOf(error: unknown, fallback = 'Не удалось выполнить действие. Попробуйте ещё раз.') {
+  return error instanceof Error && /[а-яё]/i.test(error.message) ? error.message : fallback;
+}
 export async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = {};
   if (body !== undefined && !(body instanceof FormData)) headers['Content-Type'] = 'application/json';
   const t = token();
   if (t) headers.Authorization = `Bearer ${t}`;
-  const res = await fetch(path, {
-    method,
-    headers,
-    body: body instanceof FormData ? body : body !== undefined ? JSON.stringify(body) : undefined,
-  });
+  let res: Response;
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), body instanceof FormData ? 60000 : 20000);
+  try {
+    res = await fetch(path, {
+      method,
+      headers,
+      signal: controller.signal,
+      body: body instanceof FormData ? body : body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new ApiError(
+      controller.signal.aborted
+        ? 'Сервер долго не отвечает. Повторите попытку.'
+        : 'Нет связи с сервером. Проверьте интернет и попробуйте снова.',
+      0,
+    );
+  } finally {
+    window.clearTimeout(timeout);
+  }
   if (res.status === 204) return undefined as T;
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new ApiError(data?.error?.message || 'Не получилось выполнить запрос');
+  const data = await res.json().catch(() => undefined);
+  if (!res.ok || data === undefined) {
+    const fallback: Record<number, string> = {
+      401: 'Войдите в аккаунт ещё раз.',
+      403: 'Нет доступа к этому действию.',
+      413: 'Файл слишком большой. Выберите файл меньшего размера.',
+      429: 'Слишком много попыток. Попробуйте чуть позже.',
+    };
+    const message = data?.error?.message;
+    throw new ApiError(
+      typeof message === 'string' && /[а-яё]/i.test(message)
+        ? message
+        : fallback[res.status] || 'Сервис временно недоступен. Попробуйте ещё раз.',
+      res.status,
+    );
   }
   return data as T;
 }

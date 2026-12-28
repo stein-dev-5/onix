@@ -208,10 +208,6 @@ textarea:focus {
   color: #fffaf6;
   border-color: transparent;
 }
-.err {
-  color: var(--terra-deep);
-  font-weight: 700;
-}
 .banner {
   display: flex;
   justify-content: space-between;
@@ -2319,5 +2315,52 @@ textarea:focus {
   }
   .expert-head {
     gap: 12px;
+  }
+}
+
+.cab .err,
+.auth-shell .err,
+.wf-card .err,
+.specialist-dialog .err {
+  display: flex;
+  align-items: flex-start;
+  box-sizing: border-box;
+  width: 100%;
+  gap: 10px;
+  padding: 13px 15px;
+  margin: 12px 0;
+  border: 1px solid #edcbbb;
+  background: #fff2e9;
+  color: #803721;
+  border-radius: 15px;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.err::before {
+  content: '!';
+  display: grid;
+  place-items: center;
+  flex: 0 0 19px;
+  height: 19px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: #a7472e;
+  color: white;
+  font: 700 14px/1 system-ui;
+}
+
+.specialist-card .specialist-info .err {
+  font-size: 13px;
+  padding: 12px;
+}
+@media (max-width: 480px) {
+  .cab .err,
+  .specialist-dialog .err {
+    padding: 12px;
+    font-size: 13px;
   }
 }

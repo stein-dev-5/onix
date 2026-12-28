@@ -31,35 +31,25 @@ export class PeerCall {
   private ice: RTCIceCandidateInit[] = [];
   private callId: string;
   private servers: Ice[];
-  private video: boolean;
   private offerer: boolean;
   private localEl: HTMLVideoElement;
   private remoteEl: HTMLVideoElement;
   constructor(
     callId: string,
     servers: Ice[],
-    video: boolean,
     offerer: boolean,
     localEl: HTMLVideoElement,
     remoteEl: HTMLVideoElement,
   ) {
     this.callId = callId;
     this.servers = servers;
-    this.video = video;
     this.offerer = offerer;
     this.localEl = localEl;
     this.remoteEl = remoteEl;
   }
-  async open() {
-    this.local = await navigator.mediaDevices.getUserMedia({
-      audio: true,
-      video: this.video ? { facingMode: 'user' } : false,
-    });
-    if (this.stopped) {
-      this.local.getTracks().forEach((t) => t.stop());
-      this.local = null;
-      return;
-    }
+  async open(stream: MediaStream) {
+    if (this.stopped) return;
+    this.local = stream;
     this.localEl.srcObject = this.local;
     this.localEl.muted = true;
     void this.localEl.play().catch(() => {});
@@ -93,7 +83,7 @@ export class PeerCall {
   async setActive(active: boolean) {
     if (!active || !this.offerer || this.offered) return;
     this.wantOffer = true;
-    await this.offer();
+    await this.offer().catch(this.onError);
   }
   private async offer() {
     if (!this.wantOffer || this.offered || !this.pc) return;
@@ -164,7 +154,8 @@ export class PeerCall {
     this.ice = [];
     this.pc?.close();
     this.pc = null;
-    this.local?.getTracks().forEach((t) => t.stop());
+    this.localEl.srcObject = null;
+    this.remoteEl.srcObject = null;
     this.local = null;
   }
 }

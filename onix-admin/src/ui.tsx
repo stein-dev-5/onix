@@ -54,7 +54,11 @@ export function Spinner() {
   );
 }
 export function ErrorBox({ error }: { error: string | null }) {
-  return error ? <div className="error">{error}</div> : null;
+  return error ? (
+    <div className="error" role="alert">
+      {error}
+    </div>
+  ) : null;
 }
 export function Segmented<T extends string>({
   value,

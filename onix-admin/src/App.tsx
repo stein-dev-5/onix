@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'react-router-dom';
-import { api, getToken, setLogoutHandler, setToken, type User } from './api';
+import { api, ApiError, getToken, setLogoutHandler, setToken, type User } from './api';
 import { ErrorBoundary } from './ErrorBoundary';
 import { AnalyticsPage } from './pages/Analytics';
 import { AuditPage } from './pages/Audit';
@@ -16,6 +16,7 @@ import { Badge, ErrorBox, Spinner } from './ui';
 import { useLoad } from './useLoad';
 export default function App() {
   const [admin, setAdmin] = useState<User | null>(null);
+  const [loadError, setLoadError] = useState('');
   const [checking, setChecking] = useState(() => !!getToken());
   const logout = () => {
     setToken(null);
@@ -27,11 +28,23 @@ export default function App() {
     api
       .me()
       .then((u) => (u.role === 'admin' ? setAdmin(u) : logout()))
-      .catch(logout)
+      .catch((e) => {
+        if (e instanceof ApiError && (e.status === 401 || e.status === 403)) logout();
+        else setLoadError('Не удалось открыть панель. Проверьте соединение и повторите попытку.');
+      })
       .finally(() => setChecking(false));
     return () => setLogoutHandler(null);
   }, []);
   if (checking) return <Spinner />;
+  if (loadError)
+    return (
+      <main className="pad stack">
+        <ErrorBox error={loadError} />
+        <button className="btn primary" onClick={() => location.reload()}>
+          Повторить
+        </button>
+      </main>
+    );
   if (!admin) return <Login onLogin={setAdmin} />;
   return (
     <SessionContext.Provider value={{ admin, logout }}>

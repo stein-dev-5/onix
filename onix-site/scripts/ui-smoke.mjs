@@ -27,11 +27,13 @@ try {
         let user = { id: 'test', role: 'client', name: 'Александра', email: 'preview@example.test', balance: 145000, age: 28, gender: 'female', about: 'Хочу лучше понимать себя' };
         const ops = [{ id: 'a', voiceUri: 'data:audio/wav;base64,' + wav.toString('base64'), acceptsChat: true, pricePerMessage: 1000, name: 'Анна Сергеева', category: 'psychology', about: 'Помогаю разобраться с тревогой, выгоранием и отношениями с собой.', experienceYears: 8, education: 'МГУ, клиническая психология', pricePerMinute: 4500, rating: 4.9 }, { id: 'b', name: 'Михаил Волков', category: 'coaching', about: 'Поддержу на пути к переменам. Карьера, цели и баланс в жизни.', experienceYears: 6, pricePerMinute: 6000, rating: 4.8 }, { id: 'c', name: 'Елена Миронова', category: 'psychology', about: 'Бережно работаю с самооценкой и отношениями. Помогу услышать себя.', experienceYears: 10, pricePerMinute: 5000, rating: 5 }].map(o => ({ ...o, online: true, role: 'operator', busy: false }));
         let topup;
+        let attemptedCalls = 0;
         const errors = [];
         await context.addInitScript(() => localStorage.setItem('fenix.token', 'isolated-ui'));
         await context.route('**/v1/**', async (route) => {
             const path = new URL(route.request().url()).pathname;
             let body = {};
+            if (path === '/v1/calls' && route.request().method() === 'POST') attemptedCalls++;
             if (path === '/v1/me') {
                 if (route.request().method() === 'PATCH')
                     user = { ...user, ...route.request().postDataJSON() };
@@ -78,6 +80,29 @@ try {
             nodes.map(b => [b.offsetTop, b.offsetHeight, b.clientWidth >= b.scrollWidth]));
         assert.equal(buttons.length, 3);
         assert(buttons.every(([y, height, fits]) => y === buttons[0][0] && height === buttons[0][1] && fits));
+        const dialog = page.getByRole('dialog');
+        for (const [name, action, message] of [
+            ['NotFoundError', 'video', 'Камера не найдена'],
+            ['NotFoundError', 'audio', 'Микрофон не найден'],
+            ['NotAllowedError', 'video', 'Разрешите сайту доступ'],
+            ['NotReadableError', 'video', 'Закройте приложения'],
+            ['OtherError', 'audio', 'Не удалось включить микрофон'],
+        ]) {
+            await page.evaluate(errorName => {
+                navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('Requested device not found', errorName); };
+                navigator.mediaDevices.enumerateDevices = async () => [{kind: 'audioinput'}];
+            }, name);
+            await dialog.locator(action === 'audio' ? '.voice-button' : '.video-button').click();
+            const alert = dialog.getByRole('alert');
+            await alert.waitFor({ timeout: 3000 });
+            assert((await alert.innerText()).includes(message));
+            assert(!/requested device/i.test(await alert.innerText()));
+            assert(await alert.evaluate(e => e.scrollWidth <= e.clientWidth));
+            if (name === 'NotFoundError' && action === 'video')
+                await dialog.screenshot({path:out + `no-camera-${width}.png`});
+        }
+        assert.equal(attemptedCalls, 0, 'No call must be placed before media access');
+        print_log('PASS localized camera, microphone, denied, busy and unknown device errors', width);
         await page.getByLabel('Закрыть карточку').click();
         await page.getByLabel('Поиск специалиста').fill('');
         await page.getByRole('button', { name: 'Коучинг', exact: true }).click();

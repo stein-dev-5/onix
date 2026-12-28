@@ -113,6 +113,10 @@ function useDemo() {
     let timer = 0;
     const step = () => {
       setScene(SCRIPT[i].scene);
+      if (SCRIPT[i].scene === 'home') {
+        setSec(0);
+        setChars(0);
+      }
       timer = window.setTimeout(() => {
         i = (i + 1) % SCRIPT.length;
         step();
@@ -122,7 +126,6 @@ function useDemo() {
     return () => window.clearTimeout(timer);
   }, []);
   useEffect(() => {
-    if (scene === 'home') setSec(0);
     if (scene !== 'talk') return;
     const started = Date.now();
     const id = window.setInterval(() => {
@@ -131,10 +134,7 @@ function useDemo() {
     return () => window.clearInterval(id);
   }, [scene]);
   useEffect(() => {
-    if (scene !== 'rate') {
-      setChars(0);
-      return;
-    }
+    if (scene !== 'rate') return;
     const id = window.setInterval(() => setChars((c) => Math.min(REVIEW.length, c + 1)), 36);
     return () => window.clearInterval(id);
   }, [scene]);

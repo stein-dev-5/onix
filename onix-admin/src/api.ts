@@ -150,7 +150,20 @@ async function http<T>(method: string, path: string, body?: unknown): Promise<T>
   if (!res.ok) {
     if ((res.status === 401 || (res.status === 403 && data?.error?.code === 'blocked')) && token)
       onLogout?.();
-    throw new ApiError(data?.error?.message ?? 'Ошибка сервера', data?.error?.code ?? 'unknown', res.status);
+    const message = data?.error?.message;
+    const fallback =
+      res.status === 401
+        ? 'Войдите в аккаунт ещё раз.'
+        : res.status === 403
+          ? 'Нет доступа к этому разделу.'
+          : res.status === 429
+            ? 'Слишком много попыток. Попробуйте позже.'
+            : 'Сервис временно недоступен. Попробуйте ещё раз.';
+    throw new ApiError(
+      typeof message === 'string' && /[а-яё]/i.test(message) ? message : fallback,
+      data?.error?.code ?? 'unknown',
+      res.status,
+    );
   }
   return data as T;
 }

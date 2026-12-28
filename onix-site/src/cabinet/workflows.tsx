@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, rub, setToken, type User } from './api';
+import { api, failureOf, rub, setToken, type User } from './api';
 import {
   verificationLabels,
   payoutLabels,
@@ -14,7 +14,6 @@ import {
 } from './workflowTypes';
 import './workflows.css';
 const request = <T,>(method: string, path: string, body?: unknown) => api<T>(method, `/v1${path}`, body);
-const failureOf = (e: unknown) => (e instanceof Error ? e.message : 'Не удалось выполнить действие');
 function useData<T>(load: () => Promise<T>, key: string, interval = 0) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState('');
@@ -105,14 +104,7 @@ export function VerificationPanel({ user, onUser }: { user: User; onUser: (u: Us
     await action(async () => {
       const form = new FormData();
       form.append('file', file);
-      const token = localStorage.getItem('fenix.token');
-      const r = await fetch('/v1/me/verification/documents', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        body: form,
-      });
-      const result = await r.json();
-      if (!r.ok) throw Error(result.error?.message || 'Не удалось загрузить документ');
+      const result = await request<{ user: User }>('POST', '/me/verification/documents', form);
       onUser(result.user);
     });
   }
@@ -576,10 +568,11 @@ function ChatConversation({
   const messages = [...new Map([...earlier, ...(data?.messages || [])].map((m) => [m.id, m])).values()].sort(
     (a, b) => a.sequence - b.sequence,
   );
+  const lastMessageId = data?.messages.at(-1)?.id;
   useEffect(() => {
     const el = viewport.current;
     if (el && followLatest.current) el.scrollTop = el.scrollHeight;
-  }, [data?.messages.at(-1)?.id]);
+  }, [lastMessageId]);
   useEffect(() => {
     if (!draft) return;
     let alive = true;
