@@ -26,7 +26,8 @@ def query(environment, statement):
 
 
 def fingerprint(environment):
-    tables = query(environment, "SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename").splitlines()
+    tables = query(environment, "SELECT tablename FROM pg_tables WHERE schemaname='public' "
+                                "AND tablename <> 'archived_lessons' ORDER BY tablename").splitlines()
     result = {}
     for table in tables:
         result[table] = table_fingerprint(environment, table)

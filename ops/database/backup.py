@@ -76,10 +76,15 @@ def create_archive(directory):
     instant = datetime.datetime.now(datetime.timezone.utc)
     archive = directory / instant.strftime('fenix_%Y%m%dT%H%M%S_%fZ.dump')
     partial = archive.with_suffix('.partial')
-    execute(['pg_dump', '--format=custom', '--no-owner', '--no-acl', '--file', str(partial)], postgres_environment())
-    execute(['pg_restore', '--list', str(partial)])
-    checksum = hashlib.sha256(partial.read_bytes()).hexdigest()
-    partial.replace(archive)
+    try:
+        # Migration 009 retired this table. The service role cannot read its offline archive.
+        execute(['pg_dump', '--format=custom', '--no-owner', '--no-acl',
+                 '--exclude-table=public.archived_lessons', '--file', str(partial)], postgres_environment())
+        execute(['pg_restore', '--list', str(partial)])
+        checksum = hashlib.sha256(partial.read_bytes()).hexdigest()
+        partial.replace(archive)
+    finally:
+        partial.unlink(missing_ok=True)
     transfer_archive(archive, checksum)
     rotate_local(directory)
     return {'at': instant.isoformat(), 'status': 'success', 'filename': archive.name,
