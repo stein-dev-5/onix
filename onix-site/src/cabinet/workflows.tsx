@@ -80,7 +80,8 @@ export function VerificationPanel({ user, onUser }: { user: User; onUser: (u: Us
     !op.age && 'возраст',
     !op.gender && 'пол',
     !op.about?.trim() && 'о себе',
-    !op.education?.trim() && 'образование',
+    !op.avatarUri && 'фото',
+    !op.voiceUri && 'голосовую визитку',
   ].filter(Boolean);
   const takesCalls = calls ?? op.acceptsCalls !== false;
   const takesChat = chat ?? !!op.acceptsChat;
@@ -117,72 +118,143 @@ export function VerificationPanel({ user, onUser }: { user: User; onUser: (u: Us
         </div>
         <a href="/app/profile">Редактировать анкету</a>
       </div>
-      <p>
-        До появления в каталоге анкету и квалификацию проверяет администратор. Изменение анкеты или документов
-        требует новой проверки.
-      </p>
-      {missing.length > 0 && <p className="wf-note">Заполните в профиле — {missing.join(', ')}.</p>}
+      <div className="material-step">
+        <h3>1. Проверка материалов</h3>
+        {op.canConsult ? (
+          <p role="status">
+            Анкета опубликована. Вы можете выйти на линию. Комиссии за звонки и чат не зависят от статуса.
+          </p>
+        ) : (
+          <>
+            <p>
+              После проверки анкета появится в каталоге со статусом «Не подтверждён». ИИ обрабатывает
+              материалы на сервере Феникса.
+            </p>
+            <div className="material-items" role="status">
+              {(
+                [
+                  ['photo', 'Фото', 'Портрет с одним хорошо видимым лицом', op.avatarUri],
+                  [
+                    'voice',
+                    'Голосовая визитка',
+                    'Запишите несколько слов без шума, от двух секунд',
+                    op.voiceUri,
+                  ],
+                  [
+                    'description',
+                    'Описание',
+                    'Расскажите о своей работе без рекламы, ссылок и контактов',
+                    op.about?.trim(),
+                  ],
+                ] as const
+              ).map(([field, title, hint, value]) => {
+                const passed = op.materialCheck?.[field];
+                return (
+                  <div key={field} data-result={passed}>
+                    <strong>{title}</strong>
+                    <span>
+                      {passed
+                        ? 'Принято'
+                        : passed === false
+                          ? 'Исправьте материал'
+                          : value
+                            ? 'Добавлено'
+                            : 'Нужно добавить'}
+                    </span>
+                    {!passed && <small>{hint}</small>}
+                  </div>
+                );
+              })}
+            </div>
+            {missing.length > 0 && <p className="wf-note">Добавьте в профиль — {missing.join(', ')}.</p>}
+            <button
+              type="button"
+              className="btn solid"
+              disabled={busy || missing.length > 0}
+              onClick={() =>
+                void action(async () => {
+                  const next = await request<{ user: User }>('POST', '/me/verification/materials');
+                  onUser(next.user);
+                })
+              }
+            >
+              {busy ? 'Проверяем материалы…' : 'Проверить и опубликовать'}
+            </button>
+          </>
+        )}
+      </div>
       {op.verificationNote && <p className="wf-note">Замечание: {op.verificationNote}</p>}
       <ErrorText text={failure || error} />
       <div className="wf-columns">
         <div className="wf-stack">
-          <h3>Документы о квалификации</h3>
-          <p>PDF, JPEG или PNG до 10 МБ. Доступны только вам и администратору.</p>
-          {data?.documents.map((d) => (
-            <div className="wf-document" key={d.id}>
-              <span>{d.filename}</span>
-              <small>{Math.ceil(d.size / 1024)} КБ</small>
+          <h3>2. Подтверждение квалификации</h3>
+          <p>
+            Для консультаций достаточно первого этапа. Для отметки «Подтверждён» и вывода средств добавьте
+            образование и отправьте документы администратору. Во время проверки можно работать.
+          </p>
+          {!op.canConsult ? (
+            <p className="wf-note">Сначала пройдите проверку материалов.</p>
+          ) : (
+            <>
+              {!op.education?.trim() && <p className="wf-note">Укажите образование в профиле.</p>}
+              <p>PDF, JPEG или PNG до 10 МБ. Доступны только вам и администратору.</p>
+              {data?.documents.map((d) => (
+                <div className="wf-document" key={d.id}>
+                  <span>{d.filename}</span>
+                  <small>{Math.ceil(d.size / 1024)} КБ</small>
+                  <button
+                    className="tiny"
+                    disabled={busy}
+                    onClick={() => {
+                      if (confirm('Удалить документ? Анкету нужно будет проверить повторно.'))
+                        void action(async () => {
+                          const next = await request<{
+                            user: User;
+                          }>('DELETE', `/me/verification/documents/${d.id}`);
+                          onUser(next.user);
+                        });
+                    }}
+                  >
+                    Удалить
+                  </button>
+                </div>
+              ))}
+              <label className="wf-upload">
+                Добавить документ
+                <input
+                  aria-label="Документ о квалификации"
+                  type="file"
+                  accept="application/pdf,image/jpeg,image/png"
+                  disabled={busy}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void upload(f);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
               <button
-                className="tiny"
-                disabled={busy}
-                onClick={() => {
-                  if (confirm('Удалить документ? Анкету нужно будет проверить повторно.'))
-                    void action(async () => {
-                      const next = await request<{
-                        user: User;
-                      }>('DELETE', `/me/verification/documents/${d.id}`);
-                      onUser(next.user);
-                    });
-                }}
+                className="btn solid sm"
+                disabled={
+                  busy ||
+                  !op.education?.trim() ||
+                  !data?.documents.length ||
+                  op.verificationStatus === 'pending' ||
+                  op.verificationStatus === 'approved'
+                }
+                onClick={() =>
+                  void action(async () => {
+                    const next = await request<{
+                      user: User;
+                    }>('POST', '/me/verification/submit');
+                    onUser(next.user);
+                  })
+                }
               >
-                Удалить
+                {op.verificationStatus === 'pending' ? 'Анкета на проверке' : 'Отправить на проверку'}
               </button>
-            </div>
-          ))}
-          <label className="wf-upload">
-            Добавить документ
-            <input
-              aria-label="Документ о квалификации"
-              type="file"
-              accept="application/pdf,image/jpeg,image/png"
-              disabled={busy}
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) void upload(f);
-                e.target.value = '';
-              }}
-            />
-          </label>
-          <button
-            className="btn solid sm"
-            disabled={
-              busy ||
-              missing.length > 0 ||
-              !data?.documents.length ||
-              op.verificationStatus === 'pending' ||
-              op.verificationStatus === 'approved'
-            }
-            onClick={() =>
-              void action(async () => {
-                const next = await request<{
-                  user: User;
-                }>('POST', '/me/verification/submit');
-                onUser(next.user);
-              })
-            }
-          >
-            {op.verificationStatus === 'pending' ? 'Анкета на проверке' : 'Отправить на проверку'}
-          </button>
+            </>
+          )}
         </div>
         <div
           className="wf-stack wf-rates"

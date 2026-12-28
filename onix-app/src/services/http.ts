@@ -1,9 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
-export const API_URL = (process.env.EXPO_PUBLIC_API_URL || 'https://fenix.80-71-224-68.sslip.io').replace(
-  /\/$/,
-  '',
-);
+const productionHost = 'https://fenix.80-71-224-68.sslip.io';
+export const API_URL = (process.env.EXPO_PUBLIC_API_URL || productionHost).replace(/\/$/, '');
 const TOKEN_KEY = 'onix.token';
 let token: string | null = null;
 let onUnauthorized: ((message?: string) => void) | null = null;
@@ -41,7 +39,10 @@ type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 export async function http<T>(method: Method, path: string, body?: unknown): Promise<T> {
   const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), isForm ? 60000 : 15000);
+  const timeout = setTimeout(
+    () => controller.abort(),
+    isForm || path.endsWith('/verification/materials') ? 60000 : 15000,
+  );
   let res: Response;
   try {
     res = await fetch(`${API_URL}/v1${path}`, {

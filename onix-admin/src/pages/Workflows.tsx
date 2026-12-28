@@ -38,6 +38,7 @@ export function VerificationsPage() {
           }}
         >
           <option value="pending">На проверке</option>
+          <option value="unverified">Без подтверждения</option>
           <option value="draft">Черновики</option>
           <option value="rejected">Нужны исправления</option>
           <option value="approved">Проверенные</option>
@@ -143,7 +144,21 @@ function VerificationDetail({ id, onChange }: { id: string; onChange: () => void
         />
       )}
       <p className="workflow-body">{u.about}</p>
-      <h3>Квалификация</h3>
+      <h3>Этап 1 · ИИ-проверка материалов</h3>
+      {u.materialCheck ? (
+        <div className="row" style={{ flexWrap: 'wrap' }}>
+          <Badge>Фото · {u.materialCheck.photo ? 'принято' : 'заменить'}</Badge>
+          <Badge>Речь · {u.materialCheck.voice ? 'принято' : 'перезаписать'}</Badge>
+          <Badge>Описание · {u.materialCheck.description ? 'принято' : 'исправить'}</Badge>
+        </div>
+      ) : (
+        <p>
+          {u.verificationStatus === 'approved'
+            ? 'Анкета одобрена до введения ИИ-проверки.'
+            : 'Проверка материалов не пройдена.'}
+        </p>
+      )}
+      <h3>Этап 2 · Квалификация</h3>
       <p className="workflow-body">{u.education || 'Не заполнено'}</p>
       <p>Стаж: {u.experienceYears || 0} лет</p>
       <h3>Документы ({data.documents.length})</h3>
@@ -167,7 +182,14 @@ function VerificationDetail({ id, onChange }: { id: string; onChange: () => void
           <div className="row">
             <button
               className="btn primary"
-              disabled={busy || !checked || !data.documents.length}
+              disabled={
+                busy ||
+                !checked ||
+                !data.documents.length ||
+                !u.materialCheck?.photo ||
+                !u.materialCheck.voice ||
+                !u.materialCheck.description
+              }
               onClick={() => void decide('approved')}
             >
               Одобрить анкету

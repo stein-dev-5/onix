@@ -23,7 +23,10 @@ export async function api<T>(method: string, path: string, body?: unknown): Prom
   if (t) headers.Authorization = `Bearer ${t}`;
   let res: Response;
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), body instanceof FormData ? 60000 : 20000);
+  const timeout = window.setTimeout(
+    () => controller.abort(),
+    body instanceof FormData || path.endsWith('/verification/materials') ? 60000 : 20000,
+  );
   try {
     res = await fetch(path, {
       method,
@@ -79,7 +82,9 @@ export type User = {
   rating?: number;
   reviewsCount?: number;
   earned?: number;
-  verificationStatus?: 'draft' | 'pending' | 'approved' | 'rejected';
+  canConsult?: boolean;
+  materialCheck?: { photo: boolean; voice: boolean; description: boolean };
+  verificationStatus?: 'draft' | 'unverified' | 'pending' | 'approved' | 'rejected';
   verificationNote?: string;
   acceptsCalls?: boolean;
   acceptsChat?: boolean;

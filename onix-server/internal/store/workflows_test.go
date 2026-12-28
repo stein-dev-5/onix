@@ -42,6 +42,14 @@ func workflowFixture(t *testing.T) (*Store, *pgxpool.Pool, *model.User, *model.U
 	if _, e = s.UpdateProfile(ctx, op.ID, ProfilePatch{Age: &age, Gender: &gender, About: &about, Education: &education}); e != nil {
 		t.Fatal(e)
 	}
+	avatar, voice := "photo.jpg", "voice.mp3"
+	op, e = s.UpdateProfile(ctx, op.ID, ProfilePatch{AvatarURL: &avatar, VoiceURL: &voice})
+	if e != nil {
+		t.Fatal(e)
+	}
+	if e = s.RecordMaterialCheck(ctx, op, model.MaterialCheck{Photo: true, Voice: true, Description: true}); e != nil {
+		t.Fatal(e)
+	}
 	if e = s.AddDocument(ctx, op.ID, "document.pdf", uuid.NewString()+".pdf", "application/pdf", 100); e != nil {
 		t.Fatal(e)
 	}
@@ -299,8 +307,12 @@ func TestDocumentRemovalRevokesApproval(t *testing.T) {
 	if _, err := s.RemoveVerificationDocument(ctx, op.ID, id); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.SetOnline(ctx, op.ID, true); err == nil {
-		t.Fatal("removed document left operator approved")
+	got, err := s.UserByID(ctx, op.ID)
+	if err != nil || got.VerificationStatus != "unverified" || !got.CanConsult {
+		t.Fatal("document removal must only revoke manual approval")
+	}
+	if err := s.SetOnline(ctx, op.ID, true); err != nil {
+		t.Fatal(err)
 	}
 	if err := s.SubmitVerification(ctx, op.ID); err == nil {
 		t.Fatal("submitted without documents")
@@ -368,5 +380,65 @@ func TestOnlinePreviewCannotCharge(t *testing.T) {
 	}
 	if _, err = s.CreateChat(ctx, client.ID, op.ID, 20); err == nil {
 		t.Fatal("Доступна переписка с демонстрационным профилем")
+	}
+}
+
+func TestMaterialGate(t *testing.T) {
+	s, _, client, op, admin := workflowFixture(t)
+	ctx := context.Background()
+	voice := "new.mp3"
+	draft, err := s.UpdateProfile(ctx, op.ID, ProfilePatch{VoiceURL: &voice})
+	if err != nil || draft.Online || draft.CanConsult || draft.MaterialCheck != nil {
+		t.Fatal("voice replacement kept approval", err)
+	}
+	if s.AddDocument(ctx, op.ID, "test.pdf", uuid.NewString()+".pdf", "application/pdf", 100) == nil {
+		t.Fatal("documents before AI")
+	}
+	if s.SubmitVerification(ctx, op.ID) == nil || s.SetOnline(ctx, op.ID, true) == nil {
+		t.Fatal("first stage bypass")
+	}
+	if s.RecordMaterialCheck(ctx, op, model.MaterialCheck{Photo: true, Voice: true, Description: true}) == nil {
+		t.Fatal("stale check accepted")
+	}
+	if err = s.RecordMaterialCheck(ctx, draft, model.MaterialCheck{Photo: true, Description: true}); err != nil {
+		t.Fatal(err)
+	}
+	if s.SetOnline(ctx, op.ID, true) == nil {
+		t.Fatal("partial check accepted")
+	}
+	if err = s.RecordMaterialCheck(ctx, draft, model.MaterialCheck{Photo: true, Voice: true, Description: true}); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.SetOnline(ctx, op.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	chat, err := s.CreateChat(ctx, client.ID, op.ID, 0)
+	if err != nil || chat.FeePercent != 20 {
+		t.Fatal("different chat fee", err)
+	}
+	if _, err = s.TopUp(ctx, client.ID, 100000, "test"); err != nil {
+		t.Fatal(err)
+	}
+	message, _, err := s.SendChatMessage(ctx, chat.ID, client.ID, uuid.NewString(), "Проверка")
+	if err != nil || message.Cost != 1000 {
+		t.Fatal("unverified chat", err)
+	}
+	call, err := s.CreateCall(ctx, client.ID, op.ID, "audio", uuid.NewString(), 1, 20)
+	if err != nil || call.FeePercent != 20 {
+		t.Fatal("unverified call", err)
+	}
+	if err = s.SubmitVerification(ctx, op.ID); err != nil {
+		t.Fatal(err)
+	}
+	pending, err := s.UserByID(ctx, op.ID)
+	if err != nil || !pending.Online || !pending.CanConsult || pending.Public().VerificationStatus != "unverified" || pending.Public().MaterialCheck != nil {
+		t.Fatal("pending publication", err)
+	}
+	if err = s.ReviewVerification(ctx, admin.ID, op.ID, "approved", ""); err != nil {
+		t.Fatal(err)
+	}
+	current, err := s.UserByID(ctx, op.ID)
+	if err != nil || !current.Online || current.Public().VerificationStatus != "approved" {
+		t.Fatal("review", err)
 	}
 }

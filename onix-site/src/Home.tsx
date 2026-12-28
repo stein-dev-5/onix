@@ -43,7 +43,12 @@ const questions = [
   ],
 ];
 
-type Profile = Operator & { acceptsCalls?: boolean; acceptsChat?: boolean; pricePerMessage?: number };
+type Profile = Operator & {
+  verificationStatus?: string;
+  acceptsCalls?: boolean;
+  acceptsChat?: boolean;
+  pricePerMessage?: number;
+};
 type SelectTopic = (id: string) => void;
 
 function Logo() {
@@ -136,6 +141,10 @@ function Navigation({ pro }: { pro: boolean }) {
 }
 
 const specialistQuestions = [
+  [
+    'Обязательно ли подтверждать квалификацию?',
+    'После ИИ-проверки анкета видна в каталоге со статусом «Не подтверждён». Для отметки «Подтверждён» и вывода средств отправьте документы администратору. На время проверки можно оставаться на линии. Размер комиссии одинаков для обоих статусов.',
+  ],
   [
     'Что указать в анкете?',
     'Выберите направление, опишите свой опыт и образование. Укажите, с какими вопросами к вам можно обращаться. Добавьте фото и короткое голосовое знакомство.',
@@ -278,6 +287,19 @@ function Person({ profile }: { profile: Profile }) {
           {categoryTitle(profile.category)} ·{' '}
           {profile.busy ? 'Сейчас занят' : available ? 'В сети' : 'Не в сети'}
         </span>
+        {!previewOnly && (
+          <div>
+            <span className="qualification" data-approved={profile.verificationStatus === 'approved'}>
+              {profile.verificationStatus === 'approved' ? (
+                <>
+                  <Icon name="shield" size={15} /> Квалификация подтверждена
+                </>
+              ) : (
+                'Квалификация не подтверждена'
+              )}
+            </span>
+          </div>
+        )}
         <div className="fh-info">
           {profile.rating > 0 && (
             <span>
@@ -509,7 +531,10 @@ function Guide({ pro }: { pro: boolean }) {
           'Заполните анкету',
           'Укажите направление, образование и опыт. Расскажите, с какими задачами вы помогаете.',
         ],
-        ['Пройдите проверку', 'Отправьте анкету администратору. Статус проверки появится в кабинете.'],
+        [
+          'Пройдите ИИ-проверку',
+          'Добавьте фото, голосовую визитку и описание. Нажмите «Проверить и опубликовать». После успешной проверки можно консультировать.',
+        ],
         [
           'Настройте тарифы',
           'Выберите форматы консультаций и укажите цены. Чтобы начать принимать звонки, нажмите «Выйти на линию».',

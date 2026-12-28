@@ -23,7 +23,9 @@ export interface User {
   rating?: number;
   reviewsCount?: number;
   earned?: number;
-  verificationStatus?: 'draft' | 'pending' | 'approved' | 'rejected';
+  canConsult?: boolean;
+  materialCheck?: { photo: boolean; voice: boolean; description: boolean };
+  verificationStatus?: 'draft' | 'unverified' | 'pending' | 'approved' | 'rejected';
   verificationNote?: string;
   acceptsCalls?: boolean;
   acceptsChat?: boolean;

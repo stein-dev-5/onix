@@ -22,6 +22,7 @@ export const workflows = {
       user: OperatorUser;
       documents: VerificationDocument[];
     }>('DELETE', `/me/verification/documents/${id}`),
+  checkMaterials: () => http<{ user: OperatorUser }>('POST', '/me/verification/materials'),
   submitVerification: () =>
     http<{
       user: OperatorUser;

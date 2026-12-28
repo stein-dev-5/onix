@@ -28,6 +28,13 @@ export function OperatorCard({ op }: { op: OperatorUser }) {
               {cat.title}
               {op.experienceYears ? ` · ${op.experienceYears} лет практики` : ''}
             </Text>
+            {!previewOnly && (
+              <Text style={type.caption}>
+                {op.verificationStatus === 'approved'
+                  ? 'Квалификация подтверждена'
+                  : 'Квалификация не подтверждена'}
+              </Text>
+            )}
             <View style={styles.meta}>
               <View
                 style={[

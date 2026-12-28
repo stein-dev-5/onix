@@ -38,6 +38,7 @@ type Server struct {
 		SendReset(string, string) error
 	}
 	recoveryLimiter *ipLimiter
+	materialSlot    chan struct{}
 }
 
 func New(cfg *config.Config, st *store.Store, issuer *auth.Issuer, cs *calls.Service, hub *realtime.Hub, pw *presence.Watcher, senders ...*push.Sender) *Server {
@@ -45,7 +46,7 @@ func New(cfg *config.Config, st *store.Store, issuer *auth.Issuer, cs *calls.Ser
 	if len(senders) > 0 {
 		pusher = senders[0]
 	}
-	return &Server{cfg: cfg, store: st, issuer: issuer, calls: cs, hub: hub, presence: pw, authLimiter: newIPLimiter(20, 10), recoveryLimiter: newIPLimiter(3, 2), pusher: pusher, mailer: &mailout.SMTP{Host: cfg.SMTPHost, Port: cfg.SMTPPort, User: cfg.SMTPUser, Password: cfg.SMTPPassword, From: cfg.SMTPFrom}}
+	return &Server{cfg: cfg, materialSlot: make(chan struct{}, 1), store: st, issuer: issuer, calls: cs, hub: hub, presence: pw, authLimiter: newIPLimiter(20, 10), recoveryLimiter: newIPLimiter(3, 2), pusher: pusher, mailer: &mailout.SMTP{Host: cfg.SMTPHost, Port: cfg.SMTPPort, User: cfg.SMTPUser, Password: cfg.SMTPPassword, From: cfg.SMTPFrom}}
 }
 
 func (s *Server) Routes() http.Handler {
@@ -112,6 +113,7 @@ func (s *Server) Routes() http.Handler {
 				r.Post("/me/voice", s.uploadVoice)
 				r.Delete("/me/voice", s.removeVoice)
 				r.Get("/me/verification", s.verification)
+				r.With(newIPLimiter(5, 2).middleware).Post("/me/verification/materials", s.checkMaterials)
 				r.Post("/me/verification/submit", s.submitVerification)
 				r.Post("/me/verification/documents", s.uploadVerification)
 				r.Delete("/me/verification/documents/{id}", s.deleteVerificationDocument)

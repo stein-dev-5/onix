@@ -1221,3 +1221,22 @@ footer {
     max-width: none;
   }
 }
+
+.qualification {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 10px;
+  color: #805333;
+  background: #faf0e5;
+  border-radius: 12px;
+  padding: 4px 9px;
+  font: 600 12px/1.45 var(--sans);
+}
+.qualification[data-approved='true'] {
+  color: #345145;
+  background: #ebefe5;
+}
+.qualification svg {
+  flex: none;
+}

@@ -24,7 +24,9 @@ export interface ClientUser extends BaseUser {
 export interface OperatorUser extends BaseUser {
   role: 'operator';
   voiceUri?: string;
-  verificationStatus?: 'draft' | 'pending' | 'approved' | 'rejected';
+  canConsult?: boolean;
+  materialCheck?: { photo: boolean; voice: boolean; description: boolean };
+  verificationStatus?: 'draft' | 'unverified' | 'pending' | 'approved' | 'rejected';
   verificationNote?: string;
   acceptsCalls?: boolean;
   acceptsChat?: boolean;

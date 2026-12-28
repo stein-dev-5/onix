@@ -68,7 +68,7 @@ func (s *Store) CreateCall(ctx context.Context, clientID, operatorID, kind, chan
 	}
 	var online bool
 	var price int64
-	err = tx.QueryRow(ctx, `SELECT online, price_per_minute FROM operator_profiles WHERE user_id = $1 AND verification_status='approved' AND accepts_calls AND EXISTS(SELECT 1 FROM users u WHERE u.id=operator_profiles.user_id AND u.blocked_at IS NULL) FOR SHARE`,
+	err = tx.QueryRow(ctx, `SELECT online, price_per_minute FROM operator_profiles WHERE user_id = $1 AND can_consult AND accepts_calls AND EXISTS(SELECT 1 FROM users u WHERE u.id=operator_profiles.user_id AND u.blocked_at IS NULL) FOR SHARE`,
 		operatorID).Scan(&online, &price)
 	if err != nil {
 		return nil, notFound(err)

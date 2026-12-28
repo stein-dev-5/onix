@@ -281,12 +281,8 @@ func (s *Server) setOnline(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, r, err)
 		return
 	}
-	if in.Online && user.VerificationStatus != "approved" {
-		message := "Заполните и отправьте анкету в разделе «Моя практика»"
-		if user.VerificationStatus == "pending" {
-			message = "Дождитесь проверки анкеты администратором"
-		}
-		writeErr(w, r, errBadRequest(message))
+	if in.Online && !user.CanConsult {
+		writeErr(w, r, errBadRequest("Пройдите ИИ-проверку материалов в разделе «Моя практика»"))
 		return
 	}
 	if in.Online && !user.ProfileComplete() {
@@ -357,7 +353,7 @@ func (s *Server) getOperator(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, r, err)
 		return
 	}
-	if user.Role != model.RoleOperator || user.BlockedAt != nil || (user.VerificationStatus != "approved" && who(r).UserID != user.ID && who(r).Role != "admin") {
+	if user.Role != model.RoleOperator || user.BlockedAt != nil || (!user.CanConsult && who(r).UserID != user.ID && who(r).Role != "admin") {
 		writeErr(w, r, errNotFound)
 		return
 	}

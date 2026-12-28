@@ -64,8 +64,8 @@ func (s *Store) CreateChat(ctx context.Context, client, operator string, fallbac
 	}
 	var online, enabled bool
 	var price int64
-	var status string
-	if err = tx.QueryRow(ctx, `SELECT p.online,p.accepts_chat,p.price_per_message,p.verification_status FROM operator_profiles p JOIN users u ON u.id=p.user_id WHERE p.user_id=$1 AND u.blocked_at IS NULL FOR SHARE OF p`, operator).Scan(&online, &enabled, &price, &status); err != nil {
+	var eligible bool
+	if err = tx.QueryRow(ctx, `SELECT p.online,p.accepts_chat,p.price_per_message,p.can_consult FROM operator_profiles p JOIN users u ON u.id=p.user_id WHERE p.user_id=$1 AND u.blocked_at IS NULL FOR SHARE OF p`, operator).Scan(&online, &enabled, &price, &eligible); err != nil {
 		return nil, notFound(err)
 	}
 	existing, e := scanChat(tx.QueryRow(ctx, `SELECT `+chatColumns+chatFrom+`WHERE c.client_id=$1 AND c.operator_id=$2 AND c.status='open'`, client, operator))
@@ -75,7 +75,7 @@ func (s *Store) CreateChat(ctx context.Context, client, operator string, fallbac
 	if !errors.Is(e, ErrNotFound) {
 		return nil, e
 	}
-	if !online || !enabled || status != "approved" || price <= 0 {
+	if !online || !enabled || !eligible || price <= 0 {
 		return nil, workflow("Специалист сейчас не принимает новые чаты")
 	}
 	fee := fallback
@@ -150,11 +150,11 @@ func (s *Store) SendChatMessage(ctx context.Context, id, user, key, text string)
 		return nil, nil, ErrDenied
 	}
 	var online, enabled bool
-	var verified string
-	if err = tx.QueryRow(ctx, `SELECT p.online,p.accepts_chat,p.verification_status FROM operator_profiles p JOIN users u ON u.id=p.user_id WHERE p.user_id=$1 AND u.blocked_at IS NULL FOR UPDATE OF p`, c.OperatorID).Scan(&online, &enabled, &verified); err != nil {
+	var eligible bool
+	if err = tx.QueryRow(ctx, `SELECT p.online,p.accepts_chat,p.can_consult FROM operator_profiles p JOIN users u ON u.id=p.user_id WHERE p.user_id=$1 AND u.blocked_at IS NULL FOR UPDATE OF p`, c.OperatorID).Scan(&online, &enabled, &eligible); err != nil {
 		return nil, nil, ErrDenied
 	}
-	if verified != "approved" {
+	if !eligible {
 		return nil, nil, workflow("Специалист временно не принимает консультации")
 	}
 	var cost, share int64

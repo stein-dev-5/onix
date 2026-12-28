@@ -457,8 +457,8 @@ func (s *Store) ResetMissed(ctx context.Context, operatorID string) error {
 func (s *Store) PublicStats(ctx context.Context) (*model.PublicStats, error) {
 	var st model.PublicStats
 	err := s.db.QueryRow(ctx, `SELECT
-		(SELECT count(*) FROM operator_profiles p JOIN users u ON u.id = p.user_id WHERE u.blocked_at IS NULL AND p.verification_status='approved'),
-		(SELECT count(*) FROM operator_profiles p JOIN users u ON u.id = p.user_id WHERE p.online AND u.blocked_at IS NULL AND p.verification_status='approved'),
+		(SELECT count(*) FROM operator_profiles p JOIN users u ON u.id = p.user_id WHERE u.blocked_at IS NULL AND p.can_consult),
+		(SELECT count(*) FROM operator_profiles p JOIN users u ON u.id = p.user_id WHERE p.online AND u.blocked_at IS NULL AND p.can_consult),
 		(SELECT count(*) FROM reviews),
 		(SELECT COALESCE(round(avg(rating)::numeric, 1), 0)::float8 FROM reviews),
 		(SELECT count(*) FROM calls WHERE status = 'ended' AND billed_seconds > 0)`).
@@ -467,7 +467,7 @@ func (s *Store) PublicStats(ctx context.Context) (*model.PublicStats, error) {
 		return nil, err
 	}
 	rows, err := s.db.Query(ctx, `SELECT category, count(*), count(*) FILTER (WHERE online)
-		FROM operator_profiles p JOIN users u ON u.id=p.user_id WHERE p.verification_status='approved' AND u.blocked_at IS NULL GROUP BY category`)
+		FROM operator_profiles p JOIN users u ON u.id=p.user_id WHERE p.can_consult AND u.blocked_at IS NULL GROUP BY category`)
 	if err != nil {
 		return nil, err
 	}

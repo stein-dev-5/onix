@@ -1,8 +1,9 @@
-export type VerificationStatus = 'draft' | 'pending' | 'approved' | 'rejected';
+export type VerificationStatus = 'draft' | 'unverified' | 'pending' | 'approved' | 'rejected';
 export const verificationLabels: Record<VerificationStatus, string> = {
-  draft: 'Анкета не отправлена',
-  pending: 'На проверке',
-  approved: 'Анкета проверена',
+  draft: 'Нужна ИИ-проверка',
+  unverified: 'Не подтверждён',
+  pending: 'Документы на проверке',
+  approved: 'Подтверждён',
   rejected: 'Нужны исправления',
 };
 export interface VerificationDocument {

@@ -134,6 +134,13 @@ export default function Specialist() {
         <View style={{ alignItems: 'center', gap: 8 }}>
           <Avatar name={op.name} uri={op.avatarUri} size={110} online={op.online} />
           <Text style={[type.title, { marginTop: 6 }]}>{op.name}</Text>
+          {(op.acceptsCalls !== false || op.acceptsChat) && (
+            <Text style={type.callout}>
+              {op.verificationStatus === 'approved'
+                ? 'Квалификация подтверждена'
+                : 'Квалификация не подтверждена'}
+            </Text>
+          )}
           <View style={styles.meta}>
             <Ionicons name={cat.icon as keyof typeof Ionicons.glyphMap} size={15} color={colors.accent2} />
             <Text style={[type.callout, { color: colors.accent2, fontWeight: '600' }]}>{cat.title}</Text>

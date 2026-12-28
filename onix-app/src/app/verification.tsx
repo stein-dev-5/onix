@@ -31,7 +31,8 @@ export default function Verification() {
     !op.age && 'возраст',
     !op.gender && 'пол',
     !op.about?.trim() && 'о себе',
-    !op.education?.trim() && 'образование',
+    !op.avatarUri && 'фото',
+    !op.voiceUri && 'голосовую визитку',
   ].filter(Boolean);
   const takesCalls = calls ?? op.acceptsCalls !== false;
   const takesChat = chat ?? !!op.acceptsChat;
@@ -71,12 +72,54 @@ export default function Verification() {
     <Screen back title="Моя практика" subtitle="Проверка анкеты и форматы консультаций">
       <GlassCard padding={22}>
         <Text style={type.headline}>{verificationLabels[op.verificationStatus || 'draft']}</Text>
-        <Text style={[type.callout, { lineHeight: 22, marginTop: 12 }]}>
-          Перед появлением в каталоге администратор проверяет анкету и документы о квалификации. После
-          изменения анкеты или документов нужна повторная проверка.
-        </Text>
-        {missing.length > 0 && (
-          <Text style={[type.callout, { marginTop: 10 }]}>Заполните в профиле — {missing.join(', ')}.</Text>
+        <Text style={[type.headline, { marginTop: 16 }]}>1. Проверка материалов</Text>
+        {op.canConsult ? (
+          <Text style={[type.callout, { marginTop: 10 }]}>
+            Анкета в каталоге. Можно выйти на линию. Комиссия одинакова для обоих статусов.
+          </Text>
+        ) : (
+          <>
+            <Text style={[type.callout, { marginTop: 10 }]}>
+              Добавьте портрет с одним лицом, чёткую речь от двух секунд и описание вашей практики без
+              контактов. ИИ на сервере Феникса проверит материалы. После успешной проверки анкета появится в
+              каталоге без подтверждения квалификации.
+            </Text>
+            {missing.length > 0 && (
+              <Text style={[type.callout, { marginTop: 10 }]}>
+                Добавьте в профиль — {missing.join(', ')}.
+              </Text>
+            )}
+            {op.materialCheck && (
+              <View style={{ gap: 6, marginTop: 12 }}>
+                <Text style={type.callout}>
+                  {op.materialCheck.photo
+                    ? 'Фото принято'
+                    : 'Фото — выберите портрет с одним хорошо видимым лицом.'}
+                </Text>
+                <Text style={type.callout}>
+                  {op.materialCheck.voice
+                    ? 'Запись принята'
+                    : 'Запись — представьтесь вслух без фонового шума.'}
+                </Text>
+                <Text style={type.callout}>
+                  {op.materialCheck.description
+                    ? 'Описание принято'
+                    : 'Описание — расскажите о работе подробнее, без рекламы и ссылок.'}
+                </Text>
+              </View>
+            )}
+            <GlassButton
+              style={{ marginTop: 16 }}
+              title={busy ? 'Проверяем материалы…' : 'Проверить и опубликовать'}
+              disabled={busy || missing.length > 0}
+              onPress={() =>
+                void action(async () => {
+                  const next = await workflows.checkMaterials();
+                  setUser(next.user);
+                })
+              }
+            />
+          </>
         )}
         <GlassButton
           title="Анкета, фото и голос"
@@ -91,69 +134,82 @@ export default function Verification() {
       </GlassCard>
       <ErrorNotice message={failure || error || undefined} />
       <GlassCard padding={22}>
-        <Text style={type.headline}>Документы</Text>
-        <Text style={[type.callout, { marginTop: 8, lineHeight: 21 }]}>
-          PDF, JPEG или PNG, до 10 МБ. Видны только вам и администратору. До 10 файлов.
+        <Text style={type.headline}>2. Подтверждение квалификации</Text>
+        <Text style={[type.callout, { marginTop: 8 }]}>
+          Необязательно. Заполните образование и отправьте документы администратору. Во время проверки можно
+          работать. Для вывода средств нужно подтверждение.
         </Text>
-        {!data ? (
-          <ActivityIndicator style={{ marginTop: 20 }} color={colors.accent} />
+        {!op.canConsult ? (
+          <Text style={[type.caption, { marginTop: 10 }]}>Сначала пройдите первый этап.</Text>
         ) : (
-          data.documents.map((d) => (
-            <View
-              key={d.id}
-              style={{ paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: colors.glassBorder }}
-            >
-              <Text style={type.body}>{d.filename}</Text>
-              <Text style={type.caption}>{Math.ceil(d.size / 1024)} КБ</Text>
-              <GlassButton
-                title="Удалить документ"
-                variant="glass"
-                size="md"
-                disabled={busy}
-                style={{ marginTop: 8 }}
-                onPress={() =>
-                  Alert.alert('Удалить документ?', 'Анкету нужно будет отправить на проверку повторно.', [
-                    { text: 'Отмена', style: 'cancel' },
-                    {
-                      text: 'Удалить',
-                      style: 'destructive',
-                      onPress: () =>
-                        void action(async () => {
-                          const next = await workflows.removeDocument(d.id);
-                          setUser(next.user);
-                        }),
-                    },
-                  ])
-                }
-              />
-            </View>
-          ))
+          <>
+            {!op.education?.trim() && <Text style={type.caption}>Добавьте образование в профиле.</Text>}
+            <Text style={[type.callout, { marginTop: 8, lineHeight: 21 }]}>
+              PDF, JPEG или PNG, до 10 МБ. Видны только вам и администратору. До 10 файлов.
+            </Text>
+            {!data ? (
+              <ActivityIndicator style={{ marginTop: 20 }} color={colors.accent} />
+            ) : (
+              data.documents.map((d) => (
+                <View
+                  key={d.id}
+                  style={{ paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: colors.glassBorder }}
+                >
+                  <Text style={type.body}>{d.filename}</Text>
+                  <Text style={type.caption}>{Math.ceil(d.size / 1024)} КБ</Text>
+                  <GlassButton
+                    title="Удалить документ"
+                    variant="glass"
+                    size="md"
+                    disabled={busy}
+                    style={{ marginTop: 8 }}
+                    onPress={() =>
+                      Alert.alert('Удалить документ?', 'Анкету нужно будет отправить на проверку повторно.', [
+                        { text: 'Отмена', style: 'cancel' },
+                        {
+                          text: 'Удалить',
+                          style: 'destructive',
+                          onPress: () =>
+                            void action(async () => {
+                              const next = await workflows.removeDocument(d.id);
+                              setUser(next.user);
+                            }),
+                        },
+                      ])
+                    }
+                  />
+                </View>
+              ))
+            )}
+            <GlassButton
+              title="Добавить документ"
+              icon="document-attach-outline"
+              variant="glass"
+              loading={busy}
+              style={{ marginTop: 18 }}
+              onPress={() => void pick()}
+            />
+            <GlassButton
+              title={
+                op.verificationStatus === 'pending' ? 'Анкета на проверке' : 'Отправить анкету на проверку'
+              }
+              disabled={
+                busy ||
+                op.verificationStatus === 'pending' ||
+                op.verificationStatus === 'approved' ||
+                !op.education?.trim() ||
+                !data?.documents.length
+              }
+              style={{ marginTop: 12 }}
+              onPress={() =>
+                void action(async () => {
+                  const next = await workflows.submitVerification();
+                  setUser(next.user);
+                })
+              }
+            />
+          </>
         )}
-        <GlassButton
-          title="Добавить документ"
-          icon="document-attach-outline"
-          variant="glass"
-          loading={busy}
-          style={{ marginTop: 18 }}
-          onPress={() => void pick()}
-        />
-        <GlassButton
-          title={op.verificationStatus === 'pending' ? 'Анкета на проверке' : 'Отправить анкету на проверку'}
-          disabled={
-            busy ||
-            op.verificationStatus === 'pending' ||
-            op.verificationStatus === 'approved' ||
-            missing.length > 0 ||
-            !data?.documents.length
-          }
-          style={{ marginTop: 12 }}
-          onPress={() =>
-            void action(async () => {
-              const next = await workflows.submitVerification();
-              setUser(next.user);
-            })
-          }
-        />
       </GlassCard>
       <GlassCard padding={22}>
         <Text style={type.headline}>Тарифы и форматы</Text>

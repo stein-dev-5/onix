@@ -59,6 +59,13 @@ func (s *Store) AddDocument(ctx context.Context, userID, filename, storage, mime
 	if err = lockOperator(ctx, tx, userID); err != nil {
 		return err
 	}
+	var ready bool
+	if err = tx.QueryRow(ctx, `SELECT can_consult FROM operator_profiles WHERE user_id=$1`, userID).Scan(&ready); err != nil {
+		return err
+	}
+	if !ready {
+		return workflow("Сначала пройдите ИИ-проверку материалов")
+	}
 	var n int
 	if err = tx.QueryRow(ctx, `SELECT count(*) FROM verification_documents WHERE user_id=$1`, userID).Scan(&n); err != nil {
 		return err
@@ -69,7 +76,7 @@ func (s *Store) AddDocument(ctx context.Context, userID, filename, storage, mime
 	if _, err = tx.Exec(ctx, `INSERT INTO verification_documents(user_id,filename,storage_name,mime,size) VALUES($1,$2,$3,$4,$5)`, userID, filename, storage, mime, size); err != nil {
 		return err
 	}
-	if _, err = tx.Exec(ctx, `UPDATE operator_profiles SET verification_status='draft',verification_note='',online=false WHERE user_id=$1`, userID); err != nil {
+	if _, err = tx.Exec(ctx, `UPDATE operator_profiles SET verification_status=CASE WHEN can_consult AND material_check IS NOT NULL THEN 'unverified' ELSE 'draft' END,verification_note='',online=online AND material_check IS NOT NULL WHERE user_id=$1`, userID); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)
@@ -87,6 +94,9 @@ func (s *Store) SubmitVerification(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
+	if !u.MaterialCheck.Passed() {
+		return workflow("Сначала пройдите ИИ-проверку материалов")
+	}
 	if !u.ProfileComplete() || u.Education == nil || *u.Education == "" {
 		return workflow("Заполните анкету, образование или сведения о квалификации")
 	}
@@ -103,7 +113,7 @@ func (s *Store) SubmitVerification(ctx context.Context, id string) error {
 	if u.VerificationStatus == "approved" {
 		return workflow("Анкета уже проверена")
 	}
-	if _, err = tx.Exec(ctx, `UPDATE operator_profiles SET verification_status='pending',verification_note='',verification_submitted_at=now(),online=false WHERE user_id=$1`, id); err != nil {
+	if _, err = tx.Exec(ctx, `UPDATE operator_profiles SET verification_status='pending',verification_note='',verification_submitted_at=now() WHERE user_id=$1`, id); err != nil {
 		return err
 	}
 	if err = auditTx(ctx, tx, id, "verification.submitted", id, map[string]any{}); err != nil {
@@ -151,14 +161,14 @@ func (s *Store) ReviewVerification(ctx context.Context, actor, id, status, note 
 		if e != nil {
 			return e
 		}
-		if u.BlockedAt != nil || !u.ProfileComplete() || u.Education == nil || *u.Education == "" {
+		if !u.MaterialCheck.Passed() || u.BlockedAt != nil || !u.ProfileComplete() || u.Education == nil || *u.Education == "" {
 			return workflow("Анкета неполная или аккаунт заблокирован")
 		}
 	}
 	if status == "rejected" && note == "" {
 		return workflow("Укажите, что нужно исправить")
 	}
-	if _, err = tx.Exec(ctx, `UPDATE operator_profiles SET verification_status=$2,verification_note=$3,verification_reviewed_at=now(),online=false WHERE user_id=$1`, id, status, note); err != nil {
+	if _, err = tx.Exec(ctx, `UPDATE operator_profiles SET verification_status=$2,verification_note=$3,verification_reviewed_at=now() WHERE user_id=$1`, id, status, note); err != nil {
 		return err
 	}
 	if err = auditTx(ctx, tx, actor, "verification."+status, id, map[string]any{"note": note}); err != nil {
@@ -415,7 +425,7 @@ func (s *Store) AnonymizeRequestedAccount(ctx context.Context, actor, ticketID s
 	if _, err = tx.Exec(ctx, `UPDATE users SET email='deleted-'||id::text||'@deleted.invalid',name='Удалённый аккаунт',password_hash='',avatar_url=NULL,age=NULL,gender=NULL,about=NULL,auth_version=auth_version+1,blocked_at=now(),blocked_reason='Аккаунт удалён по запросу владельца' WHERE id=$1`, id); err != nil {
 		return "", nil, "", err
 	}
-	if _, err = tx.Exec(ctx, `UPDATE operator_profiles SET online=false,verification_status='draft',verification_note='',education=NULL,experience_years=NULL,accepts_chat=false WHERE user_id=$1`, id); err != nil {
+	if _, err = tx.Exec(ctx, `UPDATE operator_profiles SET online=false,verification_status='draft',verification_note='',material_check=NULL,material_checked_at=NULL,voice_url=NULL,education=NULL,experience_years=NULL,accepts_chat=false WHERE user_id=$1`, id); err != nil {
 		return "", nil, "", err
 	}
 	if _, err = tx.Exec(ctx, `UPDATE support_tickets SET status='closed',updated_at=now() WHERE user_id=$1`, id); err != nil {
@@ -447,7 +457,7 @@ func (s *Store) RemoveVerificationDocument(ctx context.Context, user, id string)
 	if err = tx.QueryRow(ctx, `DELETE FROM verification_documents WHERE id=$1 AND user_id=$2 RETURNING storage_name`, id, user).Scan(&storage); err != nil {
 		return "", notFound(err)
 	}
-	if _, err = tx.Exec(ctx, `UPDATE operator_profiles SET verification_status='draft',verification_note='',online=false WHERE user_id=$1`, user); err != nil {
+	if _, err = tx.Exec(ctx, `UPDATE operator_profiles SET verification_status=CASE WHEN can_consult AND material_check IS NOT NULL THEN 'unverified' ELSE 'draft' END,verification_note='',online=online AND material_check IS NOT NULL WHERE user_id=$1`, user); err != nil {
 		return "", err
 	}
 	return storage, tx.Commit(ctx)

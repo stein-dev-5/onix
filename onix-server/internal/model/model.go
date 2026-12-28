@@ -15,21 +15,33 @@ var Categories = map[string]bool{
 
 var Genders = map[string]bool{"male": true, "female": true, "other": true}
 
+type MaterialCheck struct {
+	Photo       bool `json:"photo"`
+	Voice       bool `json:"voice"`
+	Description bool `json:"description"`
+}
+
+func (m *MaterialCheck) Passed() bool {
+	return m != nil && m.Photo && m.Voice && m.Description
+}
+
 type OperatorProfile struct {
-	VoiceURL           *string `json:"voiceUri,omitempty"`
-	VerificationStatus string  `json:"verificationStatus"`
-	VerificationNote   string  `json:"verificationNote,omitempty"`
-	AcceptsCalls       bool    `json:"acceptsCalls"`
-	AcceptsChat        bool    `json:"acceptsChat"`
-	PricePerMessage    int64   `json:"pricePerMessage"`
-	Category           string  `json:"category"`
-	Education          *string `json:"education,omitempty"`
-	ExperienceYears    *int    `json:"experienceYears,omitempty"`
-	Online             bool    `json:"online"`
-	PricePerMinute     int64   `json:"pricePerMinute"`
-	Rating             float64 `json:"rating"`
-	ReviewsCount       int     `json:"reviewsCount"`
-	Earned             *int64  `json:"earned,omitempty"`
+	CanConsult         bool           `json:"canConsult"`
+	MaterialCheck      *MaterialCheck `json:"materialCheck,omitempty"`
+	VoiceURL           *string        `json:"voiceUri,omitempty"`
+	VerificationStatus string         `json:"verificationStatus"`
+	VerificationNote   string         `json:"verificationNote,omitempty"`
+	AcceptsCalls       bool           `json:"acceptsCalls"`
+	AcceptsChat        bool           `json:"acceptsChat"`
+	PricePerMessage    int64          `json:"pricePerMessage"`
+	Category           string         `json:"category"`
+	Education          *string        `json:"education,omitempty"`
+	ExperienceYears    *int           `json:"experienceYears,omitempty"`
+	Online             bool           `json:"online"`
+	PricePerMinute     int64          `json:"pricePerMinute"`
+	Rating             float64        `json:"rating"`
+	ReviewsCount       int            `json:"reviewsCount"`
+	Earned             *int64         `json:"earned,omitempty"`
 
 	Busy     bool `json:"busy"`
 	Favorite bool `json:"favorite"`
@@ -66,6 +78,10 @@ func (u User) Public() User {
 	if u.OperatorProfile != nil {
 		p := *u.OperatorProfile
 		p.Earned = nil
+		p.MaterialCheck = nil
+		if p.VerificationStatus != "approved" {
+			p.VerificationStatus = "unverified"
+		}
 		p.VerificationNote = ""
 		u.OperatorProfile = &p
 	}

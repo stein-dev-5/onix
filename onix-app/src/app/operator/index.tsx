@@ -45,12 +45,10 @@ export default function OperatorHome() {
   }, [sessions]);
   const profileIncomplete = !op.about || !op.age || !op.gender;
   const toggleOnline = async (online: boolean) => {
-    if (online && op.verificationStatus !== 'approved') {
+    if (online && !(op.canConsult ?? op.verificationStatus === 'approved')) {
       Alert.alert(
-        op.verificationStatus === 'pending' ? 'Анкета на проверке' : 'Анкета ещё не отправлена',
-        op.verificationStatus === 'pending'
-          ? 'Администратор проверяет вашу анкету. После подтверждения можно выйти на линию.'
-          : 'Откройте «Моя практика», заполните профиль и образование, добавьте документ и отправьте анкету.',
+        'Пройдите ИИ-проверку',
+        'В разделе «Моя практика» проверьте фото, голосовую визитку и описание. Для выхода на линию документы не нужны.',
         [
           { text: 'Позже', style: 'cancel' },
           { text: 'Моя практика', onPress: () => router.push('/verification') },

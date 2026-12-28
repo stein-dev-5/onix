@@ -11,6 +11,7 @@ import (
 )
 
 type Config struct {
+	MaterialDir   string
 	SMTPHost      string
 	SMTPPort      int
 	SMTPUser      string
@@ -67,6 +68,7 @@ func Load() (*Config, error) {
 		TURNUsername:            env("TURN_USERNAME", ""),
 		TURNCredential:          env("TURN_CREDENTIAL", ""),
 		FirebaseCredentialsFile: env("FIREBASE_CREDENTIALS_FILE", ""),
+		MaterialDir:             env("MATERIAL_DIR", "/opt/onix/moderation"),
 		UploadDir:               env("UPLOAD_DIR", "./uploads"),
 		DevTopUp:                envBool("DEV_TOPUP", false),
 		PlatformFeePercent:      int64(envInt("PLATFORM_FEE_PERCENT", 0)),

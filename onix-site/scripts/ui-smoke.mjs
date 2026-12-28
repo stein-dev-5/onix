@@ -66,6 +66,12 @@ try {
                     user = { ...user, ...route.request().postDataJSON() };
                 body = user;
             }
+            else if (path === '/v1/me/verification/materials') {
+                user = { ...user, canConsult:true,verificationStatus:'unverified',materialCheck:{photo:true,voice:true,description:true} };
+                body = {user};
+            }
+            else if (path === '/v1/me/verification')
+                body = {user,documents:[]};
             else if (path === '/v1/operators')
                 body = ops;
             else if (path === '/v1/calls')
@@ -159,6 +165,19 @@ try {
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Profile fits viewport');
         assert.deepEqual(errors, []);
         print_log('PASS workspace', width, 'catalog, search, filters, details, history, wallet, profile');
+        user = {...ops[0],id:'test',age:30,gender:'female',avatarUri:'/favicon.svg',canConsult:false,verificationStatus:'draft',online:false};
+        await page.goto(preview.url+'/app');
+        const goOnline = page.getByRole('button',{name:'Выйти на линию'});
+        await goOnline.waitFor();
+        assert(await goOnline.isDisabled());
+        assert.equal(await page.getByLabel('Документ о квалификации').count(),0);
+        await page.locator('.wf-verification').screenshot({path:out+`stage-one-${width}.png`});
+        await page.getByRole('button',{name:'Проверить и опубликовать'}).click();
+        await page.getByText('Не подтверждён',{exact:true}).waitFor();
+        assert(await goOnline.isEnabled());
+        assert.equal(await page.getByLabel('Документ о квалификации').count(),1);
+        assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Verification fits viewport');
+        print_log('PASS two-stage verification',width);
         await context.close();
     }
 }

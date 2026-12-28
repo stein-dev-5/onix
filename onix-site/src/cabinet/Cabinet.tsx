@@ -537,6 +537,16 @@ function Auth({ onUser }: { onUser: (u: User) => void }) {
 function previewOnly(op: User) {
   return op.acceptsCalls === false && op.acceptsChat === false;
 }
+function Qualification({ op }: { op: User }) {
+  if (previewOnly(op)) return null;
+  const approved = op.verificationStatus === 'approved';
+  return (
+    <span className="qualification" data-approved={approved}>
+      {approved && <Icon name="shield" size={15} />}{' '}
+      {approved ? 'Квалификация подтверждена' : 'Квалификация не подтверждена'}
+    </span>
+  );
+}
 function Catalog({ onCall }: { onCall: (s: PreparedCall) => void }) {
   const [listError, setListError] = useState('');
   const [failedId, setFailedId] = useState('');
@@ -699,6 +709,7 @@ function Catalog({ onCall }: { onCall: (s: PreparedCall) => void }) {
                   </div>
                 </div>
               </div>
+              <Qualification op={op} />
               <p className="specialist-category">
                 {CATS[op.category || ''] || 'Специалист'}
                 {op.experienceYears ? ` · ${yearsLabel(op.experienceYears)} практики` : ''}
@@ -848,6 +859,7 @@ function SpecialistDetails({
           <div>
             <p className="expert-role">{CATS[op.category || ''] || 'Специалист'}</p>
             <h2 id="specialist-title">{op.name}</h2>
+            <Qualification op={op} />
             <div className="expert-meta">
               <span>{op.busy ? 'На звонке' : op.online ? 'В сети' : 'Не в сети'}</span>
               {op.rating ? <span>★ {op.rating.toFixed(1)}</span> : null}
@@ -962,7 +974,7 @@ function CallHistory({ user }: { user: User }) {
 }
 function OperatorHome({ user, onUser }: { user: User; onUser: (u: User) => void }) {
   const [err, setErr] = useState('');
-  const complete = !!(user.age && user.gender && user.about && user.education);
+  const complete = !!(user.age && user.gender && user.about);
   const toggle = async () => {
     setErr('');
     try {
@@ -981,9 +993,7 @@ function OperatorHome({ user, onUser }: { user: User; onUser: (u: User) => void 
           : 'Вы не на линии. Новые звонки не поступают.'}{' '}
         Доход {rub(user.earned || 0)}.
       </p>
-      {!complete ? (
-        <p className="err">Для проверки укажите возраст, пол, образование и информацию о себе.</p>
-      ) : null}
+      {!complete ? <p className="err">Для проверки укажите возраст, пол и информацию о себе.</p> : null}
       {err ? (
         <p className="err" role="alert">
           {err}
@@ -1003,7 +1013,7 @@ function OperatorHome({ user, onUser }: { user: User; onUser: (u: User) => void 
             className="btn solid sm"
             style={{ marginTop: 12 }}
             onClick={toggle}
-            disabled={(!complete || user.verificationStatus !== 'approved') && !user.online}
+            disabled={(!complete || !user.canConsult) && !user.online}
           >
             {user.online ? 'Уйти с линии' : 'Выйти на линию'}
           </button>

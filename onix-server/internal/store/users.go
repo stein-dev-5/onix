@@ -17,7 +17,7 @@ const userColumns = `
 	u.blocked_at, u.blocked_reason, u.auth_version,
 	p.user_id IS NOT NULL, COALESCE(p.category, ''), p.education, p.experience_years,
 	COALESCE(p.online, false), COALESCE(p.price_per_minute, 0), COALESCE(p.rating, 0)::float8,
-	COALESCE(p.reviews_count, 0), COALESCE(p.earned, 0), COALESCE(p.verification_status,'draft'), COALESCE(p.verification_note,''), COALESCE(p.accepts_calls,true), COALESCE(p.accepts_chat,false), COALESCE(p.price_per_message,0),p.voice_url`
+	COALESCE(p.reviews_count, 0), COALESCE(p.earned, 0), COALESCE(p.verification_status,'draft'), COALESCE(p.verification_note,''), COALESCE(p.accepts_calls,true), COALESCE(p.accepts_chat,false), COALESCE(p.price_per_message,0),p.voice_url,COALESCE(p.can_consult,false),p.material_check`
 
 const userFrom = ` FROM users u LEFT JOIN operator_profiles p ON p.user_id = u.id `
 
@@ -34,7 +34,7 @@ func scanUser(row pgx.Row) (*model.User, error) {
 	err := row.Scan(&u.ID, &u.Role, &u.Email, &u.Name, &u.AvatarURL, &u.Age, &u.Gender, &u.About, &balance, &created,
 		&blocked, &u.BlockedReason, &u.AuthVersion,
 		&isOp, &p.Category, &p.Education, &p.ExperienceYears, &p.Online, &p.PricePerMinute, &p.Rating,
-		&p.ReviewsCount, &earned, &p.VerificationStatus, &p.VerificationNote, &p.AcceptsCalls, &p.AcceptsChat, &p.PricePerMessage, &p.VoiceURL)
+		&p.ReviewsCount, &earned, &p.VerificationStatus, &p.VerificationNote, &p.AcceptsCalls, &p.AcceptsChat, &p.PricePerMessage, &p.VoiceURL, &p.CanConsult, &p.MaterialCheck)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -182,7 +182,7 @@ func (s *Store) UpdateProfile(ctx context.Context, userID string, p ProfilePatch
 	}
 
 	if profileRequiresReverification(old, p) {
-		if _, err = tx.Exec(ctx, `UPDATE operator_profiles SET verification_status='draft',verification_note='',online=false WHERE user_id=$1`, userID); err != nil {
+		if _, err = tx.Exec(ctx, `UPDATE operator_profiles SET verification_status='draft',verification_note='',online=false,material_check=NULL,material_checked_at=NULL WHERE user_id=$1`, userID); err != nil {
 			return nil, err
 		}
 	}
@@ -193,7 +193,7 @@ func (s *Store) UpdateProfile(ctx context.Context, userID string, p ProfilePatch
 }
 
 func (s *Store) SetOnline(ctx context.Context, operatorID string, online bool) error {
-	return s.execOne(ctx, `UPDATE operator_profiles SET online = $2 WHERE user_id = $1 AND ($2=false OR verification_status='approved')`, operatorID, online)
+	return s.execOne(ctx, `UPDATE operator_profiles SET online = $2 WHERE user_id = $1 AND ($2=false OR can_consult)`, operatorID, online)
 }
 
 func (s *Store) SetPrice(ctx context.Context, operatorID string, price int64) error {
@@ -209,7 +209,7 @@ type OperatorFilter struct {
 }
 
 func (s *Store) ListOperators(ctx context.Context, f OperatorFilter) ([]model.User, error) {
-	q := `SELECT ` + userColumns + userFrom + `WHERE u.role = 'operator' AND u.blocked_at IS NULL AND p.verification_status='approved'`
+	q := `SELECT ` + userColumns + userFrom + `WHERE u.role = 'operator' AND u.blocked_at IS NULL AND p.can_consult`
 	var args []any
 	if f.Category != "" {
 		args = append(args, f.Category)
@@ -282,7 +282,8 @@ func profileRequiresReverification(old *model.User, patch ProfilePatch) bool {
 	if old.Role != model.RoleOperator {
 		return false
 	}
-	return (patch.Name != nil && *patch.Name != old.Name) ||
+	return (patch.VoiceURL != nil && *patch.VoiceURL != stringValue(old.VoiceURL)) ||
+		(patch.Name != nil && *patch.Name != old.Name) ||
 		(patch.Gender != nil && *patch.Gender != stringValue(old.Gender)) ||
 		(patch.Age != nil && (old.Age == nil || *patch.Age != *old.Age)) ||
 		(patch.AvatarURL != nil && *patch.AvatarURL != stringValue(old.AvatarURL)) ||
