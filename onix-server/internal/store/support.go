@@ -420,7 +420,7 @@ func (s *Store) Stats(ctx context.Context) (*model.Stats, error) {
 }
 
 func (s *Store) OnlineOperatorIDs(ctx context.Context) ([]string, error) {
-	rows, err := s.db.Query(ctx, `SELECT user_id FROM operator_profiles WHERE online`)
+	rows, err := s.db.Query(ctx, `SELECT user_id FROM operator_profiles WHERE online AND (accepts_calls OR accepts_chat)`)
 	if err != nil {
 		return nil, err
 	}

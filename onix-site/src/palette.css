@@ -257,16 +257,6 @@
   background: #fffefb;
   border-color: #e4e4d9;
 }
-.specialist-cover {
-  background: #e9e2d6;
-}
-.specialist-cover.tone-1 {
-  background: #dfe4d8;
-}
-.specialist-cover.tone-2 {
-  background: #e8e5db;
-}
-.specialist-name h3,
 .specialist-footer > div:first-child b {
   color: #4c5347;
 }

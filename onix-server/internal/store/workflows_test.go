@@ -338,3 +338,35 @@ func TestAccountDeletionRequiresOwnerRequestAndSettledBalance(t *testing.T) {
 		t.Fatal("closed deletion request reused")
 	}
 }
+
+func TestOnlinePreviewCannotCharge(t *testing.T) {
+	s, pool, client, op, _ := workflowFixture(t)
+	ctx := context.Background()
+	if _, err := pool.Exec(ctx, `UPDATE operator_profiles SET accepts_calls=false,accepts_chat=false WHERE user_id=$1`, op.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.TopUp(ctx, client.ID, 100000, "test"); err != nil {
+		t.Fatal(err)
+	}
+	profile, err := s.UserByID(ctx, op.ID)
+	if err != nil || !profile.Online || profile.AcceptsCalls || profile.AcceptsChat {
+		t.Fatal("Неверный статус демонстрационного профиля", err)
+	}
+	ids, err := s.OnlineOperatorIDs(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range ids {
+		if id == op.ID {
+			t.Fatal("Демонстрационному профилю назначен таймер отключения")
+		}
+	}
+	for _, kind := range []string{"audio", "video"} {
+		if _, err = s.CreateCall(ctx, client.ID, op.ID, kind, uuid.NewString(), 60); !errors.Is(err, ErrNotFound) {
+			t.Fatalf("Вызов %s не заблокирован: %v", kind, err)
+		}
+	}
+	if _, err = s.CreateChat(ctx, client.ID, op.ID, 20); err == nil {
+		t.Fatal("Доступна переписка с демонстрационным профилем")
+	}
+}

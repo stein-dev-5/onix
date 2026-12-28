@@ -9,6 +9,7 @@ import { Avatar } from './Avatar';
 import { GlassCard } from './GlassCard';
 export function OperatorCard({ op }: { op: OperatorUser }) {
   const cat = categoryById(op.category);
+  const previewOnly = op.acceptsCalls === false && !op.acceptsChat;
   return (
     <Pressable
       accessibilityRole="button"
@@ -46,7 +47,7 @@ export function OperatorCard({ op }: { op: OperatorUser }) {
                   { color: op.online && !op.busy ? colors.success : colors.textTertiary },
                 ]}
               >
-                {op.busy ? 'На звонке' : op.online ? 'На линии' : 'Не в сети'}
+                {op.busy ? 'На звонке' : op.online ? 'В сети' : 'Не в сети'}
               </Text>
             </View>
           </View>
@@ -59,19 +60,26 @@ export function OperatorCard({ op }: { op: OperatorUser }) {
         )}
         <View style={styles.footer}>
           <View style={{ gap: 3 }}>
-            <Text style={[type.title, { fontSize: 23 }]}>
-              {formatRub(op.acceptsCalls === false ? op.pricePerMessage || 0 : op.pricePerMinute)}
-              <Text style={type.caption}> {op.acceptsCalls === false ? ' / сообщение' : ' / мин'}</Text>
-            </Text>
-            {op.reviewsCount > 0 ? (
-              <View style={styles.meta}>
-                <Ionicons name="star" color={colors.warning} size={12} />
-                <Text style={type.caption}>
-                  {op.rating.toFixed(1)} · {op.reviewsCount} отзывов
-                </Text>
-              </View>
+            {previewOnly ? (
+              <Text style={type.callout}>Только просмотр</Text>
             ) : (
-              <Text style={type.caption}>Познакомьтесь со специалистом</Text>
+              <>
+                {' '}
+                <Text style={[type.title, { fontSize: 23 }]}>
+                  {formatRub(op.acceptsCalls === false ? op.pricePerMessage || 0 : op.pricePerMinute)}
+                  <Text style={type.caption}> {op.acceptsCalls === false ? ' / сообщение' : ' / мин'}</Text>
+                </Text>
+                {op.reviewsCount > 0 ? (
+                  <View style={styles.meta}>
+                    <Ionicons name="star" color={colors.warning} size={12} />
+                    <Text style={type.caption}>
+                      {op.rating.toFixed(1)} · {op.reviewsCount} отзывов
+                    </Text>
+                  </View>
+                ) : (
+                  <Text style={type.caption}>Познакомьтесь со специалистом</Text>
+                )}
+              </>
             )}
           </View>
           <View style={styles.action}>

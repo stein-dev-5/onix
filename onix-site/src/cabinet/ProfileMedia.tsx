@@ -162,6 +162,7 @@ export function ContactActions({
   disabled: boolean;
   onCall: (kind: 'audio' | 'video') => void;
 }) {
+  if (op.acceptsCalls === false && op.acceptsChat === false) return null;
   const blocked = disabled || !op.online || op.busy;
   return (
     <div className="contact-actions">

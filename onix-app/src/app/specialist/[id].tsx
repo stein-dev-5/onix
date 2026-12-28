@@ -173,11 +173,13 @@ export default function Specialist() {
       </GlassCard>
 
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Fact
-          label="Цена"
-          value={`${formatRub(op.pricePerMinute)}/мин`}
-          hint={formatPerSecond(op.pricePerMinute)}
-        />
+        {op.acceptsCalls !== false && (
+          <Fact
+            label="Цена"
+            value={`${formatRub(op.pricePerMinute)}/мин`}
+            hint={formatPerSecond(op.pricePerMinute)}
+          />
+        )}
         <Fact label="Опыт" value={op.experienceYears ? pluralYears(op.experienceYears) : '—'} />
         <Fact label="Возраст" value={op.age ? pluralYears(op.age) : '—'} />
       </View>
@@ -199,36 +201,45 @@ export default function Specialist() {
         </GlassCard>
       ) : null}
 
-      <GlassCard tinted padding={18}>
-        <Text style={type.callout}>
-          На вашем балансе {formatRub(client.balance)} — это{' '}
-          <Text style={{ color: colors.text, fontWeight: '700' }}>{formatDuration(affordable)}</Text>{' '}
-          разговора. Оплата посекундная: платите только за время, которое говорили.
-        </Text>
-        {op.busy ? (
-          <Text style={[type.caption, { color: colors.warning, marginTop: 8 }]}>
-            Специалист сейчас на другом звонке — попробуйте через несколько минут.
+      {op.acceptsCalls !== false ? (
+        <GlassCard tinted padding={18}>
+          <Text style={type.callout}>
+            На вашем балансе {formatRub(client.balance)} — это{' '}
+            <Text style={{ color: colors.text, fontWeight: '700' }}>{formatDuration(affordable)}</Text>{' '}
+            разговора. Оплата посекундная: платите только за время, которое говорили.
           </Text>
-        ) : null}
-        <ErrorNotice message={error} />
-        <View style={{ gap: 10, marginTop: 14 }}>
-          <GlassButton
-            title="Видеозвонок"
-            icon="videocam"
-            disabled={!canCall || !!starting}
-            loading={starting === 'video'}
-            onPress={() => call('video')}
-          />
-          <GlassButton
-            title="Аудиозвонок"
-            icon="call"
-            variant="glass"
-            disabled={!canCall || !!starting}
-            loading={starting === 'audio'}
-            onPress={() => call('audio')}
-          />
-        </View>
-      </GlassCard>
+          {op.busy ? (
+            <Text style={[type.caption, { color: colors.warning, marginTop: 8 }]}>
+              Специалист сейчас на другом звонке — попробуйте через несколько минут.
+            </Text>
+          ) : null}
+          <ErrorNotice message={error} />
+          <View style={{ gap: 10, marginTop: 14 }}>
+            <GlassButton
+              title="Видеозвонок"
+              icon="videocam"
+              disabled={!canCall || !!starting}
+              loading={starting === 'video'}
+              onPress={() => call('video')}
+            />
+            <GlassButton
+              title="Аудиозвонок"
+              icon="call"
+              variant="glass"
+              disabled={!canCall || !!starting}
+              loading={starting === 'audio'}
+              onPress={() => call('audio')}
+            />
+          </View>
+        </GlassCard>
+      ) : !op.acceptsChat ? (
+        <GlassCard tinted padding={18}>
+          <Text style={type.headline}>Только просмотр</Text>
+          <Text style={[type.callout, { marginTop: 6 }]}>
+            Эта анкета демонстрационная. Для звонка или переписки выберите специалиста без пометки «Демо».
+          </Text>
+        </GlassCard>
+      ) : null}
 
       {reviews.length > 0 ? (
         <GlassCard padding={16}>

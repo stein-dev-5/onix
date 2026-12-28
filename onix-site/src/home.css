@@ -494,6 +494,7 @@ body:has(.fh-directory[open]) {
   justify-content: space-between;
   font-size: 15px;
 }
+.fh-filter label,
 .fh-filter select {
   border: 1px solid #d9dece;
   padding: 11px 16px;
@@ -502,6 +503,41 @@ body:has(.fh-directory[open]) {
   font: inherit;
   background: var(--paper);
   max-width: 100%;
+}
+.fh-filter label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+}
+.fh-filter input {
+  font: inherit;
+  min-width: 0;
+  width: 100%;
+  border: none;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+}
+.fh-filter label:focus-within {
+  outline: 2px solid var(--olive);
+}
+.fh-filter label input:focus-visible {
+  outline: none;
+}
+.fh nav a[aria-current] {
+  color: var(--forest);
+  text-decoration: underline;
+  text-underline-offset: 7px;
+}
+.fh-intro h1.fh-practice-title {
+  font-size: clamp(44px, 5.85vw, 94px);
+}
+@media (max-width: 720px) {
+  .fh-intro h1.fh-practice-title {
+    font-size: clamp(33px, 11.3vw, 67px);
+  }
 }
 .fh-person {
   display: flex;

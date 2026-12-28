@@ -55,7 +55,7 @@ function Logo() {
   );
 }
 
-function Navigation() {
+function Navigation({ pro }: { pro: boolean }) {
   const [expanded, setExpanded] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   const header = useRef<HTMLElement>(null);
@@ -90,11 +90,13 @@ function Navigation() {
           onClick={() => setExpanded(false)}
         >
           <a href="#live">Направления</a>
-          <a href="#people">Как это работает</a>
-          <a href="#price">Стоимость</a>
-          <a href="#specialists">Специалистам</a>
-          <a href="#faq">Вопросы</a>
-          <a className="fh-nav-app" href="#open">
+          <a href={pro ? '#specialists-people' : '#people'}>{pro ? 'Как начать' : 'Как это работает'}</a>
+          <a href={pro ? '#specialists-price' : '#price'}>{pro ? 'Оплата' : 'Стоимость'}</a>
+          <a href="#specialists" aria-current={pro ? 'page' : undefined}>
+            Специалистам
+          </a>
+          <a href={pro ? '#specialists-faq' : '#faq'}>Вопросы</a>
+          <a className="fh-nav-app" href={pro ? '#specialists-open' : '#open'}>
             Приложение
           </a>
         </nav>
@@ -133,7 +135,27 @@ function Navigation() {
   );
 }
 
-function Intro({ select }: { select: SelectTopic }) {
+const specialistQuestions = [
+  [
+    'Что указать в анкете?',
+    'Выберите направление, опишите свой опыт и образование. Укажите, с какими вопросами к вам можно обращаться. Добавьте фото и короткое голосовое знакомство.',
+  ],
+  [
+    'Можно принимать только сообщения?',
+    'Да. В тарифах оставьте включённым только чат и укажите цену за каждые начатые 500 символов сообщения клиента. Ваши ответы для клиента бесплатны.',
+  ],
+  [
+    'Как рассчитывается доход?',
+    'После ответа на звонок стоимость рассчитывается по секундам. В чате оплачиваются сообщения клиента. Из каждой суммы сервис удерживает комиссию, а начисления можно проверить в разделе «Доход».',
+  ],
+  [
+    'Как сделать перерыв?',
+    'Завершите консультацию и нажмите «Уйти с линии» в кабинете. Когда будете готовы принимать новые звонки, снова выйдите на линию.',
+  ],
+];
+const registration = '/app?mode=register&role=operator';
+function Intro({ select, pro }: { select: SelectTopic; pro: boolean }) {
+  const art = pro ? 'practice' : 'listen';
   return (
     <section className="fh-intro" aria-labelledby="fh-title">
       <div className="fh-width">
@@ -151,31 +173,56 @@ function Intro({ select }: { select: SelectTopic }) {
             >
               <path d="M2 11v4m5-8v12m5-16v20m5-14v8m5-12v16m5-13v10m5-7v4" />
             </svg>
-            Онлайн-консультации
+            {pro ? 'Специалистам' : 'Онлайн-консультации'}
           </p>
-          <h1 id="fh-title">
-            Здесь вас
-            <br />
-            <em>услышат.</em>
-          </h1>
-          <p className="fh-description">
-            Обсудите то, что вас волнует, с психологом или другим специалистом. Голосом, по видео или в чате.
-          </p>
-          <div className="fh-actions">
-            <button className="fh-primary" aria-haspopup="dialog" onClick={() => select('all')}>
-              Выбрать специалиста <Icon name="arrow" size={21} />
-            </button>
-            <a className="fh-text-link" href="#open">
-              <Icon name="download" size={19} />
-              Приложение
-            </a>
-          </div>
+          {pro ? (
+            <>
+              <h1 id="fh-title" className="fh-practice-title">
+                Ведите приём
+                <br />
+                <em>онлайн.</em>
+              </h1>
+              <p className="fh-description">
+                Сами выбирайте время и стоимость консультаций. Принимайте звонки, общайтесь по видео или
+                отвечайте в чате.
+              </p>
+              <div className="fh-actions">
+                <a className="fh-primary" href={registration}>
+                  Создать анкету <Icon name="arrow" size={21} />
+                </a>
+                <a className="fh-text-link" href="/app">
+                  Войти в кабинет
+                </a>
+              </div>
+            </>
+          ) : (
+            <>
+              <h1 id="fh-title">
+                Здесь вас
+                <br />
+                <em>услышат.</em>
+              </h1>
+              <p className="fh-description">
+                Обсудите то, что вас волнует, с психологом или другим специалистом. Голосом, по видео или
+                в чате.
+              </p>
+              <div className="fh-actions">
+                <button className="fh-primary" aria-haspopup="dialog" onClick={() => select('all')}>
+                  Выбрать специалиста <Icon name="arrow" size={21} />
+                </button>
+                <a className="fh-text-link" href="#open">
+                  <Icon name="download" size={19} />
+                  Приложение
+                </a>
+              </div>
+            </>
+          )}{' '}
         </div>
       </div>
       <img
         className="fh-art"
-        src="/home/listen.webp"
-        srcSet="/home/listen-small.webp 828w, /home/listen.webp 1536w"
+        src={`/home/${art}.webp`}
+        srcSet={`/home/${art}-small.webp 828w, /home/${art}.webp 1536w`}
         sizes="(max-width: 720px) 100vw, 61vw"
         width="1536"
         height="1024"
@@ -218,6 +265,7 @@ function Directions({ select }: { select: SelectTopic }) {
 
 function Person({ profile }: { profile: Profile }) {
   const available = profile.online && !profile.busy;
+  const previewOnly = profile.acceptsCalls === false && profile.acceptsChat === false;
   const chatOnly = profile.acceptsCalls === false && profile.acceptsChat;
   return (
     <li className="fh-person">
@@ -228,7 +276,7 @@ function Person({ profile }: { profile: Profile }) {
         <h3>{profile.name}</h3>
         <span className="fh-status" data-available={available}>
           {categoryTitle(profile.category)} ·{' '}
-          {profile.busy ? 'Сейчас занят' : available ? 'На линии' : 'Не в сети'}
+          {profile.busy ? 'Сейчас занят' : available ? 'В сети' : 'Не в сети'}
         </span>
         <div className="fh-info">
           {profile.rating > 0 && (
@@ -241,12 +289,13 @@ function Person({ profile }: { profile: Profile }) {
         </div>
         {profile.about && <p>{profile.about}</p>}
         <div className="fh-rates">
+          {previewOnly && <span>Только просмотр</span>}
           {profile.acceptsCalls !== false && <span>{money(profile.pricePerMinute)}/мин</span>}
           {profile.acceptsChat && profile.pricePerMessage != null && (
             <span>{money(profile.pricePerMessage)} за 500 знаков</span>
           )}
         </div>
-        {available && (
+        {available && !previewOnly && (
           <a
             className="fh-text-link"
             href={chatOnly ? '/app/chats?operator=' + encodeURIComponent(profile.id) : '/app'}
@@ -262,6 +311,7 @@ function Person({ profile }: { profile: Profile }) {
 
 function Directory({ initial, close }: { initial: string; close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [query, setQuery] = useState('');
   const [filter, setFilter] = useState(initial);
   const [profiles, setProfiles] = useState<Profile[] | null>(null);
   const [error, setError] = useState(false);
@@ -288,7 +338,12 @@ function Directory({ initial, close }: { initial: string; close: () => void }) {
   const group = topics.find((topic) => topic.id === filter);
   const shown = profiles?.filter(
     (person) =>
-      filter === 'all' || (group ? group.categories.includes(person.category) : filter === person.category),
+      (filter === 'all' ||
+        (group ? group.categories.includes(person.category) : filter === person.category)) &&
+      [person.name, person.about, categoryTitle(person.category)]
+        .join(' ')
+        .toLocaleLowerCase('ru')
+        .includes(query.trim().toLocaleLowerCase('ru')),
   );
   return (
     <dialog
@@ -307,9 +362,18 @@ function Directory({ initial, close }: { initial: string; close: () => void }) {
             ×
           </button>
         </div>
-        <label className="fh-filter">
-          Направление
-          <select value={filter} onChange={(event) => setFilter(event.target.value)}>
+        <div className="fh-filter">
+          <label>
+            <Icon name="search" size={18} />
+            <input
+              type="search"
+              aria-label="Поиск специалиста"
+              placeholder="Имя или тема"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </label>
+          <select aria-label="Направление" value={filter} onChange={(event) => setFilter(event.target.value)}>
             <option value="all">Все направления</option>
             {topics.map((item) => (
               <option value={item.id} key={item.id}>
@@ -322,7 +386,7 @@ function Directory({ initial, close }: { initial: string; close: () => void }) {
               </option>
             ))}
           </select>
-        </label>
+        </div>
         <div role="status">
           {error && (
             <p className="fh-notice">
@@ -341,8 +405,16 @@ function Directory({ initial, close }: { initial: string; close: () => void }) {
           {!error && !profiles && <p className="fh-notice">Загружаем анкеты…</p>}
           {shown?.length === 0 && (
             <p className="fh-notice">
-              В подборке пока нет таких анкет. Выберите другое направление или откройте полный каталог в
-              кабинете.
+              В подборке нет подходящих анкет.{' '}
+              <button
+                className="fh-text-link"
+                onClick={() => {
+                  setFilter('all');
+                  setQuery('');
+                }}
+              >
+                Сбросить фильтры
+              </button>
             </p>
           )}
         </div>
@@ -359,23 +431,39 @@ function Directory({ initial, close }: { initial: string; close: () => void }) {
   );
 }
 
-function Pricing() {
+function Pricing({ pro }: { pro: boolean }) {
   const [chat, setChat] = useState(false);
   const [minutes, setMinutes] = useState(15);
   const [characters, setCharacters] = useState(350);
   const value = chat ? characters : minutes;
   const cost = chat ? Math.ceil(characters / 500) * 3000 : costFor(4500, minutes * 60);
   return (
-    <section className="fh-cost" id="price">
+    <section className="fh-cost" id={pro ? 'specialists-price' : 'price'}>
       <div className="fh-width fh-pair">
         <div>
-          <h2>Сколько это стоит?</h2>
-          <p>Специалист указывает тариф в анкете. Проверьте его перед звонком или отправкой сообщения.</p>
-          <p>
-            {chat
-              ? 'Каждые начатые 500 символов вашего сообщения оплачиваются отдельно. За ответы специалиста вы не платите.'
-              : 'Оплата начинается после ответа. Стоимость считается по секундам, поэтому вы сами выбираете, когда закончить разговор.'}
-          </p>
+          {pro ? (
+            <>
+              <h2>Как считается оплата</h2>
+              <p>
+                В кабинете вы задаёте два тарифа — за минуту звонка и за каждые начатые 500 символов сообщения
+                клиента.
+              </p>
+              <p>
+                Попробуйте изменить {chat ? 'длину сообщения' : 'длительность разговора'}. В примере показана
+                сумма до вычета комиссии сервиса.
+              </p>
+            </>
+          ) : (
+            <>
+              <h2>Сколько это стоит?</h2>
+              <p>Специалист указывает тариф в анкете. Проверьте его перед звонком или отправкой сообщения.</p>
+              <p>
+                {chat
+                  ? 'Каждые начатые 500 символов вашего сообщения оплачиваются отдельно. За ответы специалиста вы не платите.'
+                  : 'Оплата начинается после ответа. Стоимость считается по секундам, поэтому вы сами выбираете, когда закончить разговор.'}
+              </p>
+            </>
+          )}
         </div>
         <div className="fh-calculator">
           <div className="fh-switch">
@@ -414,20 +502,43 @@ function Pricing() {
   );
 }
 
-function Guide() {
+function Guide({ pro }: { pro: boolean }) {
+  const steps = pro
+    ? [
+        [
+          'Заполните анкету',
+          'Укажите направление, образование и опыт. Расскажите, с какими задачами вы помогаете.',
+        ],
+        ['Пройдите проверку', 'Отправьте анкету администратору. Статус проверки появится в кабинете.'],
+        [
+          'Настройте тарифы',
+          'Выберите форматы консультаций и укажите цены. Чтобы начать принимать звонки, нажмите «Выйти на линию».',
+        ],
+      ]
+    : [
+        ['Выберите специалиста', 'Посмотрите, с чем он работает, и сравните условия в анкетах.'],
+        ['Войдите в кабинет', 'Проверьте баланс и выберите доступный формат — звонок, видео или чат.'],
+        ['Начните с главного', 'Задайте вопрос своими словами. Завершить разговор можно в любой момент.'],
+      ];
   return (
-    <section className="fh-width fh-pair fh-guide" id="people">
+    <section className="fh-width fh-pair fh-guide" id={pro ? 'specialists-people' : 'people'}>
       <h2>
-        Как проходит
-        <br />
-        <em>консультация</em>
+        {pro ? (
+          <>
+            До первого
+            <br />
+            <em>приёма</em>
+          </>
+        ) : (
+          <>
+            Как проходит
+            <br />
+            <em>консультация</em>
+          </>
+        )}
       </h2>
       <ol>
-        {[
-          ['Выберите специалиста', 'Посмотрите, с чем он работает, и сравните условия в анкетах.'],
-          ['Войдите в кабинет', 'Проверьте баланс и выберите доступный формат — звонок, видео или чат.'],
-          ['Начните с главного', 'Задайте вопрос своими словами. Завершить разговор можно в любой момент.'],
-        ].map(([title, copy], index) => (
+        {steps.map(([title, copy], index) => (
           <li key={title}>
             <span>0{index + 1}</span>
             <div>
@@ -441,7 +552,7 @@ function Guide() {
   );
 }
 
-function Access() {
+function Access({ pro }: { pro: boolean }) {
   const [missing, setMissing] = useState(false);
   const [checking, setChecking] = useState(false);
   async function download() {
@@ -462,7 +573,7 @@ function Access() {
     }
   }
   return (
-    <section className="fh-width fh-access" id="open">
+    <section className="fh-width fh-access" id={pro ? 'specialists-open' : 'open'}>
       <div>
         <h2>Феникс с собой</h2>
         <p>Общайтесь в приложении для Android или откройте кабинет в браузере на любом устройстве.</p>
@@ -487,20 +598,20 @@ function Access() {
   );
 }
 
-export default function Home() {
+export default function Home({ pro }: { pro: boolean }) {
   const [topic, setTopic] = useState<string | null>(null);
   return (
     <div className="fh" id="top">
-      <Navigation />
+      <Navigation pro={pro} />
       <main>
-        <Intro select={setTopic} />
-        <Directions select={setTopic} />
-        <Guide />
-        <Pricing />
-        <section id="faq" className="fh-width fh-pair fh-questions">
+        <Intro select={setTopic} pro={pro} />
+        {!pro && <Directions select={setTopic} />}
+        <Guide pro={pro} />
+        <Pricing pro={pro} />
+        <section id={pro ? 'specialists-faq' : 'faq'} className="fh-width fh-pair fh-questions">
           <h2>Частые вопросы</h2>
           <div>
-            {questions.map(([question, answer]) => (
+            {(pro ? specialistQuestions : questions).map(([question, answer]) => (
               <details key={question} name="home-faq">
                 <summary>{question}</summary>
                 <p>{answer}</p>
@@ -508,15 +619,17 @@ export default function Home() {
             ))}
           </div>
         </section>
-        <Access />
+        <Access pro={pro} />
       </main>
       <footer>
         <div className="fh-width">
           <Logo />
           <a href="#live">Направления</a>
-          <a href="#specialists">Специалистам</a>
+          <a href="#specialists" aria-current={pro ? 'page' : undefined}>
+            Специалистам
+          </a>
           <a href="/app">Личный кабинет</a>
-          <a href="#top">Наверх ↑</a>
+          <a href={pro ? '#specialists' : '#top'}>Наверх ↑</a>
         </div>
       </footer>
       {topic && <Directory initial={topic} close={() => setTopic(null)} />}

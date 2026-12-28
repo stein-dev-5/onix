@@ -534,6 +534,9 @@ function Auth({ onUser }: { onUser: (u: User) => void }) {
     </div>
   );
 }
+function previewOnly(op: User) {
+  return op.acceptsCalls === false && op.acceptsChat === false;
+}
 function Catalog({ onCall }: { onCall: (s: PreparedCall) => void }) {
   const [listError, setListError] = useState('');
   const [failedId, setFailedId] = useState('');
@@ -610,25 +613,23 @@ function Catalog({ onCall }: { onCall: (s: PreparedCall) => void }) {
     )
     .sort(
       (a, b) =>
-        Number(!!b.online && !b.busy) - Number(!!a.online && !a.busy) ||
+        Number(!!b.online && !b.busy && !previewOnly(b)) - Number(!!a.online && !a.busy && !previewOnly(a)) ||
+        Number(!!b.online) - Number(!!a.online) ||
         (sort === 'price'
           ? (a.pricePerMinute || 0) - (b.pricePerMinute || 0)
           : (b.rating || 0) - (a.rating || 0)),
     );
   return (
     <>
-      <div className="page-heading">
+      <div className="catalog-heading directory-title" id="cab-specialists">
         <div>
-          <h1>Специалисты</h1>
-        </div>
-      </div>
-      <div className="catalog-heading" id="cab-specialists">
-        <div>
-          <h2>Каталог специалистов</h2>
+          <h1>
+            Каталог <em>специалистов</em>
+          </h1>
           <p>
             {ops === null
               ? 'Ищем свободных специалистов…'
-              : `${ops.filter((o) => o.online && !o.busy && o.acceptsCalls !== false).length} из ${ops.length} на связи для звонка`}
+              : `В сети: ${ops.filter((o) => o.online).length} из ${ops.length} · Принимают звонки: ${ops.filter((o) => o.online && !o.busy && o.acceptsCalls !== false).length}`}
           </p>
         </div>
         <span className="subtle-badge">
@@ -640,7 +641,8 @@ function Catalog({ onCall }: { onCall: (s: PreparedCall) => void }) {
           <Icon name="search" size={19} />
           <input
             aria-label="Поиск специалиста"
-            placeholder="Имя, направление или то, что волнует"
+            type="search"
+            placeholder="Имя или тема"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -651,11 +653,20 @@ function Catalog({ onCall }: { onCall: (s: PreparedCall) => void }) {
         </select>
       </div>
       <div className="category-filters" aria-label="Направления">
-        <button className={category === 'all' ? 'on' : ''} onClick={() => setCategory('all')}>
+        <button
+          aria-pressed={category === 'all'}
+          className={category === 'all' ? 'on' : ''}
+          onClick={() => setCategory('all')}
+        >
           Все специалисты
         </button>
         {Object.entries(CATS).map(([id, title]) => (
-          <button key={id} className={category === id ? 'on' : ''} onClick={() => setCategory(id)}>
+          <button
+            key={id}
+            aria-pressed={category === id}
+            className={category === id ? 'on' : ''}
+            onClick={() => setCategory(id)}
+          >
             <Icon name={id} size={15} />
             {title}
           </button>
@@ -667,22 +678,26 @@ function Catalog({ onCall }: { onCall: (s: PreparedCall) => void }) {
         </p>
       )}
       <div className="specialist-grid">
-        {filtered.map((op, i) => (
+        {filtered.map((op) => (
           <article className="specialist-card" key={op.id}>
-            <div className={`specialist-cover tone-${i % 3}`}>
-              <Portrait user={op} className="specialist-initials" />
-              <span className={`availability ${op.busy || !op.online ? 'busy' : ''}`}>
-                <i />
-                {op.busy ? 'На звонке' : op.online ? 'На линии' : 'Не в сети'}
-              </span>
-            </div>
             <div className="specialist-info">
-              <div className="specialist-name">
-                <h3>{op.name}</h3>
-                <span>
-                  <Icon name="star" size={14} />
-                  {op.rating ? op.rating.toFixed(1) : 'Новый'}
-                </span>
+              <div className="directory-person">
+                <Portrait user={op} className="specialist-initials" />
+                <div>
+                  <h3>{op.name}</h3>
+                  <div className="directory-meta">
+                    <span className={`availability ${op.busy || !op.online ? 'busy' : ''}`}>
+                      <i />
+                      {op.busy ? 'На звонке' : op.online ? 'В сети' : 'Не в сети'}
+                    </span>
+                    {op.rating ? (
+                      <span className="directory-rating">
+                        <Icon name="star" size={14} fill />
+                        {op.rating.toFixed(1)}
+                      </span>
+                    ) : null}
+                  </div>
+                </div>
               </div>
               <p className="specialist-category">
                 {CATS[op.category || ''] || 'Специалист'}
@@ -706,10 +721,22 @@ function Catalog({ onCall }: { onCall: (s: PreparedCall) => void }) {
                 </p>
               )}
               <div className="specialist-footer">
-                <div>
-                  <b>{rub(op.acceptsCalls === false ? op.pricePerMessage || 0 : op.pricePerMinute || 0)}</b>
-                  <small>{op.acceptsCalls === false ? 'за сообщение до 500 символов' : 'за минуту'}</small>
-                </div>
+                {previewOnly(op) ? (
+                  <span className="preview-only">Только просмотр</span>
+                ) : (
+                  <div className="directory-prices">
+                    {op.acceptsCalls !== false && (
+                      <span>
+                        <b>{rub(op.pricePerMinute || 0)}</b> / мин
+                      </span>
+                    )}
+                    {op.acceptsChat && (
+                      <span>
+                        <b>{rub(op.pricePerMessage || 0)}</b> / 500 знаков
+                      </span>
+                    )}
+                  </div>
+                )}
                 <ContactActions op={op} disabled={starting !== null} onCall={(kind) => call(op.id, kind)} />
               </div>
             </div>
@@ -822,7 +849,7 @@ function SpecialistDetails({
             <p className="expert-role">{CATS[op.category || ''] || 'Специалист'}</p>
             <h2 id="specialist-title">{op.name}</h2>
             <div className="expert-meta">
-              <span>{op.busy ? 'На звонке' : op.online ? 'На линии' : 'Не в сети'}</span>
+              <span>{op.busy ? 'На звонке' : op.online ? 'В сети' : 'Не в сети'}</span>
               {op.rating ? <span>★ {op.rating.toFixed(1)}</span> : null}
             </div>
           </div>
@@ -843,20 +870,26 @@ function SpecialistDetails({
             </div>
           )}
         </dl>
-        <div className="expert-rates">
-          {op.acceptsCalls !== false && (
-            <div>
-              <span>Голос и видео</span>
-              <strong>{rub(op.pricePerMinute || 0)} / мин</strong>
-            </div>
-          )}
-          {op.acceptsChat && (
-            <div>
-              <span>Чат · до 500 символов</span>
-              <strong>{rub(op.pricePerMessage || 0)} / сообщение</strong>
-            </div>
-          )}
-        </div>
+        {previewOnly(op) ? (
+          <p className="preview-only">
+            Только просмотр. Для звонка или переписки выберите специалиста без пометки «Демо».
+          </p>
+        ) : (
+          <div className="expert-rates">
+            {op.acceptsCalls !== false && (
+              <div>
+                <span>Голос и видео</span>
+                <strong>{rub(op.pricePerMinute || 0)} / мин</strong>
+              </div>
+            )}
+            {op.acceptsChat && (
+              <div>
+                <span>Чат · до 500 символов</span>
+                <strong>{rub(op.pricePerMessage || 0)} / сообщение</strong>
+              </div>
+            )}
+          </div>
+        )}
         {error && (
           <p className="err" role="alert">
             {error}
@@ -943,7 +976,9 @@ function OperatorHome({ user, onUser }: { user: User; onUser: (u: User) => void 
       <p className="eyebrow">ВАША ПРАКТИКА</p>
       <h1>Кабинет специалиста</h1>
       <p className="lead">
-        {user.online ? 'Вы на линии и можете принимать звонки.' : 'Вы не на линии. Клиенты вас не видят.'}{' '}
+        {user.online
+          ? 'Вы на линии и можете принимать звонки.'
+          : 'Вы не на линии. Новые звонки не поступают.'}{' '}
         Доход {rub(user.earned || 0)}.
       </p>
       {!complete ? (

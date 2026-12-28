@@ -707,14 +707,23 @@ textarea:focus {
   color: #8b9380;
   cursor: pointer;
 }
-.category-filters button.on {
+.cab .category-filters button {
+  border-radius: 99px;
+  color: #4e594d;
+  font-size: 13px;
+  padding: 10px 15px;
+}
+.cab .category-filters button:not(.on):hover {
+  background: #e8ecdf;
+}
+.cab .category-filters button.on {
   background: #344f43;
   border-color: #344f43;
   color: #fbfcf5;
 }
 .specialist-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
   gap: 17px;
 }
 .specialist-card {
@@ -731,90 +740,133 @@ textarea:focus {
   box-shadow: 0 9px 24px #344f430c;
   transform: translateY(-2px);
 }
-.specialist-cover {
-  height: 142px;
-  display: grid;
-  place-items: center;
-  position: relative;
-  background: #e8dccc;
-  overflow: hidden;
+.directory-title h1 {
+  font:
+    500 clamp(32px, 3.65vw, 54px)/1.13 'Lora',
+    Georgia,
+    serif;
+  letter-spacing: -0.05em;
 }
-.specialist-cover::before,
-.specialist-cover::after {
-  content: '';
-  position: absolute;
-  width: 180px;
-  height: 180px;
-  border-radius: 50%;
-  background: #ffffff25;
-  right: -60px;
-  bottom: -90px;
+.directory-title h1 em {
+  color: #758761;
 }
-.specialist-cover::after {
-  left: -50px;
-  top: -110px;
+.workspace .directory-title p {
+  font-size: 13px;
+  color: #5f685f;
+  margin-top: 12px;
 }
-.specialist-cover.tone-1 {
-  background: #d8e0d1;
+.directory-title .subtle-badge {
+  border-radius: 24px;
+  padding: 10px 14px;
+  font-size: 12px;
+  color: #345145;
 }
-.specialist-cover.tone-2 {
-  background: #e3ddd0;
-}
-.specialist-initials {
-  font-family: Georgia, serif;
-  font-size: 46px;
-  color: #9b8570;
-  letter-spacing: -0.07em;
-}
-.tone-1 .specialist-initials {
-  color: #819479;
-}
-.availability {
-  position: absolute;
-  top: 11px;
-  left: 11px;
+.directory-person,
+.directory-meta,
+.directory-rating,
+.availability,
+.directory-prices {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 9px;
-  color: #647957;
-  background: #fbfcf0ed;
-  border-radius: 5px;
-  padding: 5px 7px;
+}
+.directory-person {
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+.directory-person h3 {
+  font:
+    500 22px/1.2 'Lora',
+    Georgia,
+    serif;
+  letter-spacing: -0.04em;
+  color: #303b34;
+}
+.directory-meta {
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 6px;
+  font-size: 13px;
+}
+.directory-rating {
+  color: #89662d;
+}
+.specialist-initials {
+  flex: none;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  font:
+    italic 500 21px 'Lora',
+    Georgia,
+    serif;
+  color: #345145;
+  background: #e6eadf;
+}
+.specialist-card:nth-child(3n + 2) .specialist-initials {
+  color: #8f5138;
+  background: #f6e5d6;
+}
+.specialist-card:nth-child(3n) .specialist-initials {
+  color: #545e72;
+  background: #e4e9ec;
+}
+.availability {
+  color: #436347;
 }
 .availability i {
-  width: 4px;
-  height: 4px;
-  background: #82956f;
+  width: 7px;
+  height: 7px;
+  background: #769762;
   border-radius: 50%;
 }
 .availability.busy {
-  color: #9a8369;
+  color: #70685e;
 }
 .availability.busy i {
-  background: #b59e7c;
+  background: #a39b90;
 }
 .specialist-info {
-  padding: 17px;
-}
-.specialist-name {
+  padding: 22px;
   display: flex;
-  justify-content: space-between;
-  align-items: start;
-  gap: 9px;
+  flex-direction: column;
+  height: 100%;
 }
-.specialist-name h3 {
-  color: #3b4937;
+.specialist-info .specialist-category {
+  margin-top: 16px;
   font-size: 14px;
   font-weight: 700;
+  color: #345145;
 }
-.specialist-name > span {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  color: #9d926d;
-  font-size: 10px;
-  white-space: nowrap;
+.specialist-info .specialist-about {
+  margin: 7px 0 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #5f685f;
+}
+.specialist-info .details-link {
+  font-size: 14px;
+  font-weight: 700;
+  color: #345145;
+  margin: auto 0 0;
+  align-self: start;
+  padding: 15px 0;
+}
+.specialist-info .details-link:hover {
+  text-decoration: underline;
+}
+.directory-prices {
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 13px;
+  color: #5f685f;
+}
+.directory-prices b {
+  font-size: 16px;
+  color: #303b34;
 }
 .specialist-category {
   font-size: 10px;
@@ -852,14 +904,8 @@ textarea:focus {
   border-top: 1px solid #eceee5;
   padding-top: 14px;
 }
-.specialist-footer > div:first-child b {
-  display: block;
-  font-size: 16px;
-  color: #3a4935;
-}
-.specialist-footer small {
-  font-size: 9px;
-  color: #9aa18e;
+.directory-prices span {
+  white-space: nowrap;
 }
 .specialist-actions {
   display: flex;
@@ -1244,9 +1290,6 @@ textarea:focus {
   .workspace .cab-main {
     padding-top: 48px;
   }
-  .specialist-cover {
-    height: 174px;
-  }
 }
 @media (max-width: 1180px) {
   .cab.workspace {
@@ -1460,14 +1503,8 @@ textarea:focus {
     grid-template-columns: 1fr;
     gap: 18px;
   }
-  .specialist-cover {
-    height: 163px;
-  }
   .specialist-info {
     padding: 20px;
-  }
-  .specialist-name h3 {
-    font-size: 17px;
   }
   .specialist-category {
     font-size: 12px;
@@ -1551,16 +1588,10 @@ textarea:focus {
 .specialist-category {
   font-size: 11px;
 }
-.specialist-name h3 {
-  font-size: 15px;
-}
 .workspace .specialist-footer small {
   font-size: 10px;
 }
 @media (max-width: 620px) {
-  .specialist-name h3 {
-    font-size: 17px;
-  }
   .specialist-category {
     font-size: 12px;
   }
@@ -1992,12 +2023,6 @@ textarea:focus {
   border-radius: inherit;
   display: block;
 }
-.specialist-cover .specialist-initials:has(img) {
-  display: block;
-  width: 94px;
-  height: 94px;
-  border-radius: 50%;
-}
 .profile-media {
   display: grid;
   justify-items: center;
@@ -2362,5 +2387,48 @@ textarea:focus {
   .specialist-dialog .err {
     padding: 12px;
     font-size: 13px;
+  }
+}
+
+.preview-only {
+  display: block;
+  background: #eef1e8;
+  color: #485c4d;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  border-radius: 14px;
+}
+.specialist-dialog .preview-only {
+  margin-top: 20px;
+}
+
+.workspace .catalog-tools .search-field,
+.workspace .catalog-tools select {
+  border-radius: 24px;
+  min-height: 48px;
+  color: #345145;
+  font-size: 14px;
+  min-width: 0;
+}
+.workspace .catalog-tools .search-field input {
+  font-size: 16px;
+  color: #303b34;
+}
+@media (max-width: 720px) {
+  .workspace .catalog-tools select {
+    font-size: 12px;
+    max-width: 134px;
+    padding-inline: 8px;
+  }
+  .directory-person h3 {
+    font-size: 20px;
+  }
+  .workspace .directory-title h1 {
+    font-size: clamp(27px, 7vw, 36px);
+  }
+  .workspace .directory-title p {
+    font-size: 12px;
   }
 }
