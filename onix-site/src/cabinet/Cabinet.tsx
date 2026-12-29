@@ -257,7 +257,7 @@ export default function Cabinet() {
               {callActionError}
             </p>
           )}
-          {incoming && screen !== 'call' ? (
+          {incoming && !navigatingCall ? (
             <div className="banner">
               <div>
                 <b>{incoming.clientName || 'Клиент'}</b> звонит ·{' '}
@@ -347,6 +347,7 @@ export default function Cabinet() {
           ) : null}
           {screen === 'call' && live ? (
             <CallRoom
+              key={live.call.id}
               user={user}
               live={live}
               peerRef={peer}
@@ -1409,7 +1410,8 @@ function CallRoom({
       setErr(failureOf(e));
     }
   };
-  const spent = Math.ceil((call.pricePerMinute * Math.max(seconds, call.billedSeconds)) / 60);
+  const duration = over ? call.billedSeconds : Math.max(seconds, call.billedSeconds);
+  const amount = user.role === 'operator' ? call.operatorShare : call.total;
   return (
     <>
       <div className="call-stage">
@@ -1452,12 +1454,12 @@ function CallRoom({
         <div>
           <div className="tag">Время</div>
           <b>
-            {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
+            {Math.floor(duration / 60)}:{String(duration % 60).padStart(2, '0')}
           </b>
         </div>
         <div>
           <div className="tag">{user.role === 'operator' ? 'Начислено' : 'Списано'}</div>
-          <b>{rub(user.role === 'operator' ? call.operatorShare || spent : call.total || spent)}</b>
+          <b>{rub(amount)}</b>
         </div>
         <div>
           <div className="tag">Ставка</div>

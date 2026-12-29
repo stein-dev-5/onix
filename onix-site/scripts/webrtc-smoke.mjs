@@ -59,7 +59,7 @@ try {
                     body = { call, join: { callId: call.id, iceServers } };
                 }
                 else if (path.endsWith('/end')) {
-                    call = { ...call, status: 'ended' };
+                    call = { ...call, status: 'ended', billedSeconds: 16, total: 27, operatorShare: 0 };
                     for (const ws of Object.values(sockets))
                         ws.send(JSON.stringify({ type: 'call.ended', data: call }));
                     body = call;
@@ -127,6 +127,17 @@ try {
         assert.deepEqual(errors, []);
         await cp.getByRole('button', { name: 'Завершить', exact: true }).click();
         await Promise.all([cp, op].map(page => page.waitForFunction(() => window.__pcs.every(pc => pc.connectionState === 'closed'))));
+        assert.equal(await op.locator('.meter b').first().innerText(), '0:16');
+        assert.match(await op.locator('.meter b').nth(1).innerText(), /^0\s*₽$/);
+        // The operator stays on the previous call summary when another client calls.
+        call = { ...call, id: call.id + '-next', status: 'ringing', billedSeconds: 0, total: 0 };
+        sockets.operator.send(JSON.stringify({ type: 'call.incoming', data: call }));
+        await op.getByRole('button', { name: 'Ответить', exact: true }).click();
+        await op.getByRole('button', { name: 'Завершить', exact: true }).waitFor();
+        assert.match(await op.locator('.meter b').first().innerText(), /^0:0[0-9]$/);
+        await op.getByRole('button', { name: 'Завершить', exact: true }).click();
+        await op.waitForFunction(() => window.__pcs.length === 2 && window.__pcs.every(pc => pc.connectionState === 'closed'));
+        assert.deepEqual(errors, []);
         print_log('PASS', kind, JSON.stringify(report));
         for (const context of contexts)
             await context.close();
