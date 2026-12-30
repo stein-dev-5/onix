@@ -78,6 +78,42 @@ function Splash() {
   const { ready } = useAuth();
   return <AnimatedSplash ready={ready} />;
 }
+function AppStack() {
+  const { user } = useAuth();
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: colors.bg },
+        animation: 'slide_from_right',
+        animationDuration: 280,
+      }}
+    >
+      <Stack.Screen name="index" options={{ animation: 'fade' }} />
+      <Stack.Protected guard={!user}>
+        <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
+      </Stack.Protected>
+      <Stack.Screen name="client" options={{ animation: 'fade' }} />
+      <Stack.Screen name="operator" options={{ animation: 'fade' }} />
+      <Stack.Screen
+        name="topup"
+        options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
+      />
+      <Stack.Screen
+        name="incoming/[id]"
+        options={{ animation: 'fade', gestureEnabled: false, statusBarStyle: 'light' }}
+      />
+      <Stack.Screen
+        name="call/[id]"
+        options={{ animation: 'fade', gestureEnabled: false, statusBarStyle: 'light' }}
+      />
+      <Stack.Screen
+        name="report/[id]"
+        options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
+      />
+    </Stack>
+  );
+}
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={styles.root}>
@@ -86,35 +122,7 @@ export default function RootLayout() {
           <UpdateProvider>
             <StatusBar style="dark" />
             <IncomingCalls />
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                contentStyle: { backgroundColor: colors.bg },
-                animation: 'slide_from_right',
-                animationDuration: 280,
-              }}
-            >
-              <Stack.Screen name="index" options={{ animation: 'fade' }} />
-              <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
-              <Stack.Screen name="client" options={{ animation: 'fade' }} />
-              <Stack.Screen name="operator" options={{ animation: 'fade' }} />
-              <Stack.Screen
-                name="topup"
-                options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
-              />
-              <Stack.Screen
-                name="incoming/[id]"
-                options={{ animation: 'fade', gestureEnabled: false, statusBarStyle: 'light' }}
-              />
-              <Stack.Screen
-                name="call/[id]"
-                options={{ animation: 'fade', gestureEnabled: false, statusBarStyle: 'light' }}
-              />
-              <Stack.Screen
-                name="report/[id]"
-                options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
-              />
-            </Stack>
+            <AppStack />
             <Splash />
           </UpdateProvider>
         </AuthProvider>

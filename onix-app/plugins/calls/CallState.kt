@@ -18,6 +18,17 @@ import javax.crypto.spec.GCMParameterSpec
 
 
 object CallState {
+ private var answerId:String?=null
+ private var answerUntil=0L
+ @Synchronized private fun rememberAnswer(id:String) {
+  answerId=id
+  answerUntil=android.os.SystemClock.elapsedRealtime()+45000L
+ }
+ @Synchronized fun consumeAnswer(id:String):Boolean {
+  if(answerId!=id)return false
+  answerId=null
+  return android.os.SystemClock.elapsedRealtime()<answerUntil
+ }
  val executor = Executors.newCachedThreadPool()
  private const val KEY = "fenix.call.session"
  private fun prefs(c:Context) = c.getSharedPreferences("fenix.calls",Context.MODE_PRIVATE)
@@ -66,6 +77,7 @@ object CallState {
   }catch(_:Exception){  }
  }
  fun open(c:Context,id:String,answer:Boolean=false,active:Boolean=false) {
+  if(answer)rememberAnswer(id)
   if(answer || active)CallNotifications.dismiss(c,id)
   val uri="onix://"+(if(active)"call/" else "incoming/")+Uri.encode(id)+(if(answer)"?answer=1" else if(active)"?kind="+prefs(c).getString("activeKind","audio")+"&peer="+Uri.encode(prefs(c).getString("activePeer","Феникс")) else "")
   val intent=Intent(Intent.ACTION_VIEW,Uri.parse(uri)).setPackage(c.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)

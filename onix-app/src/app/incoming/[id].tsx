@@ -14,6 +14,7 @@ import { GlassIconButton } from '../../components/GlassButton';
 import * as api from '../../services/api';
 import { stashJoin } from '../../services/callJoin';
 import { nativeCalls } from '../../services/nativeCalls';
+import { useAuth } from '../../store/auth';
 import { useRealtime } from '../../services/realtime';
 import { type } from '../../theme';
 import type { CallSession } from '../../types';
@@ -23,7 +24,9 @@ export default function Incoming() {
     id: string;
     answer?: string;
   }>();
-  const answered = useRef(false);
+  const { ready, user } = useAuth();
+  const operatorId = user?.role === 'operator' ? user.id : null;
+  const accepting = useRef<string | null>(null);
   const insets = useSafeAreaInsets();
   const [call, setCall] = useState<CallSession | null>(null);
   const [error, setError] = useState('');
@@ -34,6 +37,7 @@ export default function Incoming() {
   }, []);
   useFocusEffect(
     useCallback(() => {
+      if (!ready || !operatorId) return;
       let focused = true;
       const close = () => {
         if (!focused) return;
@@ -42,13 +46,13 @@ export default function Incoming() {
       };
       api.getCall(id).then((c) => {
         if (!focused) return;
-        if (c.status !== 'ringing') return close();
+        if (c.status !== 'ringing' || c.operatorId !== operatorId) return close();
         setCall(c);
       }, close);
       return () => {
         focused = false;
       };
-    }, [id]),
+    }, [id, ready, operatorId]),
   );
   useFocusEffect(
     useCallback(() => {
@@ -70,13 +74,15 @@ export default function Incoming() {
   useRealtime('call.missed', gone);
   useRealtime('call.ended', gone);
   const accept = useCallback(async () => {
-    if (!call) return;
+    if (!call || call.id !== id || accepting.current === id) return;
+    accepting.current = id;
     setBusy(true);
     void nativeCalls?.dismiss(call.id).catch(() => {});
     try {
       setError('');
       const problem = await checkCallDevices(call.kind === 'video');
       if (problem) {
+        accepting.current = null;
         setBusy(false);
         setError(problem);
         return;
@@ -91,13 +97,19 @@ export default function Incoming() {
       Alert.alert('Не удалось принять', (e as Error).message);
       router.back();
     }
-  }, [call]);
+  }, [call, id]);
+  // Cold starts can restore the ringing call before the deep link reaches the router.
+  // Only an explicit answer from the native call screen authorizes automatic pickup.
   useEffect(() => {
-    if (answer === '1' && call && !answered.current) {
-      answered.current = true;
-      void accept();
-    }
-  }, [answer, call, accept]);
+    if (!nativeCalls || call?.id !== id || !operatorId) return;
+    let active = true;
+    nativeCalls.consumeAnswer(id).then((requested: boolean) => {
+      if (active && requested) void accept();
+    }).catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [answer, call, id, operatorId, accept]);
   const decline = async () => {
     if (!call) return;
     setBusy(true);

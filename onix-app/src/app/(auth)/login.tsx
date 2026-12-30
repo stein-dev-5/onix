@@ -17,7 +17,6 @@ export default function Login() {
     setLoading(true);
     try {
       await signIn(email, password);
-      router.replace('/');
     } catch (e) {
       Alert.alert('Не удалось войти', (e as Error).message);
     } finally {

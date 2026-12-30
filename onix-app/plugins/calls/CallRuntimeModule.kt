@@ -16,6 +16,7 @@ class CallRuntimeModule(private val context:ReactApplicationContext):ReactContex
  }
  init{react=context}
  override fun getName()="CallRuntime"
+ @ReactMethod fun consumeAnswer(id:String,promise:Promise){promise.resolve(CallState.consumeAnswer(id))}
  @ReactMethod fun configure(api:String,token:String,user:String,promise:Promise){try{CallState.configure(context,api,token,user);CallNotifications.channels(context);promise.resolve(true)}catch(e:Exception){promise.reject("call_session",e)}}
  @ReactMethod fun clear(promise:Promise){CallState.clear(context);promise.resolve(true)}
  @ReactMethod fun start(id:String,peer:String,video:Boolean,promise:Promise){try{ContextCompat.startForegroundService(context,Intent(context,CallSessionService::class.java).putExtra("callId",id).putExtra("peer",peer).putExtra("kind",if(video)"video" else "audio"));promise.resolve(true)}catch(e:Exception){promise.reject("call_background",e)}}
